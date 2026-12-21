@@ -14,7 +14,6 @@ const links = [
   ['/', 'cms.navHome'],
   ['/about', 'cms.navAbout'],
   ['/resources', 'cms.resources'],
-  ['/notices', 'cms.navNotices'],
   ['/tenders', 'cms.tenders'],
   ['/gallery', 'cms.gallery'],
   ['/contact', 'cms.navContact'],
@@ -101,25 +100,15 @@ export function PublicShell({ children, showEnter = true, bleed = false }: { chi
   ) : null
   return (
     <div className="flex min-h-screen flex-col">
-      <a className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3" href="#main">
-        {t('cms.navHome')}
-      </a>
-      <div className="no-print h-1 bg-gradient-to-r from-orange-500 via-white to-green-700" />
       <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 bg-slate-50">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5">
-            <p className="flex gap-4 text-sm">
-              <a className="font-semibold text-brand-800" href="https://www.uidai.gov.in/" target="_blank" rel="noreferrer">
-                {t('cms.aadhaar')}
-              </a>
-              <a className="font-semibold text-brand-800" href="http://gov.bih.nic.in/Profile/Districts.htm" target="_blank" rel="noreferrer">
-                {t('cms.districts')}
-              </a>
-            </p>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-1.5">
+            <a className="shrink-0 whitespace-nowrap text-sm font-semibold text-brand-800" href="#main">
+              {locale === 'hi' ? 'मुख्य सामग्री पर जाएँ' : 'Skip to main content'}
+            </a>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <HeaderHelpline />
               <FontSize />
-              <ContrastToggle />
             </div>
           </div>
         </div>

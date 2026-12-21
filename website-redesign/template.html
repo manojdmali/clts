@@ -37,6 +37,7 @@
     html[data-font="sm"] { font-size: 90%; }
     html[data-font="lg"] { font-size: 112.5%; }
     body { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; color: #0f172a; background: #f4f6fb; }
+    [hidden] { display: none !important; }
     html[lang="hi"] body { font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif; }
     .font-display { font-family: 'Fraunces', 'Noto Serif Devanagari', Georgia, serif; letter-spacing: -.01em; }
     html[lang="hi"] .font-display { font-family: 'Noto Serif Devanagari', 'Fraunces', serif; letter-spacing: 0; }
@@ -134,7 +135,7 @@
     .nav-link:hover::after, .nav-link.active::after { left: 30%; width: 40%; }
     .nav-link.active { color: #0B1F3A; background: #eef2f9; }
     .drawer-link { padding: .8rem 1rem; border-radius: .9rem; }
-    .drawer-link:hover { background: #fff7e6; color: #B45309; }
+    .drawer-link:hover, .drawer-link.active { background: #eef2f9; color: #0B1F3A; }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -159,18 +160,14 @@
 </head>
 <body class="antialiased">
   <!-- ===================== 1. GIGW utility bar ===================== -->
-  <div class="tricolour h-1" aria-hidden="true"></div>
   <div id="top" class="bg-navy-950 text-[13px] text-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-      <a href="#main" class="rounded px-1 font-semibold underline-offset-2 hover:underline" data-i18n="skip">Skip to main content</a>
-      <button type="button" class="rounded px-1 hover:underline" data-open="screenReader" data-i18n="screenReader">Screen reader access</button>
-      <span class="hidden h-4 w-px bg-white/25 md:block" aria-hidden="true"></span>
-      <a href="https://uidai.gov.in" target="_blank" rel="noopener" class="hidden hover:underline md:inline" data-i18n="aadhaar">Aadhaar</a>
-      <a href="#dashboard" class="hidden hover:underline md:inline" data-i18n="districtsLink">Districts of Bihar</a>
-      <span class="hidden items-center gap-1 rounded-full bg-teal-500/15 px-2 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-400/40 lg:inline-flex">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
+      <a href="#main" class="shrink-0 whitespace-nowrap rounded px-1 font-semibold underline-offset-2 hover:underline" data-i18n="skip">Skip to main content</a>
+      <button type="button" class="hidden shrink-0 whitespace-nowrap rounded px-1 hover:underline sm:inline" data-open="screenReader" data-i18n="screenReader">Screen reader access</button>
+      <span class="hidden items-center gap-1 whitespace-nowrap rounded-full bg-teal-500/15 px-2 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-400/40 lg:inline-flex">
         <i data-lucide="badge-check" class="h-3.5 w-3.5"></i><span data-i18n="gigw">GIGW 3.0 compliant</span>
       </span>
-      <div class="ml-auto flex flex-wrap items-center gap-2">
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
         <a href="tel:1098" class="inline-flex items-center gap-1.5 rounded-full bg-saffron-500 px-3 py-1 font-bold text-navy-950 shadow-[0_0_0_3px_rgba(245,158,11,.25)]">
           <i data-lucide="phone-call" class="h-3.5 w-3.5"></i>1098 · <span data-i18n="childline">Childline</span>
         </a>
@@ -182,7 +179,7 @@
           <button type="button" class="px-2 py-1 hover:bg-white/10" data-font="md" aria-label="Normal font size">A</button>
           <button type="button" class="px-2 py-1 hover:bg-white/10" data-font="lg" aria-label="Increase font size">A+</button>
         </div>
-        <button type="button" id="contrastBtn" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-white/25 hover:bg-white/10" aria-pressed="false">
+        <button type="button" id="contrastBtn" hidden class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-white/25 hover:bg-white/10" aria-pressed="false">
           <i data-lucide="contrast" class="h-3.5 w-3.5"></i><span data-i18n="contrast">High contrast</span>
         </button>
         <div class="flex overflow-hidden rounded-full ring-1 ring-white/25" role="group" aria-label="Language">
@@ -208,15 +205,15 @@
       </a>
       <nav class="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
         <a class="nav-link" href="#home" data-i18n="navHome">Home</a>
-        <a class="nav-link" href="#about" data-i18n="navAbout">About</a>
         <a class="nav-link" href="#dashboard" data-i18n="navMap">District Map</a>
+        <a class="nav-link" href="#about" data-i18n="navAbout">About</a>
         <a class="nav-link" href="#resources" data-i18n="navResources">Resources</a>
-        <a class="nav-link" href="#notices" data-i18n="navNotices">Notices</a>
-        <a class="nav-link" href="#tenders" data-i18n="navTenders">Tenders</a>
+        <a class="nav-link" href="#notices" data-i18n="navNotices" hidden>Notices</a>
+        <a class="nav-link" href="#tenders" data-i18n="navTenders" hidden>Tenders</a>
         <a class="nav-link" href="#gallery" data-i18n="navGallery">Photo gallery</a>
         <a class="nav-link" href="#contact" data-i18n="navContact">Contact</a>
       </nav>
-      <button type="button" data-open-card class="ml-2 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-navy-900 hover:border-navy-900 xl:inline-flex">
+      <button type="button" data-open-card hidden class="ml-2 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-navy-900 hover:border-navy-900 xl:inline-flex">
         <i data-lucide="scan-search" class="h-4 w-4"></i><span data-i18n="checkShort">Check a card</span>
       </button>
       <a href="#" data-signin class="shine ml-1 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-saffron-500/30 lg:inline-flex">
@@ -239,11 +236,11 @@
       </div>
       <nav class="grid gap-1 p-3 text-base font-semibold" aria-label="Main mobile">
         <a class="drawer-link" href="#home" data-i18n="navHome">Home</a>
-        <a class="drawer-link" href="#about" data-i18n="navAbout">About</a>
         <a class="drawer-link" href="#dashboard" data-i18n="navMap">District Map</a>
+        <a class="drawer-link" href="#about" data-i18n="navAbout">About</a>
         <a class="drawer-link" href="#resources" data-i18n="navResources">Resources</a>
-        <a class="drawer-link" href="#notices" data-i18n="navNotices">Notices</a>
-        <a class="drawer-link" href="#tenders" data-i18n="navTenders">Tenders</a>
+        <a class="drawer-link" href="#notices" data-i18n="navNotices" hidden>Notices</a>
+        <a class="drawer-link" href="#tenders" data-i18n="navTenders" hidden>Tenders</a>
         <a class="drawer-link" href="#gallery" data-i18n="navGallery">Photo gallery</a>
         <a class="drawer-link" href="#contact" data-i18n="navContact">Contact</a>
       </nav>
@@ -276,7 +273,7 @@
               <a href="#" data-signin class="shine inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-7 font-bold text-navy-950 shadow-xl shadow-saffron-500/30">
                 <span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-5 w-5"></i>
               </a>
-              <button type="button" data-open-card class="inline-flex min-h-12 items-center gap-2 rounded-full border border-navy-900/25 bg-white/70 px-7 font-bold text-navy-900 backdrop-blur hover:bg-white">
+              <button type="button" data-open-card hidden class="inline-flex min-h-12 items-center gap-2 rounded-full border border-navy-900/25 bg-white/70 px-7 font-bold text-navy-900 backdrop-blur hover:bg-white">
                 <i data-lucide="scan-search" class="h-5 w-5 text-saffron-600"></i><span data-i18n="checkCard">Check an entitlement card</span>
               </button>
             </div>
@@ -309,7 +306,7 @@
         </div>
 
         <!-- service cards, part of the first screen -->
-        <ul class="stagger reveal mt-3 grid grid-cols-2 gap-3 pb-5 md:grid-cols-3 lg:grid-cols-6" id="services"></ul>
+        <ul class="stagger reveal mt-3 grid grid-cols-2 gap-3 pb-5 lg:grid-cols-4" id="services"></ul>
       </div>
     </section>
 
@@ -436,7 +433,7 @@
           <h2 id="indTitle" class="font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="indTitle">What the wider system counts</h2>
           <p class="flex items-center gap-3 text-sm font-semibold">
             <span class="rounded-full bg-navy-900 px-4 py-1.5 text-white"><span class="tnum" data-count="246">0</span> <span data-i18n="indicators">indicators</span></span>
-            <span class="rounded-full bg-saffron-500 px-4 py-1.5 text-navy-950"><span class="tnum" data-count="38">0</span> <span data-i18n="districtsWord">districts</span></span>
+            <span class="rounded-full border border-navy-900 bg-white px-4 py-1.5 text-navy-900"><span class="tnum" data-count="38">0</span> <span data-i18n="districtsWord">districts</span></span>
           </p>
         </div>
         <div class="stagger reveal mt-10 grid gap-5 lg:grid-cols-3" id="indicators"></div>
@@ -444,7 +441,7 @@
     </section>
 
     <!-- ===================== 11. Check an entitlement card ===================== -->
-    <section id="check" class="screen relative isolate overflow-hidden bg-[#f4f6fb] py-20" aria-labelledby="checkTitle">
+    <section id="check" hidden class="screen relative isolate overflow-hidden bg-[#f4f6fb] py-20" aria-labelledby="checkTitle">
       <div class="absolute right-0 top-0 -z-10 h-96 w-96 rounded-full bg-saffron-500/10 blur-3xl" aria-hidden="true"></div>
       <div class="mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div class="reveal">
@@ -464,18 +461,18 @@
 
     <!-- ===================== 12. Resources, notices, tenders ===================== -->
     <section id="resources" class="screen bg-[#f4f6fb] py-20" aria-labelledby="resTitle">
-      <div class="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-[1.3fr_1fr]">
+      <div class="mx-auto grid max-w-7xl gap-12 px-4">
         <div class="reveal">
           <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-teal-700" data-i18n="resKicker">Acts, rules and schemes</p>
           <h2 id="resTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="navResources">Resources</h2>
           <ul class="stagger reveal mt-8 grid gap-3 sm:grid-cols-2" id="resources-list"></ul>
         </div>
-        <div class="grid content-start gap-12">
-          <div id="notices" class="reveal scroll-mt-28">
+        <div class="grid content-start gap-12" hidden>
+          <div id="notices" hidden class="reveal scroll-mt-28">
             <h2 class="font-display text-3xl font-bold text-navy-900" data-i18n="navNotices">Notices</h2>
             <ul class="stagger reveal mt-6 grid gap-3" id="notice-list"></ul>
           </div>
-          <div id="tenders" class="reveal scroll-mt-28">
+          <div id="tenders" hidden class="reveal scroll-mt-28">
             <h2 class="font-display text-3xl font-bold text-navy-900" data-i18n="navTenders">Tenders</h2>
             <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-5">
               <p class="font-semibold text-navy-900" data-i18n="tenderNone">No open tenders at present.</p>
@@ -563,7 +560,7 @@
   </a>
 
   <!-- Card lookup dialog -->
-  <dialog id="cardDialog" class="w-[min(40rem,94vw)] rounded-3xl p-0 shadow-2xl" aria-labelledby="dialogTitle">
+  <dialog id="cardDialog" hidden class="w-[min(40rem,94vw)] rounded-3xl p-0 shadow-2xl" aria-labelledby="dialogTitle">
     <div class="p-6">
       <div class="flex items-start justify-between gap-4">
         <h2 id="dialogTitle" class="font-display text-2xl font-bold text-navy-900" data-i18n="checkCard">Check an entitlement card</h2>
@@ -697,11 +694,9 @@
     ];
     const SERVICES = [
       ['svcSignIn', 'svcSignInSub', 'log-in', 'bg-indigo-50 text-indigo-600', 'signin'],
-      ['svcCard', 'svcCardSub', 'id-card', 'bg-amber-50 text-saffron-600', 'card'],
       ['svcMap', 'svcMapSub', 'map', 'bg-teal-50 text-teal-700', '#dashboard'],
       ['svcReport', 'svcReportSub', 'megaphone', 'bg-rose-50 text-rose-600', 'tel:1098'],
       ['svcResources', 'svcResourcesSub', 'book-open-text', 'bg-sky-50 text-sky-700', '#resources'],
-      ['svcNotices', 'svcNoticesSub', 'bell-ring', 'bg-violet-50 text-violet-600', '#notices'],
     ];
     const DAY = [
       { tone: 'bg-teal-500', part: ['Morning', 'सुबह'], time: '08:00', items: [
@@ -749,11 +744,11 @@
       ['Non-government organisations, trade unions, and the media', 'गैर-सरकारी संगठन, श्रमिक संघ और मीडिया'],
     ];
     const INDICATORS = [
-      { n: 71, icon: 'scale', en: 'Juvenile Justice Boards', hi: 'किशोर न्याय बोर्ड', tone: 'from-indigo-500 to-indigo-700',
+      { n: 71, icon: 'scale', en: 'Juvenile Justice Boards', hi: 'किशोर न्याय बोर्ड',
         rows: [['Members, sittings, and training', 'सदस्य, बैठकें और प्रशिक्षण'], ['Legal aid, probation, and social investigation', 'विधिक सहायता, परिवीक्षा और सामाजिक जाँच'], ['Pendency and final orders', 'लंबित मामले और अंतिम आदेश']] },
-      { n: 85, icon: 'users', en: 'Child Welfare Committees', hi: 'बाल कल्याण समितियाँ', tone: 'from-saffron-500 to-orange-600',
+      { n: 85, icon: 'users', en: 'Child Welfare Committees', hi: 'बाल कल्याण समितियाँ',
         rows: [['Sittings, lawyers, and counsellors', 'बैठकें, अधिवक्ता और परामर्शदाता'], ['Disposal and the nature of the order', 'निपटारा और आदेश का स्वरूप'], ['Children declared free for adoption', 'दत्तक ग्रहण हेतु मुक्त घोषित बच्चे']] },
-      { n: 88, icon: 'building-2', en: 'Child care institutions', hi: 'बाल देखभाल संस्थाएँ', tone: 'from-teal-500 to-teal-700',
+      { n: 88, icon: 'building-2', en: 'Child care institutions', hi: 'बाल देखभाल संस्थाएँ',
         rows: [['Children in residence and staff', 'निवासी बच्चे और कर्मचारी'], ['Rooms, files, and sitting space', 'कमरे, फ़ाइलें और बैठने की जगह'], ['Bedding, toilets, clothing, and footwear', 'बिस्तर, शौचालय, कपड़े और जूते']] },
     ];
     const RESOURCES = [
@@ -785,7 +780,7 @@
       privacy: { en: ['Privacy', ['The public card check hides Aadhaar, bank, phone and workplace. Identifiable details stay with the officers who need them, and every view is written to an audit log.']], hi: ['गोपनीयता', ['सार्वजनिक कार्ड जाँच आधार, बैंक, फ़ोन और कार्यस्थल छिपाती है। पहचान योग्य जानकारी केवल ज़रूरी अधिकारियों तक रहती है, और हर दृश्य ऑडिट लॉग में दर्ज होता है।']] },
       disclaimer: { en: ['Disclaimer', ['Figures said to be published on the state portal are for reference and are separate from case records. Names of laws are listed so officers can find them; the original files stay on the official portals. Nothing here is a legal order.']], hi: ['अस्वीकरण', ['राज्य पोर्टल पर प्रकाशित बताए गए आँकड़े संदर्भ के लिए हैं और मामले के अभिलेखों से अलग हैं। कानूनों के नाम इसलिए हैं ताकि अधिकारी उन्हें खोज सकें; मूल फ़ाइलें आधिकारिक पोर्टल पर रहती हैं। यहाँ कुछ भी कानूनी आदेश नहीं है।']] },
       architecture: { en: ['Technical architecture', ['Web portal and Android app on one set of services; single sign-on with OTP; workflow, audit trail and dashboards; hosting at BSDC 2.0 or a MeitY-empanelled cloud. See the Technical Solution Overview for the full design.']], hi: ['तकनीकी संरचना', ['एक ही सेवाओं पर वेब पोर्टल और एंड्रॉयड ऐप; ओटीपी के साथ सिंगल साइन-ऑन; वर्कफ़्लो, ऑडिट ट्रेल और डैशबोर्ड; BSDC 2.0 या MeitY-सूचीबद्ध क्लाउड पर होस्टिंग। पूरी रूपरेखा तकनीकी समाधान अवलोकन में है।']] },
-      sitemap: { en: ['Sitemap', ['Home · About · District map · Rescue dashboard · How a case moves · Departments · Check an entitlement card · Resources · Notices · Tenders · Photo gallery · Contact']], hi: ['साइटमैप', ['होम · परिचय · जिला मानचित्र · बचाव डैशबोर्ड · मामला कैसे आगे बढ़ता है · विभाग · हकदारी कार्ड जाँच · संसाधन · सूचनाएँ · निविदाएँ · फोटो गैलरी · संपर्क']] },
+      sitemap: { en: ['Sitemap', ['Home · About · District map · Rescue dashboard · How a case moves · Departments · Resources · Photo gallery · Contact']], hi: ['साइटमैप', ['होम · परिचय · जिला मानचित्र · बचाव डैशबोर्ड · मामला कैसे आगे बढ़ता है · विभाग · संसाधन · फोटो गैलरी · संपर्क']] },
     };
     const QUICK = [['Resources', 'संसाधन', '#resources'], ['Questions', 'प्रश्न', 'questions'], ['Track a tip', 'सूचना ट्रैक करें', 'track'], ['Accessibility', 'सुगम्यता', 'accessibility'],
       ['Terms of use', 'उपयोग की शर्तें', 'terms'], ['Privacy', 'गोपनीयता', 'privacy'], ['Disclaimer', 'अस्वीकरण', 'disclaimer'], ['Technical architecture', 'तकनीकी संरचना', 'architecture'], ['Sitemap', 'साइटमैप', 'sitemap']];
@@ -1102,12 +1097,12 @@
 
     function renderIndicators() {
       $('#indicators').innerHTML = INDICATORS.map((c) => `
-        <article class="lift tilt-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-navy-900/5 hover:shadow-2xl">
-          <div class="flex items-center gap-4 bg-gradient-to-r ${c.tone} p-5 text-white">
-            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20"><i data-lucide="${c.icon}" class="h-6 w-6"></i></span>
+        <article class="lift overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex items-center gap-4 bg-navy-900 p-5 text-white">
+            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10"><i data-lucide="${c.icon}" class="h-6 w-6"></i></span>
             <div><p class="tnum font-display text-4xl font-bold">${c.n}</p><p class="font-semibold text-white/90">${esc(Lx([c.en, c.hi]))}</p></div>
           </div>
-          <ul class="grid gap-2 p-5">${c.rows.map((r) => `<li class="flex gap-2 text-sm text-slate-700"><i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-teal-600"></i>${esc(Lx(r))}</li>`).join('')}</ul>
+          <ul class="grid gap-2 p-5">${c.rows.map((r) => `<li class="flex gap-2 text-sm text-slate-700"><i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-navy-900"></i>${esc(Lx(r))}</li>`).join('')}</ul>
         </article>`).join('');
     }
 
@@ -1198,14 +1193,14 @@
     function measure() {
       const root = document.documentElement;
       root.style.setProperty('--hdr', `${document.querySelector('header').offsetHeight}px`);
-      root.style.setProperty('--top', `${document.getElementById('top').offsetHeight + 4}px`);
+      root.style.setProperty('--top', `${document.getElementById('top').offsetHeight}px`);
       fitScreens();
     }
     // Desktop fit-to-window: a section taller than the window is scaled down just enough to fit (never below 80%).
     function fitScreens() {
       const desktop = innerWidth >= 1024 && innerHeight >= 620;
       const hdr = document.querySelector('header').offsetHeight;
-      const top = document.getElementById('top').offsetHeight + 4;
+      const top = document.getElementById('top').offsetHeight;
       document.querySelectorAll('.screen, .hero-screen').forEach((sec) => {
         const inner = sec.querySelector(':scope > .mx-auto, :scope > .hero-inner');
         if (!inner) return;
@@ -1218,10 +1213,32 @@
         inner.style.zoom = String(Math.max(0.8, (target - pad) / (h - pad)).toFixed(3));
       });
     }
+    const NAV_IDS = ['home', 'dashboard', 'about', 'resources', 'gallery', 'contact'];
+    function setActiveNav(id) {
+      $$('.nav-link, .drawer-link').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${id}`));
+    }
+    function syncNav() {
+      const hdr = document.querySelector('header').offsetHeight + 12;
+      let current = NAV_IDS[0];
+      for (const id of NAV_IDS) {
+        const section = document.getElementById(id);
+        if (section && section.getBoundingClientRect().top <= hdr) current = id;
+      }
+      setActiveNav(current);
+    }
+    function scrollToId(id) {
+      const section = document.getElementById(id);
+      if (!section) return;
+      const hdr = id === 'main' || id === 'top' ? 0 : document.querySelector('header').offsetHeight;
+      const top = Math.max(0, section.getBoundingClientRect().top + window.scrollY - hdr);
+      window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (NAV_IDS.includes(id)) setActiveNav(id);
+    }
     function onScroll() {
       const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
       $('#progress').style.width = `${p * 100}%`;
       const show = h.scrollTop > 700; const b = $('#toTop'); b.style.opacity = show ? '1' : '0'; b.style.transform = show ? 'translateY(0)' : 'translateY(5rem)';
+      syncNav();
     }
 
     // ================================================================ entitlement card check
@@ -1311,6 +1328,15 @@
         if (el.dataset.go) { showSlide(Number(el.dataset.go)); return; }
         if (el.dataset.resource) { openResource(el.dataset.resource); return; }
         if (el.dataset.open) { openInfo(el.dataset.open); return; }
+        if (el.tagName === 'A' && (el.getAttribute('href') || '').startsWith('#')) {
+          const id = el.getAttribute('href').slice(1);
+          if (document.getElementById(id)) {
+            e.preventDefault();
+            if (el.closest('#drawer')) toggleDrawer(false);
+            scrollToId(id);
+            return;
+          }
+        }
         if (el.dataset.light) { $('#lightImg').src = IMAGES[el.dataset.light]; $('#lightImg').alt = el.dataset.cap; $('#lightCap').textContent = el.dataset.cap; $('#lightbox').showModal(); return; }
         if ('openCard' in el.dataset) { e.preventDefault(); openCard(); return; }
         if ('closeDialog' in el.dataset) { el.closest('dialog').close(); return; }
@@ -1328,16 +1354,12 @@
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', measure);
       new ResizeObserver(measure).observe(document.querySelector('header'));
-      const navIo = new IntersectionObserver((entries) => entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        $$('.nav-link').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${en.target.id}`));
-      }), { rootMargin: '-45% 0px -50% 0px' });
-      ['home', 'about', 'dashboard', 'resources', 'notices', 'tenders', 'gallery', 'contact'].forEach((id) => { const s = document.getElementById(id); if (s) navIo.observe(s); });
+      syncNav();
     }
 
     // ================================================================ start
     applyFont(store.get('clts-font') || 'md');
-    applyContrast(store.get('clts-hc') === '1');
+    applyContrast(false);
     buildHeroMap();
     buildDashMap();
     bind();

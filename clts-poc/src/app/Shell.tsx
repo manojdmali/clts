@@ -23,7 +23,7 @@ import { deriveAlerts } from '../store/alerts.ts'
 import { canViewCase } from '../store/workflow.ts'
 import { pickText } from '../lib/format.ts'
 import { Button } from '../components/ui.tsx'
-import { ContrastToggle, FontSize } from '../components/PublicBar.tsx'
+import { FontSize } from '../components/PublicBar.tsx'
 import { SessionTimeout } from '../components/SessionTimeout.tsx'
 import { BrandLogo } from '../components/Brand.tsx'
 
@@ -124,7 +124,6 @@ export function Shell() {
       <div className="border-t border-white/10 px-4 py-4">
         <div className="mb-3 grid gap-2 xl:hidden">
           <FontSize />
-          <ContrastToggle />
         </div>
         <p className="text-xs text-white/60">{t('banner')}</p>
         <p className="mt-3 font-semibold">{user.username}</p>
@@ -174,7 +173,6 @@ export function Shell() {
             <div className="ml-auto flex items-center gap-2">
               <div className="hidden items-center gap-2 xl:flex">
                 <FontSize />
-                <ContrastToggle />
               </div>
               <div className="flex rounded-full border border-slate-300 p-0.5" role="group" aria-label={t('common.language')}>
                 <button type="button" className={`min-h-9 cursor-pointer rounded-full px-3 text-sm font-semibold ${locale === 'hi' ? 'bg-ink text-white' : ''}`} onClick={() => setLocale('hi')}>

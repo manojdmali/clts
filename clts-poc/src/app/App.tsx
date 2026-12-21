@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useStore } from '../store/Store.tsx'
 import { Shell } from './Shell.tsx'
-import { AboutPage, ContactPage, HomePage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
+import { AboutPage, ContactPage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
+import { PortalHome } from '../features/cms/PortalHome.tsx'
 import { AccessibilityPage, FaqPage, GalleryPage, TendersPage, TrackPage } from '../features/cms/MorePages.tsx'
 import { LoginPage } from '../features/auth/LoginPage.tsx'
 import { VerifyPage } from '../features/card/CardPages.tsx'
@@ -41,7 +42,7 @@ function RequireAuth() {
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<PortalHome />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/resources" element={<ResourcesPage />} />
       <Route path="/notices" element={<NoticesPage />} />

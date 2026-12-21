@@ -720,7 +720,6 @@ export function SitemapPage() {
     ['/', 'cms.navHome'],
     ['/about', 'cms.navAbout'],
     ['/resources', 'cms.resources'],
-    ['/notices', 'cms.navNotices'],
     ['/tenders', 'cms.tenders'],
     ['/gallery', 'cms.gallery'],
     ['/faq', 'cms.faq'],

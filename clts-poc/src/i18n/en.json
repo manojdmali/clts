@@ -279,7 +279,7 @@
   },
   "login": {
     "title": "Sign in",
-    "lede": "Sign in with your account.",
+    "lede": "Use the username and password issued for your office.",
     "username": "Username",
     "password": "Password",
     "submit": "Sign in",
@@ -292,7 +292,13 @@
     "groupField": "Field",
     "groupDistrict": "District",
     "groupState": "State",
-    "groupAdmin": "Administration"
+    "groupAdmin": "Administration",
+    "sideKicker": "Government of Bihar",
+    "sideTitle": "Officer sign in",
+    "sideLede": "Continue a rescued child's case from the field record to the entitlement card.",
+    "show": "Show",
+    "hide": "Hide",
+    "help": "For access, contact the district labour office or the state nodal officer."
   },
   "files": {
     "choose": "Choose file",
