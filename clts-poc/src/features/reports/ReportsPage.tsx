@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ComponentType } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { FileDown, FileSpreadsheet, Printer } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, Users } from 'lucide-react'
+import { canOpen, canSeeReport, dataScope } from '../../app/access.ts'
+import { canViewCase } from '../../store/workflow.ts'
 import { actById, districts, userById } from '../../data/masters.ts'
 import { downloadCsvReport, downloadXlsx, printReport, type Report } from '../../lib/export.ts'
 import { formatDateTime, hoursSince, pickText, todayISO } from '../../lib/format.ts'
@@ -12,7 +15,7 @@ import { districtLabel } from '../../components/caseUi.tsx'
 import registers from '../../data/registers.json'
 import { EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
 import { DataTable } from '../../components/DataTable.tsx'
-import { Button, Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
+import { Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
 import { BreakupHead, caseYear, isBreakup } from './BreakupHead.tsx'
 
 export const REPORT_IDS = [
@@ -336,25 +339,34 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
   }
 }
 
-export function ReportsPage() {
-  const { t } = useTranslation()
-  const { user, cases, audit, locale, logExport } = useStore()
-  const [selected, setSelected] = useState<ReportId>('district')
-  const [period, setPeriod] = useState<Period>('all')
-  const [districtId, setDistrictId] = useState('')
-  const [blocked, setBlocked] = useState(false)
+/** Report groups for the catalogue tabs. */
+export const REPORT_GROUPS: Array<{ key: string; icon: ComponentType<{ className?: string }>; ids: ReportId[] }> = [
+  { key: 'cases', icon: FolderKanban, ids: ['district', 'pending', 'register', 'delays', 'repeat'] },
+  { key: 'profile', icon: Users, ids: ['age', 'category', 'education', 'interstate'] },
+  { key: 'rehab', icon: HeartHandshake, ids: ['schemes', 'cardTime', 'relief', 'cmrf', 'cci'] },
+  { key: 'legal', icon: Scale, ids: ['prosecution', 'compensation', 'wages'] },
+  { key: 'registers', icon: ShieldCheck, ids: ['middlemen', 'audit'] },
+]
+const ORDERED: ReportId[] = REPORT_GROUPS.flatMap((group) => group.ids)
+const groupOf = (id: ReportId) => REPORT_GROUPS.find((group) => group.ids.includes(id)) ?? REPORT_GROUPS[0]
 
+function isReportId(value: string): value is ReportId {
+  return (REPORT_IDS as readonly string[]).includes(value)
+}
+
+/** Cases and activity-log lines this officer may report on: their district, or the state for state roles. */
+function useReportScope(period: Period, districtId: string) {
+  const { user, cases, audit } = useStore()
   const visible = useMemo(
-    () =>
-      user
-        ? cases.filter((item) => inPeriod(item, period) && (!districtId || item.districtId === districtId))
-        : [],
+    () => (user ? cases.filter((item) => canViewCase(user, item) && inPeriod(item, period) && (!districtId || item.districtId === districtId)) : []),
     [cases, districtId, period, user],
   )
   const auditRows = useMemo(() => {
     if (!user) return []
     const inDistrict = new Set(cases.filter((item) => item.districtId === districtId).map((item) => item.id))
+    const everyone = canOpen(user.role, 'audit')
     return audit.filter((item) => {
+      if (!everyone && item.userId !== user.id) return false
       if (period === 'day' && item.at.slice(0, 10) !== todayISO()) return false
       if (period === 'week' && hoursSince(item.at) >= 7 * 24) return false
       if (period === 'month' && hoursSince(item.at) >= 30 * 24) return false
@@ -362,6 +374,159 @@ export function ReportsPage() {
       return Boolean(item.entityId && inDistrict.has(item.entityId))
     })
   }, [audit, cases, districtId, period, user])
+  return { visible, auditRows }
+}
+
+function ScopeFilters({ districtId, setDistrictId, period, setPeriod }: { districtId: string; setDistrictId: (id: string) => void; period: Period; setPeriod: (period: Period) => void }) {
+  const { t } = useTranslation()
+  const { user, locale } = useStore()
+  if (!user) return null
+  const own = dataScope(user.role) === 'district'
+  const options = own ? districts.filter((item) => item.id === user.districtId) : districts
+  return (
+    <>
+      <SelectInput className="h-10 max-w-48 text-sm" value={districtId} disabled={own} onChange={(event) => setDistrictId(event.target.value)} aria-label={t('reports.districtFilter')}>
+        {own ? null : <option value="">{t('search.allDistricts')}</option>}
+        {options.map((item) => (
+          <option key={item.id} value={item.id}>
+            {pickText(locale, item.name, item.nameHi)}
+          </option>
+        ))}
+      </SelectInput>
+      <SelectInput className="h-10 max-w-40 text-sm" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label={t('reports.periodLabel')}>
+        {(['all', 'day', 'week', 'month'] as Period[]).map((item) => (
+          <option key={item} value={item}>
+            {t(`reports.period.${item}`)}
+          </option>
+        ))}
+      </SelectInput>
+    </>
+  )
+}
+
+/** Catalogue of every report this role may open: search, group tabs and a quick-pick dropdown. */
+export function ReportsHome() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { user, locale } = useStore()
+  const [query, setQuery] = useState('')
+  const [group, setGroup] = useState('all')
+  const { visible, auditRows } = useReportScope('all', user && dataScope(user.role) === 'district' ? user.districtId ?? '' : '')
+  const allowed = useMemo(() => (user ? ORDERED.filter((id) => canSeeReport(user.role, id)) : []), [user])
+  const counts = useMemo(
+    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows).rows.length])),
+    [allowed, visible, t, locale, auditRows],
+  )
+  if (!user) return null
+  const q = query.trim().toLowerCase()
+  const shown = allowed.filter((id) => {
+    if (group !== 'all' && groupOf(id).key !== group) return false
+    if (!q) return true
+    return `${t(`reports.${id}.title`)} ${t(`reports.${id}.lede`)}`.toLowerCase().includes(q)
+  })
+  const groups = REPORT_GROUPS.filter((item) => item.ids.some((id) => allowed.includes(id)))
+
+  return (
+    <div className="grid gap-4">
+      <ScreenBar title={t('reports.title')} note={t('reports.lede')}>
+        <label className="min-w-0">
+          <span className="sr-only">{t('reports.jumpTo')}</span>
+          <SelectInput className="h-10 max-w-72 text-sm" value="" onChange={(event) => event.target.value && navigate(`/app/reports/${event.target.value}`)}>
+            <option value="">{t('reports.jumpTo')}</option>
+            {groups.map((item) => (
+              <optgroup key={item.key} label={t(`reports.groups.${item.key}`)}>
+                {item.ids.filter((id) => allowed.includes(id)).map((id) => (
+                  <option key={id} value={id}>
+                    {t(`reports.${id}.title`)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </SelectInput>
+        </label>
+      </ScreenBar>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
+        <label className="relative min-w-0 lg:w-80">
+          <span className="sr-only">{t('reports.searchReports')}</span>
+          <Search aria-hidden size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('reports.searchReports')}
+            className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm"
+          />
+        </label>
+        <div role="tablist" aria-label={t('reports.title')} className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          {[{ key: 'all', icon: LayoutGrid }, ...groups].map((item) => {
+            const Icon = item.icon
+            const n = item.key === 'all' ? allowed.length : allowed.filter((id) => groupOf(id).key === item.key).length
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={group === item.key}
+                onClick={() => setGroup(item.key)}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold ${group === item.key ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
+                {t(`reports.groups.${item.key}`)}
+                <span className={`rounded-full px-1.5 text-[11px] ${group === item.key ? 'bg-white/20' : 'bg-white'}`}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {shown.length === 0 ? <Notice>{t('reports.noReportMatch')}</Notice> : null}
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {shown.map((id) => {
+          const g = groupOf(id)
+          const Icon = g.icon
+          return (
+            <li key={id}>
+              <Link
+                to={`/app/reports/${id}`}
+                className="group flex h-full flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-md"
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{t(`reports.groups.${g.key}`)}</span>
+                </span>
+                <span>
+                  <span className="block font-bold leading-snug text-ink group-hover:text-brand-800">{t(`reports.${id}.title`)}</span>
+                  <span className="mt-1 block text-sm text-slate-600">{t(`reports.${id}.lede`)}</span>
+                </span>
+                <span className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                  <span className="font-semibold text-slate-500">{t('reports.rows', { count: counts[id] ?? 0 })}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-brand-800">
+                    {t('reports.open')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** One report: filters, summary, exports and the full searchable table. */
+export function ReportsPage() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { reportId = '' } = useParams()
+  const { user, locale, logExport } = useStore()
+  const [period, setPeriod] = useState<Period>('all')
+  const [districtId, setDistrictId] = useState(() => (user && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''))
+  const [blocked, setBlocked] = useState(false)
+  const selected: ReportId = isReportId(reportId) ? reportId : 'district'
+  const { visible, auditRows } = useReportScope(period, districtId)
   const year = caseYear(visible.map((item) => item.rescueDate))
   const report: Report = useMemo(() => {
     if (!user) return { title: '', header: [], rows: [] }
@@ -374,66 +539,101 @@ export function ReportsPage() {
     }
   }, [auditRows, locale, period, selected, t, user, visible, year])
   if (!user) return null
+  if (!isReportId(reportId)) return <Navigate to="/app/reports" replace />
+  if (!canSeeReport(user.role, selected)) return <Notice tone="warn">{t('common.notAllowed')}</Notice>
 
+  const allowed = ORDERED.filter((id) => canSeeReport(user.role, id))
+  const index = allowed.indexOf(selected)
   const file = `clts-${selected}-${todayISO()}`
   const what = t(`reports.${selected}.title`)
+  const g = groupOf(selected)
+  const GroupIcon = g.icon
   const rehabilitated = visible.filter((item) => REHABILITATED.includes(item.status)).length
   const closed = visible.filter((item) => item.status === 'closed').length
   const cards = visible.filter((item) => item.cwc?.cardApproved).length
   const auditOfficers = new Set(auditRows.map((item) => item.userId)).size
   const auditOnCase = auditRows.filter((item) => item.entityId.startsWith('case-')).length
   const auditExports = auditRows.filter((item) => item.action === 'export').length
+  const exportButton = 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50'
 
   return (
     <div className="grid gap-3">
-      <ScreenBar title={t('reports.title')} note={t('reports.lede')}>
-        <SelectInput className="max-w-48" value={districtId} onChange={(event) => setDistrictId(event.target.value)}>
-          <option value="">{t('search.allDistricts')}</option>
-          {districts.map((item) => (
-            <option key={item.id} value={item.id}>
-              {pickText(locale, item.name, item.nameHi)}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput className="max-w-40" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
-          {(['all', 'day', 'week', 'month'] as Period[]).map((item) => (
-            <option key={item} value={item}>
-              {t(`reports.period.${item}`)}
-            </option>
-          ))}
-        </SelectInput>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            downloadXlsx(`${file}.xlsx`, report)
-            logExport(`${what} (Excel)`)
-          }}
-        >
-          <FileSpreadsheet aria-hidden size={18} />
-          {t('reports.excel')}
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            const ok = printReport(report, t('reports.footer'))
-            setBlocked(!ok)
-            if (ok) logExport(`${what} (PDF)`)
-          }}
-        >
-          <Printer aria-hidden size={18} />
-          {t('reports.pdf')}
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            downloadCsvReport(`${file}.csv`, report)
-            logExport(`${what} (CSV)`)
-          }}
-        >
-          <FileDown aria-hidden size={18} />
-          CSV
-        </Button>
-      </ScreenBar>
+      <nav aria-label={t('reports.breadcrumb')} className="flex flex-wrap items-center gap-1 text-sm text-slate-500">
+        <Link to="/app/reports" className="inline-flex items-center gap-1 font-semibold text-brand-800 hover:underline">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> {t('reports.title')}
+        </Link>
+        <span aria-hidden>/</span>
+        <span>{t(`reports.groups.${g.key}`)}</span>
+      </nav>
+
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <GroupIcon className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold leading-tight text-ink">{what}</h1>
+              <p className="text-sm text-slate-600">{t(`reports.${selected}.lede`)}</p>
+              <p className="mt-1 text-xs text-slate-500">{report.subtitle}</p>
+            </div>
+          </div>
+          <label className="w-full sm:w-auto">
+            <span className="sr-only">{t('reports.switchReport')}</span>
+            <SelectInput className="h-10 w-full text-sm sm:w-72" value={selected} onChange={(event) => navigate(`/app/reports/${event.target.value}`)}>
+              {REPORT_GROUPS.map((item) => {
+                const ids = item.ids.filter((id) => allowed.includes(id))
+                return ids.length ? (
+                  <optgroup key={item.key} label={t(`reports.groups.${item.key}`)}>
+                    {ids.map((id) => (
+                      <option key={id} value={id}>
+                        {t(`reports.${id}.title`)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null
+              })}
+            </SelectInput>
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <ScopeFilters districtId={districtId} setDistrictId={setDistrictId} period={period} setPeriod={setPeriod} />
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <button
+              type="button"
+              className={exportButton}
+              onClick={() => {
+                downloadXlsx(`${file}.xlsx`, report)
+                logExport(`${what} (Excel)`)
+              }}
+            >
+              <FileSpreadsheet aria-hidden size={16} /> {t('reports.excel')}
+            </button>
+            <button
+              type="button"
+              className={exportButton}
+              onClick={() => {
+                const ok = printReport(report, t('reports.footer'))
+                setBlocked(!ok)
+                if (ok) logExport(`${what} (PDF)`)
+              }}
+            >
+              <Printer aria-hidden size={16} /> {t('reports.pdf')}
+            </button>
+            <button
+              type="button"
+              className={exportButton}
+              onClick={() => {
+                downloadCsvReport(`${file}.csv`, report)
+                logExport(`${what} (CSV)`)
+              }}
+            >
+              <FileDown aria-hidden size={16} /> CSV
+            </button>
+          </div>
+        </div>
+      </section>
+
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {selected === 'audit' ? (
           <>
@@ -451,45 +651,40 @@ export function ReportsPage() {
           </>
         )}
       </div>
-      <div className="grid gap-3 lg:grid-cols-[16rem_1fr]">
-        <nav aria-label={t('reports.title')} className="grid content-start gap-1">
-          {REPORT_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected === id}
-              onClick={() => setSelected(id)}
-              className={`cursor-pointer rounded-xl border px-3 py-2 text-left ${
-                selected === id ? 'border-brand-700 bg-brand-50 font-semibold' : 'border-slate-200 bg-white hover:bg-slate-50'
-              }`}
-            >
-              <span className="block text-sm font-semibold">{t(`reports.${id}.title`)}</span>
-            </button>
-          ))}
-        </nav>
-        <section className="grid content-start gap-3">
-          {isBreakup(selected) ? <BreakupHead id={selected} year={year} /> : <h2 className="text-base font-bold">{report.title}</h2>}
-          {selected === 'audit' ? <p className="text-sm text-slate-600">{t('reports.audit.lede')}</p> : null}
-          {blocked ? <Notice tone="warn">{t('reports.popup')}</Notice> : null}
-          <DataTable
-            key={`${selected}-${districtId}-${period}`}
-            rows={report.rows.map((cells, index) => ({ index, cells }))}
-            rowKey={(row) => String(row.index)}
-            columns={report.header.map((head, c) => ({
-              key: `c${c}`,
-              header: head,
-              sort: (row: { cells: Array<string | number> }) => {
-                const cell = row.cells[c]
-                const n = typeof cell === 'number' ? cell : Number(String(cell).replace(/[,%₹\s]/g, ''))
-                return Number.isFinite(n) && String(cell).trim() !== '' ? n : String(cell ?? '')
-              },
-              search: (row: { cells: Array<string | number> }) => String(row.cells[c] ?? ''),
-              cell: (row: { cells: Array<string | number> }) => row.cells[c],
-            }))}
-            empty={t('reports.empty')}
-            minWidth="40rem"
-          />
-        </section>
+
+      {isBreakup(selected) ? <BreakupHead id={selected} year={year} /> : null}
+      {blocked ? <Notice tone="warn">{t('reports.popup')}</Notice> : null}
+      <DataTable
+        key={`${selected}-${districtId}-${period}`}
+        title={t('reports.rows', { count: report.rows.length })}
+        rows={report.rows.map((cells, rowIndex) => ({ index: rowIndex, cells }))}
+        rowKey={(row) => String(row.index)}
+        columns={report.header.map((head, c) => ({
+          key: `c${c}`,
+          header: head,
+          sort: (row: { cells: Array<string | number> }) => {
+            const cell = row.cells[c]
+            const n = typeof cell === 'number' ? cell : Number(String(cell).replace(/[,%₹\s]/g, ''))
+            return Number.isFinite(n) && String(cell).trim() !== '' ? n : String(cell ?? '')
+          },
+          search: (row: { cells: Array<string | number> }) => String(row.cells[c] ?? ''),
+          cell: (row: { cells: Array<string | number> }) => row.cells[c],
+        }))}
+        empty={t('reports.empty')}
+        minWidth="40rem"
+      />
+
+      <div className="flex flex-wrap justify-between gap-2">
+        {index > 0 ? (
+          <Link to={`/app/reports/${allowed[index - 1]}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {t(`reports.${allowed[index - 1]}.title`)}
+          </Link>
+        ) : <span />}
+        {index < allowed.length - 1 ? (
+          <Link to={`/app/reports/${allowed[index + 1]}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+            {t(`reports.${allowed[index + 1]}.title`)} <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : null}
       </div>
     </div>
   )

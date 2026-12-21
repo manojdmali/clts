@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useStore } from '../store/Store.tsx'
 import { Shell } from './Shell.tsx'
 import { AboutPage, ContactPage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
@@ -15,12 +15,15 @@ import { CardPage } from '../features/card/CardPages.tsx'
 import { SearchPage } from '../features/search/SearchPage.tsx'
 import { ArchitecturePage } from '../features/cms/ArchitecturePage.tsx'
 import { FieldApp } from '../features/field/FieldApp.tsx'
-import { ReportsPage } from '../features/reports/ReportsPage.tsx'
+import { ReportsHome, ReportsPage } from '../features/reports/ReportsPage.tsx'
 import { AlertsPage } from '../features/alerts/AlertsPage.tsx'
 import { AuditPage } from '../features/audit/AuditPage.tsx'
 import { AccessPage, MastersPage, ProfilePage } from '../features/admin/AdminPages.tsx'
 import { RegistersPage } from '../features/registers/RegistersPage.tsx'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ShieldAlert } from 'lucide-react'
+import { canOpen, type Screen } from './access.ts'
 import { publicUrl } from '../lib/publicUrl.ts'
 
 /** /mobile without the slash (or a deep link) lands here: hand over to the mobile app's own page. */
@@ -31,6 +34,22 @@ function GoToMobile() {
     window.location.replace(window.location.pathname === mobileHome ? publicUrl('/') : mobileHome)
   }, [])
   return null
+}
+
+/** Opens a screen only for the roles the access map allows; others see why, and a way back. */
+function Guard({ screen, children }: { screen: Screen; children: ReactNode }) {
+  const { t } = useTranslation()
+  const { user } = useStore()
+  if (!user) return <Navigate to="/login" replace />
+  if (canOpen(user.role, screen)) return <>{children}</>
+  return (
+    <div className="mx-auto mt-10 grid max-w-lg justify-items-center gap-3 rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700"><ShieldAlert aria-hidden size={24} /></span>
+      <h1 className="text-lg font-bold text-ink">{t('access.blockedTitle')}</h1>
+      <p className="text-sm text-slate-600">{t('access.blockedBody', { role: t(`roles.${user.role}`), screen: t(`nav.${screen}`) })}</p>
+      <Link to="/app" className="inline-flex h-10 items-center rounded-lg bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800">{t('nav.home')}</Link>
+    </div>
+  )
 }
 
 function RequireAuth() {
@@ -62,21 +81,22 @@ export function App() {
       <Route path="/verify/:childId" element={<VerifyPage />} />
       <Route path="/app" element={<RequireAuth />}>
         <Route index element={<RoleHome />} />
-        <Route path="cases" element={<CaseList />} />
-        <Route path="cases/new" element={<CaseForm />} />
-        <Route path="cases/:id" element={<CaseDetail />} />
-        <Route path="cases/:id/edit" element={<CaseForm />} />
-        <Route path="cases/:id/card" element={<CardPage />} />
+        <Route path="cases" element={<Guard screen="cases"><CaseList /></Guard>} />
+        <Route path="cases/new" element={<Guard screen="register"><CaseForm /></Guard>} />
+        <Route path="cases/:id" element={<Guard screen="cases"><CaseDetail /></Guard>} />
+        <Route path="cases/:id/edit" element={<Guard screen="cases"><CaseForm /></Guard>} />
+        <Route path="cases/:id/card" element={<Guard screen="cases"><CardPage /></Guard>} />
         <Route path="district/:districtId" element={<DistrictRoute />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="field" element={<FieldApp />} />
-        <Route path="alerts" element={<AlertsPage />} />
-        <Route path="audit" element={<AuditPage />} />
-        <Route path="registers" element={<RegistersPage />} />
-        <Route path="masters" element={<MastersPage />} />
-        <Route path="access" element={<AccessPage />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route path="search" element={<Guard screen="search"><SearchPage /></Guard>} />
+        <Route path="reports" element={<Guard screen="reports"><ReportsHome /></Guard>} />
+        <Route path="reports/:reportId" element={<Guard screen="reports"><ReportsPage /></Guard>} />
+        <Route path="field" element={<Guard screen="field"><FieldApp /></Guard>} />
+        <Route path="alerts" element={<Guard screen="alerts"><AlertsPage /></Guard>} />
+        <Route path="audit" element={<Guard screen="audit"><AuditPage /></Guard>} />
+        <Route path="registers" element={<Guard screen="registers"><RegistersPage /></Guard>} />
+        <Route path="masters" element={<Guard screen="masters"><MastersPage /></Guard>} />
+        <Route path="access" element={<Guard screen="access"><AccessPage /></Guard>} />
+        <Route path="profile" element={<Guard screen="profile"><ProfilePage /></Guard>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

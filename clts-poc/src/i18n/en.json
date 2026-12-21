@@ -56,7 +56,7 @@
     "register": "Register child",
     "search": "Search",
     "alerts": "Alerts",
-    "audit": "Audit log",
+    "audit": "Activity log",
     "masters": "Master data",
     "access": "Access",
     "profile": "Profile",
@@ -319,6 +319,9 @@
   },
   "offline": "Field screen. If the network drops, officers keep working and the record is sent when the connection returns.",
   "dash": {
+    "countNote": "Rescue, pending and rehabilitation figures are the sample-year statistics; case counts are live records you can open.",
+    "scopeState": "All districts",
+    "scopeDistrict": "Your district only",
     "mapFull": "Full screen",
     "mapExitFull": "Close full screen",
     "hintWorkOpen": "Open them under crucial actions",
@@ -341,8 +344,8 @@
     "hintSample_other": "Sample year · {{count}} districts",
     "hintPending": "Waiting for a committee order",
     "hintRehab": "Average share rehabilitated",
-    "hintLive_one": "Across {{count}} district",
-    "hintLive_other": "Across {{count}} districts",
+    "hintLive_one": "Live records · {{count}} district",
+    "hintLive_other": "Live records · {{count}} districts",
     "hintCards_one": "Of {{count}} case on record",
     "hintCards_other": "Of {{count}} cases on record",
     "hintWork": "Nothing waiting on you",
@@ -752,8 +755,17 @@
     "anyDistrict": "All districts"
   },
   "audit": {
-    "title": "Audit log",
-    "lede": "Who did what, when, from this browser session.",
+    "navigate": "Opened {{section}}",
+    "section": "Section",
+    "sections": {"session": "Sign-in", "home": "Dashboard", "cases": "Cases", "field": "Field app", "search": "Search", "reports": "Reports", "registers": "Registers", "alerts": "Alerts", "audit": "Activity log", "admin": "Administration", "profile": "Profile"},
+    "bySection": "Activity by section — click one to filter",
+    "allSections": "All sections",
+    "totalLines": "Log lines",
+    "todayLines": "Today",
+    "peopleActive": "Officers active",
+    "sectionVisits": "Section visits",
+    "title": "Activity log",
+    "lede": "Every sign-in, section opened, case action and export: who, when, and from where.",
     "when": "When",
     "who": "Who",
     "role": "Role",
@@ -782,6 +794,7 @@
     "legal": "Legal update on {{childId}}",
     "reintegration": "Reintegration note on {{childId}}",
     "actionLabel": {
+      "navigate": "Section opened",
       "login": "Sign in",
       "logout": "Sign out",
       "view": "View",
@@ -983,6 +996,13 @@
     "cases_other": "{{count}} cases"
   },
   "reports": {
+    "groups": {"all": "All reports", "cases": "Rescue and cases", "profile": "Child profile", "rehab": "Rehabilitation", "legal": "Legal and compensation", "registers": "Registers and audit"},
+    "jumpTo": "Go to a report…",
+    "searchReports": "Search reports by name",
+    "noReportMatch": "No report matches this search.",
+    "open": "Open report",
+    "breadcrumb": "Breadcrumb",
+    "switchReport": "Switch report",
     "title": "Reports",
     "lede": "Standard MIS reports for your area. Download as Excel or PDF for daily, weekly or monthly reviews.",
     "year": "Year {{year}}",
@@ -1466,5 +1486,26 @@
       "usersTrained": "Users trained (LEO, LS, CWC, DCPU)"
     },
     "users": "User types in the earlier system: {{users}}."
+  },
+  "access": {
+    "lede": "How the system decides which screens, which children's records and which case actions each officer gets.",
+    "blockedTitle": "Not available for your role",
+    "blockedBody": "{{screen}} is not part of the {{role}} role. Ask the administrator if you need it.",
+    "rule": "Rule {{n}}",
+    "ruleScreensTitle": "Screens follow the role",
+    "ruleScreensBody": "Each role gets a fixed set of screens. The menu shows only those, and opening any other screen by its address is refused.",
+    "ruleDataTitle": "Data follows the posting",
+    "ruleDataBody": "State roles (Labour Commissioner, SCPS, CID, administrator) see every district. Everyone else sees only children registered in the district they are posted to — in lists, counts, maps, reports and alerts.",
+    "ruleActionsTitle": "Actions follow the case stage",
+    "ruleActionsBody": "Only the officer whose step it is can act: the LEO registers, the Labour Superintendent verifies, the committee orders, the DCPU follows up. Every action is written to the activity log.",
+    "ruleAdminTitle": "Super administrator sees everything",
+    "ruleAdminBody": "The administrator opens every screen and every district for showcasing. To act on a case, switch to that officer with the role switcher at the top or the Try button below.",
+    "screensTitle": "Screens each role can open",
+    "actionsTitle": "Case actions each role can take",
+    "scope": "Data",
+    "scope_state": "All districts",
+    "scope_district": "Own district",
+    "tryIt": "Try",
+    "you": "You"
   }
 }

@@ -172,7 +172,9 @@ export function CaseForm() {
         item.name.trim().toLowerCase() === name,
     )
   }, [cases, existing?.id, form.districtId, form.dob, form.name])
-  if (!user || user.role !== 'leo' || (existing && !canEditRegistration(user, existing)) || (id && !existing)) {
+  // A labour enforcement officer registers children; the super administrator may also open the form to demonstrate it.
+  const mayRegister = user?.role === 'leo' || (user?.role === 'admin' && !existing)
+  if (!user || !mayRegister || (existing && !canEditRegistration(user, existing)) || (id && !existing)) {
     return <Notice tone="warn">{t('common.notAllowed')}</Notice>
   }
 

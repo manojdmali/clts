@@ -44,7 +44,14 @@ export function withAudit(
       return state
     }
   }
-  return { ...state, audit: [entry, ...state.audit].slice(0, 400) }
+  if (action === 'navigate') {
+    // One line per visit: skip a repeat of the same section by the same person.
+    const lastVisit = state.audit.find((item) => item.userId === user.id && item.action === 'navigate')
+    if (lastVisit && lastVisit.summaryParams.section === summaryParams.section && Date.now() - new Date(lastVisit.at).getTime() < 60_000) {
+      return state
+    }
+  }
+  return { ...state, audit: [entry, ...state.audit].slice(0, 600) }
 }
 
 export function requireUser(state: Persisted) {

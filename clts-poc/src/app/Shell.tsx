@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { useStore } from '../store/Store.tsx'
-import type { RoleId } from '../store/types.ts'
+import { SCREEN_ACCESS, screenForPath } from './access.ts'
 import { deriveAlerts } from '../store/alerts.ts'
 import { canViewCase } from '../store/workflow.ts'
 import { pickText } from '../lib/format.ts'
@@ -30,22 +30,6 @@ import { Button } from '../components/ui.tsx'
 import { FontSize } from '../components/PublicBar.tsx'
 import { SessionTimeout } from '../components/SessionTimeout.tsx'
 import { BrandLogo, LOGO_SRC } from '../components/Brand.tsx'
-
-const links: Record<RoleId, string[]> = {
-  leo: ['home', 'field', 'cases', 'register', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  ls: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cwc: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cci: ['home', 'field', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  dcpu: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  nodal_education: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  nodal_health: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  nodal_social: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  dm: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  lc: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'audit', 'profile'],
-  scps: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cid: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  admin: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'audit', 'masters', 'access', 'profile'],
-}
 
 const href: Record<string, string> = {
   home: '/app',
@@ -91,7 +75,7 @@ export function Shell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, users, locale, setLocale, loginAs, logout, resetDemo, flash, cases, seenAlerts } = useStore()
+  const { user, users, locale, setLocale, loginAs, logout, resetDemo, flash, cases, seenAlerts, logSection } = useStore()
   const [query, setQuery] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -117,6 +101,15 @@ export function Shell() {
     setMenuOpen(false)
   }, [location.pathname])
 
+  // Activity log: one line each time an officer opens a section.
+  const section = screenForPath(location.pathname)
+  const userId = user?.id
+  useEffect(() => {
+    if (userId && section) logSection(section)
+    // logSection changes identity with every store update; the visit is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, userId])
+
   if (!user) return null
 
   const alerts = deriveAlerts(cases).filter((item) => {
@@ -133,7 +126,7 @@ export function Shell() {
     .join('')
   // On a phone the drawer always shows full labels; the icon rail is a desktop choice.
   const rail = collapsed && !menuOpen
-  const mine = links[user.role]
+  const mine: string[] = SCREEN_ACCESS[user.role]
 
   const side = (
     <div className="flex h-full flex-col bg-gradient-to-b from-[#0e2340] via-ink to-[#0a1a30] text-white">
@@ -253,52 +246,33 @@ export function Shell() {
         <a className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3" href="#main">
           {t('nav.home')}
         </a>
-        <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white">
-          <div className="flex items-center gap-3 px-3 py-2 sm:px-4">
+        <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+          <div className="flex h-14 items-center gap-2 px-3 sm:px-4">
             <button
               type="button"
-              className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 lg:inline-flex"
+              className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:inline-flex"
               aria-pressed={!collapsed}
               aria-label={collapsed ? t('nav.showSidebar') : t('nav.hideSidebar')}
               title={collapsed ? t('nav.showSidebar') : t('nav.hideSidebar')}
               onClick={toggleCollapsed}
             >
-              {collapsed ? <PanelLeftOpen aria-hidden size={18} /> : <PanelLeftClose aria-hidden size={18} />}
+              {collapsed ? <PanelLeftOpen aria-hidden size={17} /> : <PanelLeftClose aria-hidden size={17} />}
             </button>
             <button
               type="button"
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-slate-300 px-3 lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 lg:hidden"
               aria-expanded={menuOpen}
               aria-label={t('cms.menu')}
               onClick={() => setMenuOpen(true)}
             >
-              {menuOpen ? <X aria-hidden size={18} /> : <Menu aria-hidden size={18} />}
-              <span className="text-sm font-semibold">{t('cms.menu')}</span>
+              <Menu aria-hidden size={18} />
             </button>
-            <NavLink to="/app" end aria-label={t('app.name')} className="min-w-0 lg:hidden">
-              <BrandLogo className="h-11" />
+            <NavLink to="/app" end aria-label={t('app.name')} className="hidden shrink-0 sm:block lg:hidden">
+              <BrandLogo className="h-8" />
             </NavLink>
-            <div className="ml-auto flex items-center gap-2">
-              <div className="hidden items-center gap-2 xl:flex">
-                <FontSize />
-              </div>
-              <div className="flex rounded-full border border-slate-300 p-0.5" role="group" aria-label={t('common.language')}>
-                <button type="button" className={`min-h-9 cursor-pointer rounded-full px-3 text-sm font-semibold ${locale === 'hi' ? 'bg-ink text-white' : ''}`} onClick={() => setLocale('hi')}>
-                  हिन्दी
-                </button>
-                <button type="button" className={`min-h-9 cursor-pointer rounded-full px-3 text-sm font-semibold ${locale === 'en' ? 'bg-ink text-white' : ''}`} onClick={() => setLocale('en')}>
-                  English
-                </button>
-              </div>
-              <NavLink to="/app/alerts" className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300" aria-label={t('nav.alerts')}>
-                <Bell aria-hidden size={18} />
-                {unseen > 0 ? <span className="absolute -top-1 -right-1 rounded-full bg-red-700 px-1.5 text-xs font-bold text-white">{unseen}</span> : null}
-              </NavLink>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 border-t border-slate-100 px-3 py-2 sm:px-4">
             <form
-              className="flex min-w-0 flex-1 gap-2"
+              className="relative min-w-0 flex-1 md:max-w-md"
+              role="search"
               onSubmit={(event) => {
                 event.preventDefault()
                 navigate(`/app/search?q=${encodeURIComponent(query)}`)
@@ -307,38 +281,61 @@ export function Shell() {
               <label className="sr-only" htmlFor="global-search">
                 {t('common.search')}
               </label>
+              <Search aria-hidden size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="global-search"
+                type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('search.query')}
-                className="min-h-11 w-full rounded-full border border-slate-300 bg-slate-50 px-4"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm focus:bg-white"
               />
-              <Button type="submit" className="rounded-full">
-                {t('common.search')}
-              </Button>
             </form>
-            <div className="flex min-w-0 shrink-0 items-center gap-2">
-              <p className="hidden max-w-56 text-right leading-tight lg:block">
-                <span className="block truncate text-sm font-bold">{user.username} · {t(`roles.${user.role}`)}</span>
-                <span className="block truncate text-xs text-slate-600">{name}</span>
-              </p>
-              <label className="min-w-0">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <div className="hidden items-center xl:flex">
+                <FontSize />
+              </div>
+              <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label={t('common.language')}>
+                <button type="button" className={`h-8 cursor-pointer rounded-md px-2 text-xs font-semibold ${locale === 'hi' ? 'bg-ink text-white' : 'text-slate-700'}`} onClick={() => setLocale('hi')}>
+                  हिन्दी
+                </button>
+                <button type="button" className={`h-8 cursor-pointer rounded-md px-2 text-xs font-semibold ${locale === 'en' ? 'bg-ink text-white' : 'text-slate-700'}`} onClick={() => setLocale('en')}>
+                  EN
+                </button>
+              </div>
+              <NavLink to="/app/alerts" className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50" aria-label={t('nav.alerts')}>
+                <Bell aria-hidden size={17} />
+                {unseen > 0 ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">{unseen}</span> : null}
+              </NavLink>
+              <label className="relative hidden items-center gap-2 rounded-lg border border-slate-200 py-0.5 pl-1 pr-1 md:flex" title={t('nav.demoRole')}>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-400 text-[11px] font-bold text-ink">{initials}</span>
                 <span className="sr-only">{t('nav.demoRole')}</span>
                 <select
-                  className="min-h-10 max-w-40 border border-ink/30 bg-white px-2 text-sm sm:max-w-64"
+                  className="h-8 max-w-44 cursor-pointer border-0 bg-transparent pr-1 text-xs font-semibold text-ink xl:max-w-60"
                   value={user.id}
                   aria-label={t('nav.demoRole')}
                   onChange={(event) => loginAs(event.target.value)}
                 >
                   {users.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.username} · {t(`roles.${item.role}`)}
+                      {pickText(locale, item.name, item.nameHi)} · {t(`roles.${item.role}`)}
                     </option>
                   ))}
                 </select>
               </label>
             </div>
+          </div>
+          <div className="border-t border-slate-100 px-3 py-1.5 md:hidden">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              {t('nav.demoRole')}
+              <select className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1 text-xs" value={user.id} onChange={(event) => loginAs(event.target.value)}>
+                {users.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {pickText(locale, item.name, item.nameHi)} · {t(`roles.${item.role}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-[100rem] px-3 py-5 sm:px-4 lg:px-6 lg:py-6">

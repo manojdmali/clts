@@ -350,6 +350,7 @@ export type AuditAction =
   | 'timeout'
   | 'sync'
   | 'reset'
+  | 'navigate'
 
 export interface AuditEntry {
   id: string

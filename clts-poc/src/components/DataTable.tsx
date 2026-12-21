@@ -124,7 +124,7 @@ export function DataTable<T>({
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
           {title ? <h2 className="mr-auto text-sm font-bold text-ink">{title}</h2> : null}
           {searchable ? (
-            <label className="relative min-w-0 flex-1 sm:max-w-xs">
+            <label className="relative min-w-[12rem] flex-1 sm:max-w-xs">
               <span className="sr-only">{t('table.dtSearch')}</span>
               <Search aria-hidden size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input

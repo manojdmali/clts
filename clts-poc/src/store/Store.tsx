@@ -100,6 +100,8 @@ interface StoreValue {
   markAlertSeen: (id: string) => void
   logView: (id: string) => void
   logExport: (what: string) => void
+  /** Records that the signed-in officer opened a section (screen) of the system. */
+  logSection: (section: string) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -722,6 +724,10 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
       logExport: (what) => {
         if (!user) return
         commit((current) => audit(current, user, 'export', 'audit.export', { what }, ''))
+      },
+      logSection: (section) => {
+        if (!user) return
+        commit((current) => audit(current, user, 'navigate', 'audit.navigate', { section }, ''))
       },
     }
   }, [channel, flash, state, userFrom(state)])

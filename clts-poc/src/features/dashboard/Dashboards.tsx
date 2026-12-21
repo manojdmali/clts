@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { actById, acts, districts } from '../../data/masters.ts'
+import { dataScope } from '../../app/access.ts'
 import { useStore } from '../../store/Store.tsx'
 import { canViewCase, isStateRole, workQueue } from '../../store/workflow.ts'
 import { formatMoney, graphNow, hoursSince, pickText } from '../../lib/format.ts'
@@ -319,17 +320,24 @@ function ChartFrame({ title, children }: { title: string; children: ReactNode })
 function CommandBoard() {
   const { t } = useTranslation()
   const { user, cases, users, locale } = useStore()
-  const [focus, setFocus] = useState('all')
+  // District officers are locked to their own district; state roles can focus any district or the whole state.
+  const ownDistrict = user && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''
+  const [focus, setFocus] = useState(ownDistrict || 'all')
+  const [picked, setPicked] = useState('')
   const [metric, setMetric] = useState<MapMetric>('pending')
   const [fullMap, setFullMap] = useState(false)
   const numberLocale = locale === 'hi' ? 'hi-IN' : 'en-IN'
 
   useEffect(() => {
-    setFocus('all')
-  }, [user?.id])
+    setFocus(ownDistrict || 'all')
+    setPicked('')
+  }, [user?.id, ownDistrict])
 
+  // Every live count below uses only the cases this officer is allowed to see.
   const visible = useMemo(() => (user ? cases.filter((item) => canViewCase(user, item)) : []), [cases, user])
-  const rows = focus === 'all' ? cases : cases.filter((item) => item.districtId === focus)
+  const rows = focus === 'all' ? visible : visible.filter((item) => item.districtId === focus)
+  const mapSelected = ownDistrict ? picked || ownDistrict : focus === 'all' ? '' : focus
+  const selectOnMap = (id: string) => (ownDistrict ? setPicked(id) : setFocus(id || 'all'))
   const samplePool = focus === 'all' ? districts : districts.filter((item) => item.id === focus)
   const delayedIds = useMemo(
     () =>
@@ -346,13 +354,14 @@ function CommandBoard() {
       ? visible.filter(
           (item) => delayedIds.has(item.id) || ['draft', 'registered', 'forwarded_locked', 'ls_verified'].includes(item.status),
         )
-      : workQueue(user, cases)
+      : workQueue(user, visible)
     : []
   const liveCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    for (const item of cases) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
+    for (const item of visible) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
     return counts
-  }, [cases])
+  }, [visible])
+  const liveDistricts = new Set(rows.map((item) => item.districtId)).size
   const totalRescues = Math.max(1, districts.reduce((sum, district) => sum + district.sampleRescues, 0))
   const totalPending = Math.max(1, districts.reduce((sum, district) => sum + district.samplePendingCwc, 0))
   const sampleRescues = samplePool.reduce((sum, district) => sum + district.sampleRescues, 0)
@@ -426,7 +435,12 @@ function CommandBoard() {
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-700">{focusDistrict ? pickText(locale, focusDistrict.name, focusDistrict.nameHi) : t('dash.allDistricts')}</p>
           <h1 className="text-xl font-bold text-ink sm:text-2xl">{t('dash.boardTitle')}</h1>
-          <p className="mt-0.5 text-xs text-slate-500">{t('dash.mixNote')}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <span className={`rounded-full px-2 py-0.5 font-semibold ${ownDistrict ? 'bg-slate-100 text-slate-700' : 'bg-sky-50 text-sky-800'}`}>
+              {ownDistrict ? t('dash.scopeDistrict') : t('dash.scopeState')}
+            </span>
+            {t('dash.countNote')}
+          </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {waiting > 0 ? (
@@ -448,12 +462,13 @@ function CommandBoard() {
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold sm:flex-none">
             {t('dash.focusLabel')}
             <select
-              className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-3 font-normal sm:w-56 sm:flex-none"
+              className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-3 font-normal disabled:bg-slate-50 sm:w-56 sm:flex-none"
               value={focus}
+              disabled={Boolean(ownDistrict)}
               onChange={(event) => setFocus(event.target.value)}
             >
-              <option value="all">{t('dash.allDistricts')}</option>
-              {districts.map((district) => (
+              {ownDistrict ? null : <option value="all">{t('dash.allDistricts')}</option>}
+              {districts.filter((district) => !ownDistrict || district.id === ownDistrict).map((district) => (
                 <option key={district.id} value={district.id}>
                   {pickText(locale, district.name, district.nameHi)}
                 </option>
@@ -467,7 +482,7 @@ function CommandBoard() {
         <Stat icon={Users} tone="sky" label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} hint={t('dash.hintSample', { count: samplePool.length })} pct={(sampleRescues / totalRescues) * 100} />
         <Stat icon={ClipboardList} tone="amber" label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} hint={t('dash.hintPending')} pct={(samplePending / totalPending) * 100} />
         <Stat icon={HeartHandshake} tone="brand" label={t('dash.rehabRate')} value={`${sampleRehab}%`} hint={t('dash.hintRehab')} pct={sampleRehab} />
-        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: focus === 'all' ? Object.keys(liveCounts).length : 1 })} pct={(rows.length / Math.max(1, cases.length)) * 100} />
+        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: liveDistricts })} pct={(rows.length / Math.max(1, visible.length)) * 100} />
         <Stat icon={BadgeCheck} tone="teal" label={t('dash.cards')} value={String(issued)} hint={t('dash.hintCards', { count: rows.length })} pct={(issued / Math.max(1, rows.length)) * 100} />
         <Stat icon={AlertTriangle} tone={waiting > 0 ? 'red' : 'slate'} alert={waiting > 0} label={t('dash.yourWork')} value={String(waiting)} hint={waiting === 0 ? t('dash.hintWork') : urgent ? t('dash.pastDayHint') : t('dash.hintWorkOpen')} />
       </div>
@@ -483,12 +498,12 @@ function CommandBoard() {
             </div>
             <p className="max-w-sm text-xs text-slate-300">{t('dash.mapHint')}</p>
           </div>
-          <BiharMap metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
-          <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} />
+          <BiharMap metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
+          <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} liveCounts={liveCounts} />
         </section>
 
         <div className="grid content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
-          <DistrictFocusCard selected={focus === 'all' ? '' : focus} metric={metric} liveCounts={liveCounts} onSelect={(id) => setFocus(id || 'all')} />
+          <DistrictFocusCard selected={mapSelected} metric={metric} liveCounts={liveCounts} onSelect={selectOnMap} />
           <section className={`overflow-hidden rounded-2xl border shadow-sm ${waiting > 0 ? 'border-red-200 bg-white' : 'border-slate-200/80 bg-white'}`}>
             <h2 className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-bold ${waiting > 0 ? 'bg-red-700 text-white' : 'bg-brand-50 text-ink'}`}>
               {t('dash.actionTitle')}
