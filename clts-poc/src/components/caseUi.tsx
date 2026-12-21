@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { Calendar, FileText, MapPin, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Pager, usePaged } from './listing.tsx'
+import type { ReactNode } from 'react'
+import { DataTable, type Column, type Filter } from './DataTable.tsx'
 import type { CaseStatus, ChildCase, ProsecutionStage } from '../store/types.ts'
 import { PROSECUTION_ORDER, STATUS_ORDER } from '../store/types.ts'
 import { useStore } from '../store/Store.tsx'
@@ -81,51 +82,111 @@ export function districtLabel(id: string, locale: 'en' | 'hi') {
   return pickText(locale, district.name, district.nameHi)
 }
 
-export function CaseTable({ rows, emptyKey = 'case.empty', pageSize = 6 }: { rows: ChildCase[]; emptyKey?: string; pageSize?: number }) {
+export function CaseTable({
+  rows,
+  emptyKey = 'case.empty',
+  pageSize = 10,
+  toolbar,
+  title,
+}: {
+  rows: ChildCase[]
+  emptyKey?: string
+  pageSize?: number
+  toolbar?: ReactNode
+  title?: ReactNode
+}) {
   const { t } = useTranslation()
   const { locale } = useStore()
-  const paged = usePaged(rows, pageSize)
-  if (rows.length === 0) {
-    return <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6">{t(emptyKey)}</p>
-  }
+  const districtIds = [...new Set(rows.map((row) => row.districtId))]
+  const columns: Array<Column<ChildCase>> = [
+    {
+      key: 'child',
+      header: <span className="inline-flex items-center gap-1.5"><UserRound aria-hidden size={14} />{t('table.child')}</span>,
+      sort: (row) => childLabel(row, locale),
+      search: (row) => [row.childId, row.name, row.nameHi, row.firNo, row.employerName].join(' '),
+      cell: (row) => (
+        <div className="min-w-[11rem]">
+          <Link className="font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${row.id}`}>
+            {childLabel(row, locale)}
+          </Link>
+          <div className="font-mono text-[11px] text-slate-600">{row.childId}</div>
+          {row.demoLead && row.status === 'registered' ? <div className="mt-0.5 text-xs font-semibold text-brand-800">{t('common.startHere')}</div> : null}
+        </div>
+      ),
+    },
+    {
+      key: 'district',
+      header: <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden size={14} />{t('table.district')}</span>,
+      sort: (row) => districtLabel(row.districtId, locale),
+      cell: (row) => districtLabel(row.districtId, locale),
+    },
+    {
+      key: 'stage',
+      header: t('table.stage'),
+      sort: (row) => STATUS_ORDER.indexOf(row.status),
+      search: (row) => t(`status.${row.status}`),
+      cell: (row) => <StatusPill status={row.status} />,
+    },
+    {
+      key: 'age',
+      header: t('table.dtAgeGender'),
+      sort: (row) => row.age,
+      search: (row) => t(`gender.${row.gender}`),
+      hideBelow: 'md',
+      cell: (row) => (
+        <span className="whitespace-nowrap">
+          {t('case.years', { age: row.age })} · {t(`gender.${row.gender}`)}
+        </span>
+      ),
+    },
+    {
+      key: 'rescue',
+      header: <span className="inline-flex items-center gap-1.5"><Calendar aria-hidden size={14} />{t('table.rescue')}</span>,
+      sort: (row) => row.rescueDate,
+      cell: (row) => <span className="whitespace-nowrap">{formatDate(row.rescueDate, locale)}</span>,
+    },
+    {
+      key: 'fir',
+      header: <span className="inline-flex items-center gap-1.5"><FileText aria-hidden size={14} />{t('table.fir')}</span>,
+      sort: (row) => row.firNo,
+      hideBelow: 'lg',
+      cell: (row) => row.firNo || <span className="text-slate-400">{t('common.none')}</span>,
+    },
+  ]
+  const filters: Array<Filter<ChildCase>> = [
+    {
+      key: 'district',
+      label: t('table.district'),
+      options: districtIds.map((id) => ({ value: id, label: districtLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label)),
+      test: (row, value) => row.districtId === value,
+    },
+    {
+      key: 'stage',
+      label: t('table.stage'),
+      options: STATUS_ORDER.filter((status) => rows.some((row) => row.status === status)).map((status) => ({ value: status, label: t(`status.${status}`) })),
+      test: (row, value) => row.status === value,
+    },
+    {
+      key: 'gender',
+      label: t('table.dtGender'),
+      options: (['female', 'male', 'other'] as const).filter((gender) => rows.some((row) => row.gender === gender)).map((gender) => ({ value: gender, label: t(`gender.${gender}`) })),
+      test: (row, value) => row.gender === value,
+    },
+  ]
   return (
-    <div className="grid gap-3">
-    <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-      <table className="w-full min-w-[44rem] border-collapse text-left">
-        <thead className="bg-ink text-white">
-          <tr>
-            <th className="px-3 py-3 font-semibold"><span className="inline-flex items-center gap-2"><UserRound aria-hidden size={16} />{t('table.child')}</span></th>
-            <th className="px-3 py-3 font-semibold"><span className="inline-flex items-center gap-2"><MapPin aria-hidden size={16} />{t('table.district')}</span></th>
-            <th className="px-3 py-3 font-semibold">{t('table.stage')}</th>
-            <th className="px-3 py-3 font-semibold"><span className="inline-flex items-center gap-2"><Calendar aria-hidden size={16} />{t('table.rescue')}</span></th>
-            <th className="px-3 py-3 font-semibold"><span className="inline-flex items-center gap-2"><FileText aria-hidden size={16} />{t('table.fir')}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {paged.slice.map((row) => (
-            <tr key={row.id} className="border-t border-slate-100 hover:bg-brand-50/60">
-              <td className="px-3 py-3">
-                <Link className="font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${row.id}`}>
-                  {childLabel(row, locale)}
-                </Link>
-                <div className="font-mono text-slate-700">{row.childId}</div>
-                {row.demoLead && row.status === 'registered' ? (
-                  <div className="mt-1 font-semibold text-brand-800">{t('common.startHere')}</div>
-                ) : null}
-              </td>
-              <td className="px-3 py-3">{districtLabel(row.districtId, locale)}</td>
-              <td className="px-3 py-3">
-                <StatusPill status={row.status} />
-              </td>
-              <td className="px-3 py-3">{formatDate(row.rescueDate, locale)}</td>
-              <td className="px-3 py-3">{row.firNo || t('common.none')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <Pager page={paged.page} pages={paged.pages} from={paged.from} to={paged.to} total={paged.total} onPage={paged.setPage} />
-    </div>
+    <DataTable
+      rows={rows}
+      columns={columns}
+      rowKey={(row) => row.id}
+      filters={filters.filter((filter) => filter.options.length > 1)}
+      pageSize={pageSize}
+      pageSizes={[...new Set([pageSize, 10, 25, 50])].sort((a, b) => a - b)}
+      initialSort={{ key: 'rescue', dir: 'desc' }}
+      searchPlaceholder={t('table.dtCaseSearch')}
+      empty={t(emptyKey)}
+      toolbar={toolbar}
+      title={title}
+    />
   )
 }
 

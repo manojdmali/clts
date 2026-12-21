@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { FileDown, FileSpreadsheet, Printer } from 'lucide-react'
@@ -11,7 +11,7 @@ import type { AuditEntry, CaseStatus, ChildCase, Locale } from '../../store/type
 import { districtLabel } from '../../components/caseUi.tsx'
 import registers from '../../data/registers.json'
 import { EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
-import { Pager, usePaged } from '../../components/listing.tsx'
+import { DataTable } from '../../components/DataTable.tsx'
 import { Button, Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
 import { BreakupHead, caseYear, isBreakup } from './BreakupHead.tsx'
 
@@ -373,10 +373,6 @@ export function ReportsPage() {
       subtitle: isBreakup(selected) ? `${t('app.name')} · ${t('reports.year', { year })} · ${stamp}` : stamp,
     }
   }, [auditRows, locale, period, selected, t, user, visible, year])
-  const paged = usePaged(report.rows, 8)
-  useEffect(() => {
-    paged.setPage(1)
-  }, [districtId, period, selected, paged.setPage])
   if (!user) return null
 
   const file = `clts-${selected}-${todayISO()}`
@@ -475,35 +471,24 @@ export function ReportsPage() {
           {isBreakup(selected) ? <BreakupHead id={selected} year={year} /> : <h2 className="text-base font-bold">{report.title}</h2>}
           {selected === 'audit' ? <p className="text-sm text-slate-600">{t('reports.audit.lede')}</p> : null}
           {blocked ? <Notice tone="warn">{t('reports.popup')}</Notice> : null}
-          {report.rows.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">{t('reports.empty')}</p>
-          ) : (
-            <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-              <table className="w-full min-w-[40rem] text-left">
-                <thead className="bg-ink text-white">
-                  <tr>
-                    {report.header.map((cell) => (
-                      <th key={cell} className="px-3 py-3 font-semibold">
-                        {cell}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paged.slice.map((row, index) => (
-                    <tr key={`${paged.page}-${index}`} className="border-t border-slate-100 hover:bg-brand-50/60">
-                      {row.map((cell, c) => (
-                        <td key={c} className="px-3 py-3">
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <Pager page={paged.page} pages={paged.pages} from={paged.from} to={paged.to} total={paged.total} onPage={paged.setPage} />
+          <DataTable
+            key={`${selected}-${districtId}-${period}`}
+            rows={report.rows.map((cells, index) => ({ index, cells }))}
+            rowKey={(row) => String(row.index)}
+            columns={report.header.map((head, c) => ({
+              key: `c${c}`,
+              header: head,
+              sort: (row: { cells: Array<string | number> }) => {
+                const cell = row.cells[c]
+                const n = typeof cell === 'number' ? cell : Number(String(cell).replace(/[,%₹\s]/g, ''))
+                return Number.isFinite(n) && String(cell).trim() !== '' ? n : String(cell ?? '')
+              },
+              search: (row: { cells: Array<string | number> }) => String(row.cells[c] ?? ''),
+              cell: (row: { cells: Array<string | number> }) => row.cells[c],
+            }))}
+            empty={t('reports.empty')}
+            minWidth="40rem"
+          />
         </section>
       </div>
     </div>

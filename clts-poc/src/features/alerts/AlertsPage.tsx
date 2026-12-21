@@ -1,105 +1,112 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { districts } from '../../data/masters.ts'
-import { Pager, usePaged } from '../../components/listing.tsx'
 import { childLabel, districtLabel } from '../../components/caseUi.tsx'
-import { Button, Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
+import { DataTable } from '../../components/DataTable.tsx'
+import { ScreenBar, Stat } from '../../components/ui.tsx'
 import { deriveAlerts, type AlertKind } from '../../store/alerts.ts'
 import { useStore } from '../../store/Store.tsx'
-import { formatDate, pickText } from '../../lib/format.ts'
+import { canViewCase } from '../../store/workflow.ts'
+import { formatDate } from '../../lib/format.ts'
+
+const toneDot = { danger: 'bg-red-600', warn: 'bg-amber-500', info: 'bg-sky-500' } as const
 
 export function AlertsPage() {
   const { t } = useTranslation()
   const { user, cases, seenAlerts, markAlertSeen, locale } = useStore()
-  const [kind, setKind] = useState('')
-  const [districtId, setDistrictId] = useState('')
-  const all = useMemo(() => deriveAlerts(cases), [cases])
-  const rows = all.filter((item) => {
-    const childCase = cases.find((row) => row.id === item.caseId)
-    if (!childCase) return false
-    if (districtId && childCase.districtId !== districtId) return false
-    return !kind || item.kind === kind
-  })
-  const kinds = [...new Set(all.map((item) => item.kind))]
-  const paged = usePaged(rows, 6)
+  const rows = useMemo(() => {
+    if (!user) return []
+    return deriveAlerts(cases)
+      .map((item) => ({ ...item, childCase: cases.find((row) => row.id === item.caseId) }))
+      .filter((item) => item.childCase && canViewCase(user, item.childCase))
+  }, [cases, user])
   if (!user) return null
   const unseen = rows.filter((item) => !seenAlerts.includes(item.id)).length
   const urgent = rows.filter((item) => item.kind === 'cwc_overdue').length
   const other = rows.filter((item) => item.tone === 'info').length
+  const kinds = [...new Set(rows.map((item) => item.kind))]
+  const districtIds = [...new Set(rows.map((item) => item.childCase?.districtId ?? ''))].filter(Boolean)
 
   return (
     <div className="grid gap-3">
-      <ScreenBar title={t('alerts.title')} note={t('alerts.lede')}>
-        <SelectInput className="max-w-48" value={districtId} onChange={(event) => { setDistrictId(event.target.value); paged.setPage(1) }}>
-          <option value="">{t('alerts.anyDistrict')}</option>
-          {districts.map((item) => (
-            <option key={item.id} value={item.id}>
-              {pickText(locale, item.name, item.nameHi)}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput className="max-w-xs" value={kind} onChange={(event) => { setKind(event.target.value); paged.setPage(1) }}>
-          <option value="">{t('search.anyStage')}</option>
-          {kinds.map((item) => (
-            <option key={item} value={item}>
-              {t(`alerts.${item as AlertKind}`)}
-            </option>
-          ))}
-        </SelectInput>
-      </ScreenBar>
+      <ScreenBar title={t('alerts.title')} note={t('alerts.lede')} />
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label={t('alerts.total')} value={String(rows.length)} valueClass="text-brand-800" />
         <Stat label={t('alerts.unseen')} value={String(unseen)} />
         <Stat label={t('alerts.urgent')} value={String(urgent)} valueClass="text-red-700" />
         <Stat label={t('alerts.other')} value={String(other)} valueClass="text-amber-700" />
       </div>
-      {rows.length === 0 ? <Notice>{t('alerts.empty')}</Notice> : null}
-      {rows.length > 0 ? (
-        <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-          <table className="w-full min-w-[48rem] border-collapse text-left">
-            <thead className="bg-ink text-white">
-              <tr>
-                <th className="px-3 py-3 font-semibold">{t('alerts.title')}</th>
-                <th className="px-3 py-3 font-semibold">{t('table.child')}</th>
-                <th className="px-3 py-3 font-semibold">{t('table.district')}</th>
-                <th className="px-3 py-3 font-semibold">{t('table.rescue')}</th>
-                <th className="px-3 py-3 font-semibold">{t('alerts.open')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paged.slice.map((item) => {
-                const childCase = cases.find((row) => row.id === item.caseId)
-                const tone = item.tone === 'danger' ? 'text-red-700' : item.tone === 'warn' ? 'text-amber-800' : 'text-slate-700'
-                return (
-                  <tr key={item.id} className="border-t border-slate-100 hover:bg-brand-50/60">
-                    <td className={`px-3 py-3 font-semibold ${tone}`}>{t(`alerts.${item.kind}`)}</td>
-                    <td className="px-3 py-3">
-                      {childCase ? childLabel(childCase, locale) : item.childId}
-                      <div className="font-mono text-slate-700">{item.childId}</div>
-                    </td>
-                    <td className="px-3 py-3">{childCase ? districtLabel(childCase.districtId, locale) : ''}</td>
-                    <td className="px-3 py-3">{formatDate(item.at, locale)}</td>
-                    <td className="px-3 py-3">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <Link className="font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${item.caseId}`}>
-                          {t('alerts.open')}
-                        </Link>
-                        {!seenAlerts.includes(item.id) ? (
-                          <Button variant="secondary" onClick={() => markAlertSeen(item.id)}>
-                            {t('alerts.seen')}
-                          </Button>
-                        ) : null}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      <Pager page={paged.page} pages={paged.pages} from={paged.from} to={paged.to} total={paged.total} onPage={paged.setPage} />
+      <DataTable
+        rows={rows}
+        rowKey={(item) => item.id}
+        initialSort={{ key: 'when', dir: 'desc' }}
+        empty={t('alerts.empty')}
+        minWidth="46rem"
+        rowClassName={(item) => (seenAlerts.includes(item.id) ? 'text-slate-500' : '')}
+        filters={[
+          { key: 'kind', label: t('table.dtType'), options: kinds.map((kind) => ({ value: kind, label: t(`alerts.${kind as AlertKind}`) })), test: (item, value) => item.kind === value },
+          {
+            key: 'district',
+            label: t('table.district'),
+            options: districtIds.map((id) => ({ value: id, label: districtLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label)),
+            test: (item, value) => item.childCase?.districtId === value,
+          },
+          {
+            key: 'seen',
+            label: t('table.dtStatus'),
+            options: [
+              { value: 'new', label: t('alerts.unseen') },
+              { value: 'seen', label: t('alerts.seen') },
+            ],
+            test: (item, value) => (value === 'seen') === seenAlerts.includes(item.id),
+          },
+        ]}
+        columns={[
+          {
+            key: 'alert',
+            header: t('alerts.title'),
+            sort: (item) => t(`alerts.${item.kind}`),
+            cell: (item) => (
+              <span className="inline-flex min-w-[12rem] items-center gap-2 font-semibold">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${toneDot[item.tone as keyof typeof toneDot] ?? 'bg-slate-400'}`} aria-hidden="true" />
+                <span className={item.tone === 'danger' ? 'text-red-700' : item.tone === 'warn' ? 'text-amber-800' : ''}>{t(`alerts.${item.kind}`)}</span>
+                {!seenAlerts.includes(item.id) ? <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-bold uppercase text-white">{t('table.dtNew')}</span> : null}
+              </span>
+            ),
+          },
+          {
+            key: 'child',
+            header: t('table.child'),
+            sort: (item) => (item.childCase ? childLabel(item.childCase, locale) : item.childId),
+            search: (item) => `${item.childCase ? `${item.childCase.name} ${item.childCase.nameHi}` : ''} ${item.childId}`,
+            cell: (item) => (
+              <>
+                {item.childCase ? childLabel(item.childCase, locale) : item.childId}
+                <div className="font-mono text-[11px] text-slate-600">{item.childId}</div>
+              </>
+            ),
+          },
+          { key: 'district', header: t('table.district'), sort: (item) => (item.childCase ? districtLabel(item.childCase.districtId, locale) : ''), cell: (item) => (item.childCase ? districtLabel(item.childCase.districtId, locale) : ''), hideBelow: 'md' },
+          { key: 'when', header: t('table.rescue'), sort: (item) => item.at, cell: (item) => <span className="whitespace-nowrap">{formatDate(item.at, locale)}</span> },
+          {
+            key: 'act',
+            header: t('alerts.open'),
+            cell: (item) => (
+              <span className="flex flex-wrap items-center gap-2">
+                <Link className="inline-flex h-8 items-center rounded-lg bg-brand-700 px-3 text-xs font-bold text-white hover:bg-brand-800" to={`/app/cases/${item.caseId}`}>
+                  {t('alerts.open')}
+                </Link>
+                {!seenAlerts.includes(item.id) ? (
+                  <button type="button" onClick={() => markAlertSeen(item.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold hover:bg-slate-50">
+                    <CheckCheck aria-hidden size={14} /> {t('alerts.seen')}
+                  </button>
+                ) : null}
+              </span>
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }

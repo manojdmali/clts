@@ -1,3 +1,4 @@
+import { DataTable } from '../../components/DataTable.tsx'
 import { useMemo, useState } from 'react'
 import { Pager, usePaged } from '../../components/listing.tsx'
 import { useTranslation } from 'react-i18next'
@@ -205,7 +206,6 @@ export function ProfilePage() {
       return !action || item.action === action
     })
   }, [action, audit, scope, user])
-  const paged = usePaged(rows, 5)
   if (!user) return null
   const district = districts.find((item) => item.id === user.districtId)
   const waiting = workQueue(user, cases).length
@@ -213,11 +213,11 @@ export function ProfilePage() {
   return (
     <div className="grid gap-3">
       <ScreenBar title={pickText(locale, user.name, user.nameHi)} note={`${t(`roles.${user.role}`)} · ${t('profile.historyLine')}`}>
-        <SelectInput className="max-w-40" value={scope} onChange={(event) => { setScope(event.target.value as 'all' | 'mine'); paged.setPage(1) }}>
+        <SelectInput className="max-w-40" value={scope} onChange={(event) => setScope(event.target.value as 'all' | 'mine')}>
           <option value="all">{t('profile.everyone')}</option>
           <option value="mine">{t('profile.mine')}</option>
         </SelectInput>
-        <SelectInput className="max-w-48" value={action} onChange={(event) => { setAction(event.target.value); paged.setPage(1) }}>
+        <SelectInput className="max-w-48" value={action} onChange={(event) => setAction(event.target.value)}>
           <option value="">{t('audit.any')}</option>
           {profileActions.map((item) => (
             <option key={item} value={item}>
@@ -243,32 +243,22 @@ export function ProfilePage() {
         ]}
       />
       <h2 className="text-base font-bold">{t('profile.activity')}</h2>
-      {rows.length === 0 ? <Notice>{t('audit.empty')}</Notice> : null}
-      {rows.length > 0 ? (
-        <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-          <table className="w-full min-w-[40rem] text-left">
-            <thead className="bg-ink text-white">
-              <tr>
-                <th className="px-3 py-3 font-semibold">{t('audit.when')}</th>
-                <th className="px-3 py-3 font-semibold">{t('audit.who')}</th>
-                <th className="px-3 py-3 font-semibold">{t('audit.role')}</th>
-                <th className="px-3 py-3 font-semibold">{t('audit.what')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paged.slice.map((item) => (
-                <tr key={item.id} className="border-t border-slate-100 hover:bg-brand-50/60">
-                  <td className="px-3 py-3">{formatDateTime(item.at, locale)}</td>
-                  <td className="px-3 py-3">{item.userName}</td>
-                  <td className="px-3 py-3">{t(`roles.${item.role}`)}</td>
-                  <td className="px-3 py-3">{t(item.summaryKey, item.summaryParams)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      <Pager page={paged.page} pages={paged.pages} from={paged.from} to={paged.to} total={paged.total} onPage={paged.setPage} />
+      <DataTable
+        rows={rows}
+        rowKey={(item) => item.id}
+        initialSort={{ key: 'when', dir: 'desc' }}
+        empty={t('audit.empty')}
+        minWidth="40rem"
+        filters={[
+          { key: 'role', label: t('audit.role'), options: [...new Set(rows.map((item) => item.role))].map((role) => ({ value: role, label: t(`roles.${role}`) })), test: (item, value) => item.role === value },
+        ]}
+        columns={[
+          { key: 'when', header: t('audit.when'), sort: (item) => item.at, cell: (item) => <span className="whitespace-nowrap">{formatDateTime(item.at, locale)}</span> },
+          { key: 'who', header: t('audit.who'), sort: (item) => item.userName, cell: (item) => item.userName },
+          { key: 'role', header: t('audit.role'), sort: (item) => t(`roles.${item.role}`), cell: (item) => t(`roles.${item.role}`), hideBelow: 'md' },
+          { key: 'what', header: t('audit.what'), search: (item) => t(item.summaryKey, item.summaryParams), cell: (item) => t(item.summaryKey, item.summaryParams) },
+        ]}
+      />
     </div>
   )
 }

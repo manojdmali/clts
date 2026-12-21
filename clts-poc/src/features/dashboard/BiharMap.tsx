@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, MapPin, X } from 'lucide-react'
+import { ArrowRight, MapPin, Maximize2, Minimize2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { districts } from '../../data/masters.ts'
 import mapJson from '../../data/bihar-map.json'
@@ -28,17 +29,21 @@ export function formatMetric(metric: MapMetric, value: number, locale: string) {
   return metric === 'rehab' ? `${value}%` : value.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(800)
+const VIEW_W = MAP.width + 24
+const VIEW_H = MAP.height + 24
+
+/** Size of the drawn map: the svg may be capped by height, so the scale comes from both sides. */
+function useDrawnSize() {
+  const ref = useRef<SVGSVGElement>(null)
+  const [size, setSize] = useState({ width: 800, height: 578 })
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }))
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return [ref, width] as const
+  return [ref, size] as const
 }
 
 export function BiharMap({
@@ -47,17 +52,25 @@ export function BiharMap({
   selected,
   onSelect,
   liveCounts,
+  size = 'compact',
+  onFullscreen,
 }: {
   metric: MapMetric
   onMetric: (metric: MapMetric) => void
   selected: string
   onSelect: (id: string) => void
   liveCounts: Record<string, number>
+  size?: 'compact' | 'full'
+  onFullscreen?: () => void
 }) {
   const { t } = useTranslation()
   const { locale } = useStore()
+  const uid = useId().replace(/:/g, '')
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
-  const [hostRef, width] = useWidth()
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [svgRef, drawn] = useDrawnSize()
+  const scale = Math.min(drawn.width / VIEW_W, drawn.height / VIEW_H) || 1
+  const width = VIEW_W * scale
   const byId = useMemo(() => Object.fromEntries(districts.map((item) => [item.id, item])), [])
 
   const values = useMemo(() => Object.fromEntries(districts.map((item) => [item.id, metricValue(metric, item, liveCounts)])), [metric, liveCounts])
@@ -68,7 +81,7 @@ export function BiharMap({
   const step = (value: number) => (max === min ? (value > 0 ? 4 : 0) : Math.min(4, Math.floor(((value - min) / (max - min)) * 5)))
 
   // k converts on-screen pixels into map units, so labels and badges keep a readable size at any width.
-  const k = MAP.width / Math.max(width, 1)
+  const k = 1 / scale
   const showBadges = width >= 300
   const nameFont = 11 * k
   const badgeFont = (width < 560 ? 9.5 : 10.5) * k
@@ -76,7 +89,7 @@ export function BiharMap({
   const name = (district: District) => pickText(locale, district.name, district.nameHi)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="radiogroup" aria-label={t('dash.mapShow')} className="flex flex-wrap gap-1.5">
           {MAP_METRICS.map((item) => (
@@ -94,31 +107,40 @@ export function BiharMap({
             </button>
           ))}
         </div>
-        {selected ? (
-          <button type="button" onClick={() => onSelect('')} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-white/15 hover:bg-white/15">
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('dash.mapShowAll')}
-          </button>
-        ) : null}
+        <div className="flex flex-wrap gap-1.5">
+          {selected ? (
+            <button type="button" onClick={() => onSelect('')} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-white/15 hover:bg-white/15">
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('dash.mapShowAll')}
+            </button>
+          ) : null}
+          {onFullscreen ? (
+            <button type="button" onClick={onFullscreen} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-amber-200 ring-1 ring-amber-300/40 hover:bg-white/15">
+              {size === 'full' ? <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              {size === 'full' ? t('dash.mapExitFull') : t('dash.mapFull')}
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <div ref={hostRef} className="relative mt-3 min-h-0 flex-1" onMouseLeave={() => setHover(null)}>
+      <div ref={hostRef} className="relative mt-3" onMouseLeave={() => setHover(null)}>
         <svg
-          viewBox={`-12 -12 ${MAP.width + 24} ${MAP.height + 24}`}
-          className="block h-auto w-full select-none"
+          ref={svgRef}
+          viewBox={`-12 -12 ${VIEW_W} ${VIEW_H}`}
+          className={`mx-auto block aspect-[1024/746] w-full select-none ${size === 'full' ? 'max-h-[calc(100vh-11rem)]' : 'max-h-[clamp(15rem,calc(100vh-27rem),24rem)]'}`}
           role="img"
           aria-label={t('dash.mapLabel')}
         >
           <defs>
-            <filter id="bm-glow" x="-10%" y="-10%" width="120%" height="120%">
+            <filter id={`${uid}-glow`} x="-10%" y="-10%" width="120%" height="120%">
               <feGaussianBlur stdDeviation="9" />
             </filter>
-            <filter id="bm-lift" x="-20%" y="-20%" width="140%" height="140%">
+            <filter id={`${uid}-lift`} x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#fbbf24" floodOpacity="0.9" />
             </filter>
           </defs>
           {/* glowing state outline: thick saffron strokes under the fills */}
-          <g filter="url(#bm-glow)" opacity="0.85" aria-hidden="true">
+          <g filter={`url(#${uid}-glow)`} opacity="0.85" aria-hidden="true">
             {MAP.districts.map((shape) => (
               <path key={shape.id} d={shape.d} fill="#f59e0b" stroke="#f59e0b" strokeWidth={14} strokeLinejoin="round" />
             ))}
@@ -143,7 +165,7 @@ export function BiharMap({
                   strokeWidth={isSel ? 3.2 : 1.1}
                   strokeDasharray={isSel ? undefined : '4 3'}
                   opacity={dim ? 0.55 : 1}
-                  filter={isSel ? 'url(#bm-lift)' : undefined}
+                  filter={isSel ? `url(#${uid}-lift)` : undefined}
                   className="cursor-pointer outline-none transition-[opacity,fill] duration-300 hover:brightness-125 focus-visible:brightness-150"
                   tabIndex={0}
                   role="button"
@@ -153,7 +175,13 @@ export function BiharMap({
                     const box = hostRef.current?.getBoundingClientRect()
                     if (box) setHover({ id: shape.id, x: event.clientX - box.left, y: event.clientY - box.top })
                   }}
-                  onFocus={() => setHover({ id: shape.id, x: shape.cx / k, y: shape.cy / k })}
+                  onFocus={() => {
+                    const host = hostRef.current?.getBoundingClientRect()
+                    const box = svgRef.current?.getBoundingClientRect()
+                    if (!host || !box) return
+                    const off = (box.width - VIEW_W * scale) / 2
+                    setHover({ id: shape.id, x: box.left - host.left + off + (shape.cx + 12) * scale, y: box.top - host.top + (shape.cy + 12) * scale })
+                  }}
                   onBlur={() => setHover(null)}
                   onClick={() => onSelect(isSel ? '' : shape.id)}
                   onKeyDown={(event) => {
@@ -236,7 +264,7 @@ export function BiharMap({
         {hovered && hover ? (
           <div
             className="pointer-events-none absolute z-10 w-52 rounded-xl bg-white p-3 text-xs text-slate-700 shadow-2xl ring-1 ring-slate-200"
-            style={{ left: Math.min(Math.max(hover.x + 14, 4), Math.max(4, width - 212)), top: Math.max(4, hover.y - 96) }}
+            style={{ left: Math.min(Math.max(hover.x + 14, 4), Math.max(4, (hostRef.current?.clientWidth ?? width) - 212)), top: Math.max(4, hover.y - 96) }}
           >
             <p className="text-sm font-bold text-ink">{name(hovered)}</p>
             <p className="text-[11px] text-slate-500">{t('dash.division')}: {pickText(locale, hovered.division, hovered.divisionHi)}</p>
@@ -362,5 +390,60 @@ export function DistrictFocusCard({
         </>
       )}
     </section>
+  )
+}
+
+/** Full-screen map: the whole state with every count, and the district card beside it. */
+export function MapFullscreen({
+  open,
+  onClose,
+  metric,
+  onMetric,
+  selected,
+  onSelect,
+  liveCounts,
+}: {
+  open: boolean
+  onClose: () => void
+  metric: MapMetric
+  onMetric: (metric: MapMetric) => void
+  selected: string
+  onSelect: (id: string) => void
+  liveCounts: Record<string, number>
+}) {
+  const { t } = useTranslation()
+  useEffect(() => {
+    if (!open) return
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', key)
+    return () => {
+      document.body.style.overflow = overflow
+      window.removeEventListener('keydown', key)
+    }
+  }, [open, onClose])
+  if (!open) return null
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={t('dash.mapLabel')} className="fixed inset-0 z-[80] overflow-auto bg-[#071226]/95 p-3 backdrop-blur sm:p-5">
+      <div className="mx-auto grid max-w-[110rem] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white ring-1 ring-white/10 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-300">{t('dash.mapKicker')}</p>
+              <h2 className="text-lg font-bold">{t('dash.mapLabel')}</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label={t('dash.mapExitFull')} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 hover:bg-white/20">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <BiharMap size="full" metric={metric} onMetric={onMetric} selected={selected} onSelect={onSelect} liveCounts={liveCounts} onFullscreen={onClose} />
+        </section>
+        <div className="grid content-start gap-4">
+          <DistrictFocusCard selected={selected} metric={metric} liveCounts={liveCounts} onSelect={onSelect} />
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }

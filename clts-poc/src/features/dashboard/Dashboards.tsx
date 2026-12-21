@@ -14,7 +14,8 @@ import { Button, Field, Notice, PageHeading, SelectInput, TextInput } from '../.
 import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
 import { CumulativeStats, LegacyBaseline } from './LegacyPanels.tsx'
 import { AlertTriangle, BadgeCheck, ClipboardList, FolderOpen, HeartHandshake, Users } from 'lucide-react'
-import { BiharMap, DistrictFocusCard, type MapMetric } from './BiharMap.tsx'
+import { DataTable } from '../../components/DataTable.tsx'
+import { BiharMap, DistrictFocusCard, MapFullscreen, type MapMetric } from './BiharMap.tsx'
 
 const pieColors = ['#64748b', '#0284c7', '#d97706', '#0891b2', '#7c3aed', '#ea580c', '#0a5a41', '#059669', '#334155']
 
@@ -320,6 +321,7 @@ function CommandBoard() {
   const { user, cases, users, locale } = useStore()
   const [focus, setFocus] = useState('all')
   const [metric, setMetric] = useState<MapMetric>('pending')
+  const [fullMap, setFullMap] = useState(false)
   const numberLocale = locale === 'hi' ? 'hi-IN' : 'en-IN'
 
   useEffect(() => {
@@ -465,9 +467,9 @@ function CommandBoard() {
         <Stat icon={Users} tone="sky" label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} hint={t('dash.hintSample', { count: samplePool.length })} pct={(sampleRescues / totalRescues) * 100} />
         <Stat icon={ClipboardList} tone="amber" label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} hint={t('dash.hintPending')} pct={(samplePending / totalPending) * 100} />
         <Stat icon={HeartHandshake} tone="brand" label={t('dash.rehabRate')} value={`${sampleRehab}%`} hint={t('dash.hintRehab')} pct={sampleRehab} />
-        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: Object.keys(liveCounts).length })} pct={(rows.length / Math.max(1, cases.length)) * 100} />
+        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: focus === 'all' ? Object.keys(liveCounts).length : 1 })} pct={(rows.length / Math.max(1, cases.length)) * 100} />
         <Stat icon={BadgeCheck} tone="teal" label={t('dash.cards')} value={String(issued)} hint={t('dash.hintCards', { count: rows.length })} pct={(issued / Math.max(1, rows.length)) * 100} />
-        <Stat icon={AlertTriangle} tone={waiting > 0 ? 'red' : 'slate'} alert={waiting > 0} label={t('dash.yourWork')} value={String(waiting)} hint={urgent ? t('dash.pastDayHint') : t('dash.hintWork')} />
+        <Stat icon={AlertTriangle} tone={waiting > 0 ? 'red' : 'slate'} alert={waiting > 0} label={t('dash.yourWork')} value={String(waiting)} hint={waiting === 0 ? t('dash.hintWork') : urgent ? t('dash.pastDayHint') : t('dash.hintWorkOpen')} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -481,7 +483,8 @@ function CommandBoard() {
             </div>
             <p className="max-w-sm text-xs text-slate-300">{t('dash.mapHint')}</p>
           </div>
-          <BiharMap metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} />
+          <BiharMap metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
+          <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} />
         </section>
 
         <div className="grid content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
@@ -630,7 +633,7 @@ function CommandBoard() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={ageBars} margin={{ left: 0, right: 8, top: 8 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} />
+              <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} tickFormatter={(value: string) => value.replace(/ years?( and above)?/i, (m) => (m.includes('above') ? '+' : ''))} />
               <YAxis allowDecimals={false} width={28} />
               <Tooltip />
               <Bar dataKey="cases" name={t('dash.liveCases')} fill="#7c3aed" radius={[6, 6, 0, 0]} />
@@ -652,7 +655,7 @@ function CommandBoard() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={levelBars} margin={{ left: 0, right: 8, top: 8 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} />
+              <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} />
               <YAxis allowDecimals={false} width={28} />
               <Tooltip />
               <Bar dataKey="cases" name={t('dash.liveCases')} fill="#d97706" radius={[6, 6, 0, 0]} />
@@ -664,7 +667,7 @@ function CommandBoard() {
             <BarChart data={compBars} margin={{ left: 0, right: 8, top: 8 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-              <YAxis allowDecimals={false} width={36} tick={{ fontSize: 10 }} />
+              <YAxis allowDecimals={false} width={44} tick={{ fontSize: 10 }} tickFormatter={(value: number) => new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} />
               <Tooltip formatter={(value) => formatMoney(Number(value), locale)} />
               <Bar dataKey="amount" name={t('dash.compensation')} fill="#0a5a41" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -681,9 +684,9 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { cases, locale } = useStore()
-  const [filter, setFilter] = useState('')
   const [metric, setMetric] = useState<MapMetric>('pending')
   const [picked, setPicked] = useState('')
+  const [fullMap, setFullMap] = useState(false)
   const liveCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const item of cases) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
@@ -703,10 +706,6 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
     name: t(`status.${status}`),
     value: cases.filter((item) => item.status === status).length,
   })).filter((item) => item.value > 0)
-  const ranked = districts.filter((district) => {
-    const name = `${district.name} ${district.nameHi}`.toLowerCase()
-    return name.includes(filter.trim().toLowerCase())
-  })
 
   return (
     <div className="grid gap-5">
@@ -735,7 +734,8 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <section className="overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{t('dash.mapLabel')}</h2>
-            <BiharMap metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} />
+            <BiharMap metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
+            <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} />
           </section>
           <DistrictFocusCard selected={picked} metric={metric} liveCounts={liveCounts} onSelect={setPicked} />
         </div>
@@ -766,46 +766,52 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
           </ResponsiveContainer>
         </section>
       </div>
-      <section className="rounded-3xl border border-slate-200/80 bg-white shadow-sm p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">{t('dash.ranking')}</h2>
-          <input
-            className="min-h-12 w-full rounded-xl border border-slate-300 px-3 sm:max-w-xs"
-            value={filter}
-            placeholder={t('dash.filterDistricts')}
-            aria-label={t('dash.filterDistricts')}
-            onChange={(event) => setFilter(event.target.value)}
-          />
-        </div>
-        <div className="max-h-[28rem] overflow-auto">
-          <table className="w-full min-w-[40rem] text-left">
-            <thead className="sticky top-0 bg-slate-50">
-              <tr>
-                <th className="px-2 py-2">{t('case.district')}</th>
-                <th className="px-2 py-2">{t('dash.rescues')}</th>
-                <th className="px-2 py-2">{t('dash.rehabRate')}</th>
-                <th className="px-2 py-2">{t('dash.pending')}</th>
-                <th className="px-2 py-2">{t('dash.pocCases')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.map((district) => (
-                <tr key={district.id} className="border-t border-slate-100">
-                  <td className="px-2 py-2">
-                    <button type="button" className="font-semibold text-brand-800" onClick={() => navigate(`/app/district/${district.id}`)}>
-                      {pickText(locale, district.name, district.nameHi)}
-                    </button>
-                  </td>
-                  <td className="px-2 py-2">{district.sampleRescues}</td>
-                  <td className="px-2 py-2">{district.sampleRehabRate}%</td>
-                  <td className="px-2 py-2">{district.samplePendingCwc}</td>
-                  <td className="px-2 py-2">{cases.filter((item) => item.districtId === district.id).length}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <DataTable
+        title={t('dash.ranking')}
+        rows={districts}
+        rowKey={(district) => district.id}
+        searchPlaceholder={t('dash.filterDistricts')}
+        initialSort={{ key: 'rescues', dir: 'desc' }}
+        minWidth="40rem"
+        filters={[
+          {
+            key: 'division',
+            label: t('dash.division'),
+            options: [...new Set(districts.map((district) => district.division))].sort().map((division) => {
+              const sample = districts.find((district) => district.division === division)
+              return { value: division, label: sample ? pickText(locale, sample.division, sample.divisionHi) : division }
+            }),
+            test: (district, value) => district.division === value,
+          },
+        ]}
+        columns={[
+          {
+            key: 'name',
+            header: t('case.district'),
+            sort: (district) => pickText(locale, district.name, district.nameHi),
+            search: (district) => `${district.name} ${district.nameHi}`,
+            cell: (district) => (
+              <button type="button" className="font-semibold text-brand-800 hover:underline" onClick={() => navigate(`/app/district/${district.id}`)}>
+                {pickText(locale, district.name, district.nameHi)}
+              </button>
+            ),
+          },
+          { key: 'rescues', header: t('dash.rescues'), sort: (district) => district.sampleRescues, cell: (district) => <span className="tabular-nums">{district.sampleRescues}</span> },
+          {
+            key: 'rehab',
+            header: t('dash.rehabRate'),
+            sort: (district) => district.sampleRehabRate,
+            cell: (district) => (
+              <span className="flex items-center gap-2">
+                <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100"><span className="block h-full bg-brand-600" style={{ width: `${district.sampleRehabRate}%` }} /></span>
+                <span className="tabular-nums">{district.sampleRehabRate}%</span>
+              </span>
+            ),
+          },
+          { key: 'pending', header: t('dash.pending'), sort: (district) => district.samplePendingCwc, cell: (district) => <span className="tabular-nums">{district.samplePendingCwc}</span> },
+          { key: 'live', header: t('dash.pocCases'), sort: (district) => liveCounts[district.id] ?? 0, cell: (district) => <span className="tabular-nums">{liveCounts[district.id] ?? 0}</span> },
+        ]}
+      />
       {mode === 'outcomes' ? <CaseTable rows={cases.filter((item) => ['cwc_ordered', ...REHABILITATED].includes(item.status))} /> : null}
     </div>
   )
