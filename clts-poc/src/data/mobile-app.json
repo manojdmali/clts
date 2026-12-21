@@ -1,0 +1,93 @@
+{
+  "app": {
+    "id": "clts-field",
+    "name": "CLTS Field",
+    "nameHi": "CLTS फ़ील्ड",
+    "version": "1.0.0",
+    "path": "/mobile/",
+    "publicUrl": "",
+    "themeColor": "#0a5a41",
+    "portalPath": "/login"
+  },
+  "storage": {
+    "sharedKey": "clts-poc-v1",
+    "sessionKey": "clts-mobile-session-v1",
+    "note": "Cases, audit, alerts and the outbox live under sharedKey and are shared live with the web portal. The phone keeps its own sign-in under sessionKey."
+  },
+  "sync": {
+    "stepMs": 700,
+    "autoSendOnSave": true,
+    "autoSendOnReconnect": true,
+    "idempotencyPrefix": "q-"
+  },
+  "roles": {
+    "leo": { "features": ["capture", "outbox", "cases", "alerts"] },
+    "ls": { "features": ["cases", "alerts", "verify"] },
+    "cwc": { "features": ["cases", "alerts", "approveCard"] },
+    "cci": { "features": ["cases", "alerts"] },
+    "dcpu": { "features": ["cases", "alerts"] },
+    "nodal_education": { "features": ["cases", "alerts"] },
+    "nodal_health": { "features": ["cases", "alerts"] },
+    "nodal_social": { "features": ["cases", "alerts"] },
+    "dm": { "features": ["cases", "alerts"] }
+  },
+  "demoAccounts": ["leo-gaya", "ls-gaya", "cwc-gaya", "cci-gaya", "dcpu-gaya", "edu-gaya", "health-gaya", "sw-gaya"],
+  "notifications": {
+    "bannerMs": 6000,
+    "maxBanners": 3,
+    "vibrateMs": 180,
+    "templates": {
+      "case_waiting": {
+        "title": "New case waiting for you",
+        "titleHi": "आपके लिए नया मामला",
+        "body": "{{name}} · {{childId}}",
+        "bodyHi": "{{name}} · {{childId}}"
+      },
+      "case_returned": {
+        "title": "Returned for correction",
+        "titleHi": "सुधार के लिए वापस भेजा गया",
+        "body": "{{childId}}: {{reason}}",
+        "bodyHi": "{{childId}}: {{reason}}"
+      },
+      "alert": {
+        "title": "Deadline alert",
+        "titleHi": "समय-सीमा चेतावनी",
+        "body": "{{text}}",
+        "bodyHi": "{{text}}"
+      },
+      "queued": {
+        "title": "Saved on this phone",
+        "titleHi": "इस फ़ोन पर सहेजा गया",
+        "body": "{{name}} will be sent when the network returns.",
+        "bodyHi": "नेटवर्क लौटने पर {{name}} का रिकॉर्ड भेजा जाएगा।"
+      },
+      "synced": {
+        "title": "Records sent to the server",
+        "titleHi": "रिकॉर्ड सर्वर पर भेजे गए",
+        "body": "New Child ID: {{ids}}",
+        "bodyHi": "नई बाल आईडी: {{ids}}"
+      }
+    }
+  },
+  "seedOutbox": [
+    {
+      "id": "q-seed-0001",
+      "capturedAt": "2026-12-04T06:40:00.000Z",
+      "name": "Sonu Kumar",
+      "age": 13,
+      "gender": "male",
+      "rescuePlace": "Brick kiln, Manpur, Gaya",
+      "employerName": "Shree Ram Bhatta",
+      "natureOfWork": "Carrying bricks",
+      "rescueAgency": "flying_squad",
+      "guardianName": "Lalita Devi",
+      "guardianPhone": "9800012345",
+      "lat": 24.7914,
+      "lng": 85.0002,
+      "accuracy": 12,
+      "gpsSource": "device",
+      "photoDataUrl": "",
+      "note": "Captured with no signal at the kiln; waiting in the outbox."
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "id": "aud-seed-1",
+    "at": "2026-12-03T09:35:00.000Z",
+    "userId": "leo-gaya",
+    "userName": "Ramesh Kumar",
+    "role": "leo",
+    "action": "create",
+    "entityId": "case-rani",
+    "summaryKey": "audit.created",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00041"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 14
+  },
+  {
+    "id": "aud-seed-6",
+    "at": "2026-12-03T08:40:00.000Z",
+    "userId": "dcpu-gaya",
+    "userName": "Rajeev Ranjan",
+    "role": "dcpu",
+    "action": "export",
+    "entityId": "reports",
+    "summaryKey": "audit.export",
+    "summaryParams": {
+      "what": "district report"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-5",
+    "at": "2026-12-03T08:10:00.000Z",
+    "userId": "dcpu-gaya",
+    "userName": "Rajeev Ranjan",
+    "role": "dcpu",
+    "action": "view",
+    "entityId": "case-rani",
+    "summaryKey": "audit.view",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00041"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-8",
+    "at": "2026-12-02T12:05:00.000Z",
+    "userId": "ls-gaya",
+    "userName": "Sunita Devi",
+    "role": "ls",
+    "action": "lock",
+    "entityId": "case-extra-102",
+    "summaryKey": "audit.locked",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00102"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-7",
+    "at": "2026-12-02T11:15:00.000Z",
+    "userId": "leo-gaya",
+    "userName": "Ramesh Kumar",
+    "role": "leo",
+    "action": "create",
+    "entityId": "case-extra-101",
+    "summaryKey": "audit.created",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00101"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-2",
+    "at": "2026-12-01T11:05:00.000Z",
+    "userId": "ls-gaya",
+    "userName": "Sunita Devi",
+    "role": "ls",
+    "action": "lock",
+    "entityId": "case-amit",
+    "summaryKey": "audit.locked",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00038"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 22
+  },
+  {
+    "id": "aud-seed-9",
+    "at": "2026-12-01T09:20:00.000Z",
+    "userId": "cwc-gaya",
+    "userName": "Anil Prasad",
+    "role": "cwc",
+    "action": "cwc",
+    "entityId": "case-extra-104",
+    "summaryKey": "audit.cwc",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00104"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-10",
+    "at": "2026-11-28T14:10:00.000Z",
+    "userId": "dcpu-gaya",
+    "userName": "Rajeev Ranjan",
+    "role": "dcpu",
+    "action": "rehab",
+    "entityId": "case-extra-105",
+    "summaryKey": "audit.rehab",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00105"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-11",
+    "at": "2026-11-20T10:30:00.000Z",
+    "userId": "dcpu-gaya",
+    "userName": "Rajeev Ranjan",
+    "role": "dcpu",
+    "action": "card",
+    "entityId": "case-extra-106",
+    "summaryKey": "audit.card",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00106"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-12",
+    "at": "2026-11-18T16:00:00.000Z",
+    "userId": "lc-state",
+    "userName": "Suresh Prasad",
+    "role": "lc",
+    "action": "view",
+    "entityId": "case-extra-110",
+    "summaryKey": "audit.view",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00110"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-3",
+    "at": "2026-11-14T12:10:00.000Z",
+    "userId": "cwc-gaya",
+    "userName": "Anil Prasad",
+    "role": "cwc",
+    "action": "cwc",
+    "entityId": "case-pooja",
+    "summaryKey": "audit.cwc",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00022"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 31
+  },
+  {
+    "id": "aud-seed-13",
+    "at": "2026-11-12T09:45:00.000Z",
+    "userId": "leo-gaya",
+    "userName": "Ramesh Kumar",
+    "role": "leo",
+    "action": "edit",
+    "entityId": "case-extra-116",
+    "summaryKey": "audit.edited",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00116"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-14",
+    "at": "2026-11-08T13:20:00.000Z",
+    "userId": "ls-gaya",
+    "userName": "Sunita Devi",
+    "role": "ls",
+    "action": "verify",
+    "entityId": "case-extra-103",
+    "summaryKey": "audit.verified",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00103"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-15",
+    "at": "2026-10-30T11:00:00.000Z",
+    "userId": "dcpu-gaya",
+    "userName": "Rajeev Ranjan",
+    "role": "dcpu",
+    "action": "view",
+    "entityId": "case-extra-116",
+    "summaryKey": "audit.view",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00116"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-16",
+    "at": "2026-10-22T15:40:00.000Z",
+    "userId": "admin",
+    "userName": "System Administrator",
+    "role": "admin",
+    "action": "login",
+    "entityId": "session",
+    "summaryKey": "audit.login",
+    "summaryParams": {
+      "name": "System Administrator"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 12,
+    "channel": "web"
+  },
+  {
+    "id": "aud-seed-4",
+    "at": "2026-10-20T10:00:00.000Z",
+    "userId": "lc-state",
+    "userName": "Suresh Prasad",
+    "role": "lc",
+    "action": "view",
+    "entityId": "case-imran",
+    "summaryKey": "audit.view",
+    "summaryParams": {
+      "childId": "BR-CLTS-2026-00018"
+    },
+    "ip": "127.0.0.1",
+    "sessionMinutes": 8
+  }
+]

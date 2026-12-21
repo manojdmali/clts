@@ -1,0 +1,12 @@
+{
+  "name": "clts-workspace",
+  "private": true,
+  "description": "Shortcuts so the usual commands work from D:\\rfp works\\clts. The app itself lives in clts-poc.",
+  "scripts": {
+    "dev": "npm --prefix clts-poc run dev",
+    "dev:mobile": "npm --prefix clts-poc run dev:mobile",
+    "build": "npm --prefix clts-poc run build",
+    "preview": "npm --prefix clts-poc run preview",
+    "build:doc": "node architecture/solution_overview/build.js"
+  }
+}

@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #10243f;
+  --color-brand-50: #e8f6f0;
+  --color-brand-100: #c9eadc;
+  --color-brand-600: #0c6b4d;
+  --color-brand-700: #0a5a41;
+  --color-brand-800: #084833;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    color: var(--color-ink);
+    background: #f3f6fb;
+    line-height: 1.55;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    max-width: 100%;
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-700);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-dash {
+  to {
+    stroke-dashoffset: -280;
+  }
+}
+
+.home-rise {
+  animation: home-rise 0.7s ease both;
+}
+
+.home-rise-2 {
+  animation-delay: 0.12s;
+}
+
+.home-rise-3 {
+  animation-delay: 0.24s;
+}
+
+.home-flow {
+  stroke-dasharray: 7 9;
+  animation: home-dash 22s linear infinite;
+}
+
+.parallax-photo {
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+@media (max-width: 800px) {
+  .parallax-photo {
+    background-attachment: scroll;
+  }
+}
+
+@keyframes home-ken {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+@keyframes home-slide-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.home-ken {
+  animation: home-ken 6.5s ease-out forwards;
+}
+
+.home-slide-bar {
+  transform-origin: left center;
+  animation: home-slide-bar 6.5s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-rise,
+  .home-rise-2,
+  .home-rise-3,
+  .home-flow,
+  .home-ken,
+  .home-slide-bar {
+    animation: none;
+  }
+}
+
+html.hc body {
+  background: #fff;
+  color: #000;
+}
+
+html.hc .bg-brand-700,
+html.hc .bg-brand-800,
+html.hc .bg-ink,
+html.hc .bg-red-800 {
+  background-color: #000 !important;
+  color: #fff !important;
+}
+
+html.hc .text-brand-800,
+html.hc .text-brand-100 {
+  color: #000 !important;
+}
+
+html.hc .border-slate-200,
+html.hc .border-slate-300 {
+  border-color: #000 !important;
+}
+
+@media print {
+  .app-frame {
+    display: block !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .print-card,
+  .reg-sheet {
+    box-shadow: none !important;
+    border: 1px solid #10243f !important;
+  }
+}
+
+/* Signed-in portal: flat departmental stationery instead of soft cards. */
+.gov .rounded-3xl,
+.gov .rounded-2xl,
+.gov .rounded-xl,
+.gov .rounded-full {
+  border-radius: 2px;
+}
+
+.gov .shadow-sm,
+.gov .shadow,
+.gov .shadow-md,
+.gov .shadow-lg,
+.gov .shadow-xl,
+.gov .shadow-2xl {
+  box-shadow: none;
+}
+
+/* Grid items may shrink below their content width, so wide tables scroll inside their own box instead of widening the page on phones. */
+.grid > * {
+  min-width: 0;
+}
+
+/* Case hub: the child sits in the middle, departments on every side. */
+.case-hub {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .case-hub {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "labour committee education"
+      "health child social"
+      "police care district";
+  }
+
+  .case-hub > [data-seat="labour"] { grid-area: labour; }
+  .case-hub > [data-seat="committee"] { grid-area: committee; }
+  .case-hub > [data-seat="education"] { grid-area: education; }
+  .case-hub > [data-seat="health"] { grid-area: health; }
+  .case-hub > [data-seat="child"] { grid-area: child; }
+  .case-hub > [data-seat="social"] { grid-area: social; }
+  .case-hub > [data-seat="police"] { grid-area: police; }
+  .case-hub > [data-seat="care"] { grid-area: care; }
+  .case-hub > [data-seat="district"] { grid-area: district; }
+}
+
+/* ---------- CLTS Field mobile web app (/mobile/) ---------- */
+body.clts-mobile {
+  background: #e7edf5;
+  overscroll-behavior: none;
+}
+
+/* Full screen on a phone: keep the app bar and tab bar clear of notches and gesture bars. */
+.field-fullscreen .field-appbar {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.field-fullscreen .field-tabbar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes field-headsup-in {
+  from {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.field-headsup {
+  animation: field-headsup-in 0.28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-headsup {
+    animation: none;
+  }
+}

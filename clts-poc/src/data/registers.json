@@ -1,0 +1,126 @@
+{
+  "middlemen": [
+    {
+      "id": "mm-01",
+      "name": "Sukhdev Mahto",
+      "alias": "Thekedar",
+      "district": "gaya",
+      "village": "Manpur",
+      "route": "Gaya → Jaipur (bangle units)",
+      "routeHi": "गया → जयपुर (चूड़ी इकाइयाँ)",
+      "modus": "Advances ₹2,000–5,000 to families; takes children by train in groups of 4–6.",
+      "modusHi": "परिवारों को ₹2,000–5,000 अग्रिम; 4–6 बच्चों के समूह में ट्रेन से ले जाता है।",
+      "status": "fir_named",
+      "caseIds": ["case-rani", "case-legacy-manoj"]
+    },
+    {
+      "id": "mm-02",
+      "name": "Md. Jalal",
+      "alias": "",
+      "district": "patna",
+      "village": "Phulwari",
+      "route": "Patna → Delhi (zari, dhabas)",
+      "routeHi": "पटना → दिल्ली (ज़री, ढाबे)",
+      "modus": "Recruits through relatives; promises hostel and school.",
+      "modusHi": "रिश्तेदारों के ज़रिये भर्ती; छात्रावास और स्कूल का वादा।",
+      "status": "under_watch",
+      "caseIds": ["case-meera"]
+    },
+    {
+      "id": "mm-03",
+      "name": "Bablu Sah",
+      "alias": "Munshi",
+      "district": "sitamarhi",
+      "village": "Riga",
+      "route": "Sitamarhi → Kathmandu, Surat",
+      "routeHi": "सीतामढ़ी → काठमांडू, सूरत",
+      "modus": "Works with hotel owners on the station road; crosses the Nepal border on foot.",
+      "modusHi": "स्टेशन रोड के होटल मालिकों के साथ; पैदल नेपाल सीमा पार कराता है।",
+      "status": "arrested",
+      "caseIds": ["case-legacy-bittu"]
+    },
+    {
+      "id": "mm-04",
+      "name": "Rajkumar Yadav",
+      "alias": "",
+      "district": "muzaffarpur",
+      "village": "Kanti",
+      "route": "Muzaffarpur → Ludhiana (hosiery)",
+      "routeHi": "मुज़फ़्फ़रपुर → लुधियाना (होज़री)",
+      "modus": "Seasonal recruitment after the harvest; pays a 'joining fee' to parents.",
+      "modusHi": "फ़सल के बाद मौसमी भर्ती; माता-पिता को 'जॉइनिंग शुल्क' देता है।",
+      "status": "under_watch",
+      "caseIds": []
+    }
+  ],
+  "ngos": [
+    {
+      "id": "ngo-01",
+      "name": "Bal Adhikar Manch",
+      "district": "gaya",
+      "registration": "BR/2009/0412",
+      "focus": "Rescue support and restoration",
+      "focusHi": "बचाव सहायता और परिवार को सौंपना",
+      "contact": "Coordinator, Gaya",
+      "phone": "XXXXXX4120",
+      "rescues": 46
+    },
+    {
+      "id": "ngo-02",
+      "name": "Prayas Bihar",
+      "district": "patna",
+      "registration": "BR/2004/0177",
+      "focus": "Shelter, counselling and bridge schools",
+      "focusHi": "आश्रय, परामर्श और ब्रिज स्कूल",
+      "contact": "Programme lead, Patna",
+      "phone": "XXXXXX1771",
+      "rescues": 118
+    },
+    {
+      "id": "ngo-03",
+      "name": "Mithila Gram Vikas Sanstha",
+      "district": "sitamarhi",
+      "registration": "BR/2012/0920",
+      "focus": "Cross-border trafficking watch",
+      "focusHi": "सीमा-पार तस्करी पर निगरानी",
+      "contact": "Field officer, Sitamarhi",
+      "phone": "XXXXXX9203",
+      "rescues": 31
+    }
+  ],
+  "mukhias": [
+    {
+      "id": "pri-01",
+      "panchayat": "Manpur",
+      "district": "gaya",
+      "block": "Gaya Sadar",
+      "name": "Mukhia, Manpur Panchayat",
+      "phone": "XXXXXX3301",
+      "vulnerableHouseholds": 64,
+      "note": "Holds a monthly meeting on child migration with ward members.",
+      "noteHi": "वार्ड सदस्यों के साथ बाल पलायन पर मासिक बैठक करते हैं।"
+    },
+    {
+      "id": "pri-02",
+      "panchayat": "Phulwari",
+      "district": "patna",
+      "block": "Phulwari",
+      "name": "Mukhia, Phulwari Panchayat",
+      "phone": "XXXXXX3302",
+      "vulnerableHouseholds": 37,
+      "note": "Reports children leaving the panchayat to the labour office.",
+      "noteHi": "पंचायत से बाहर जाने वाले बच्चों की सूचना श्रम कार्यालय को देते हैं।"
+    },
+    {
+      "id": "pri-03",
+      "panchayat": "Riga",
+      "district": "sitamarhi",
+      "block": "Riga",
+      "name": "Mukhia, Riga Panchayat",
+      "phone": "XXXXXX3303",
+      "vulnerableHouseholds": 52,
+      "note": "Border panchayat; works with the SSB post on crossings.",
+      "noteHi": "सीमावर्ती पंचायत; सीमा पार पर एसएसबी चौकी के साथ काम करते हैं।"
+    }
+  ]
+}

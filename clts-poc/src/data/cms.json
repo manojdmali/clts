@@ -1,0 +1,55 @@
+{
+  "items": [
+    {
+      "id": "n1",
+      "date": "2026-11-28",
+      "kind": "notice",
+      "title": "Produce rescued children before the Child Welfare Committee within 24 hours",
+      "titleHi": "बचाए गए बच्चे को 24 घंटे के अंदर बाल कल्याण समिति के समक्ष प्रस्तुत करें",
+      "body": "Field officers must record the rescue and the production date in CLTS the same day. A locked record is the copy the committee will use.",
+      "bodyHi": "मैदानी पदाधिकारी बचाव और प्रस्तुत करने की तारीख उसी दिन दर्ज करें। लॉक अभिलेख वही प्रति है जिसे समिति देखेगी।"
+    },
+    {
+      "id": "n2",
+      "date": "2026-11-12",
+      "kind": "notice",
+      "title": "Entitlement cards to be issued only after the committee order",
+      "titleHi": "हकदारी कार्ड समिति के आदेश के बाद ही जारी होगा",
+      "body": "Scheme enrollment can continue after the order. The card lists approved benefits and benefit-transfer status.",
+      "bodyHi": "आदेश के बाद योजना में नामांकन जारी रह सकता है। कार्ड में स्वीकृत लाभ और लाभ अंतरण की स्थिति दिखेगी।"
+    },
+    {
+      "id": "w1",
+      "date": "2026-12-01",
+      "kind": "news",
+      "title": "District review of pending rehabilitation cases",
+      "titleHi": "लंबित पुनर्वास मामलों की जिला समीक्षा",
+      "body": "District Magistrates will review cases where scheme enrollment has not started within 15 days of the committee order.",
+      "bodyHi": "जिला पदाधिकारी उन मामलों की समीक्षा करेंगे जिनमें समिति के आदेश के 15 दिन तक योजना नामांकन शुरू नहीं हुआ।"
+    },
+    {
+      "id": "w2",
+      "date": "2026-10-18",
+      "kind": "news",
+      "title": "Sample training for labour officers and committee members",
+      "titleHi": "श्रम पदाधिकारियों और समिति सदस्यों के लिए नमूना प्रशिक्षण",
+      "body": "A short practice system is available so officers can learn the rescue-to-card path before the full system is hosted.",
+      "bodyHi": "पूर्ण प्रणाली की मेजबानी से पहले अधिकारी बचाव से कार्ड तक का रास्ता इस अभ्यास प्रणाली पर सीख सकते हैं।"
+    },
+    {
+      "id": "t1",
+      "date": "2026-09-30",
+      "kind": "tender",
+      "title": "Sample notice",
+      "titleHi": "नमूना सूचना",
+      "body": "This entry shows how circulars and tenders will appear on the public page. It is sample content for the presentation.",
+      "bodyHi": "यह प्रविष्टि दिखाती है कि सार्वजनिक पृष्ठ पर परिपत्र और निविदा कैसे दिखेंगे। यह प्रस्तुति के लिए नमूना सामग्री है।"
+    }
+  ],
+  "contact": {
+    "address": "State Child Protection Society, 2nd Floor, Apna Ghar, Behind Lalit Bhawan, Bailey Road, Patna 800023",
+    "addressHi": "राज्य बाल संरक्षण सोसाइटी, दूसरी मंजिल, अपना घर, ललित भवन के पीछे, बेली रोड, पटना 800023",
+    "phone": "0612-2545033",
+    "email": "scpsbihar@gmail.com"
+  }
+}

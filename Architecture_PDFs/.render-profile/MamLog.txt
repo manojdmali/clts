@@ -1,0 +1,155 @@
+[2026-12-04T09:00:32.019Z] [INFO] ========================================================================================================================
+[2026-12-04T09:00:32.019Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:00:32.022Z] [INFO] Telemetry session 3d253b97-a36e-451b-82b9-0765420104a5.
+[2026-12-04T09:00:32.023Z] [INFO] ECS client initialized.
+[2026-12-04T09:00:32.023Z] [INFO] Initializing cache (v1).
+[2026-12-04T09:00:32.041Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:00:32.043Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 65711a0c-a9f3-455d-80a2-2adad450c6e0.
+[2026-12-04T09:00:32.068Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:00:32.077Z] [INFO] Fetching flight data for flight key 65711a0c-a9f3-455d-80a2-2adad450c6e0...
+[2026-12-04T09:00:32.634Z] [INFO] Flight data fetch for flight key 65711a0c-a9f3-455d-80a2-2adad450c6e0 succeeded. (EcsCorrelationId:MIRA: 89ec8830-318c-fbb6-a1cc-9eb8f05f4fa5 PN4PR01CA0081 2026-12-04T09:00:32.392Z)
+[2026-12-04T09:00:32.634Z] [INFO] Scheduling next ECS request for flight key 65711a0c-a9f3-455d-80a2-2adad450c6e0 at 2026-12-04T10:00:32.634Z.
+[2026-12-04T09:00:32.634Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:00:34.084Z] [INFO] Shutting down.
+[2026-12-04T09:00:34.084Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:00:34.085Z] [INFO] Stopped ECS service request processing.
+[2026-12-04T09:00:34.096Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-04T09:00:34.096Z] [INFO] Task scheduler has stopped, and all work has been canceled.
+[2026-12-04T09:00:36.827Z] [INFO] ========================================================================================================================
+[2026-12-04T09:00:36.828Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:00:36.828Z] [INFO] Telemetry session 3ec98e33-788c-494a-b9c2-26a677b4aeea.
+[2026-12-04T09:00:36.829Z] [INFO] ECS client initialized.
+[2026-12-04T09:00:36.830Z] [INFO] Reinitialized cache (v1).
+[2026-12-04T09:00:36.830Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:00:36.830Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 26774d1d-15f7-4039-b8df-a1a986828d20.
+[2026-12-04T09:00:36.834Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:00:36.835Z] [INFO] Fetching flight data for flight key 26774d1d-15f7-4039-b8df-a1a986828d20...
+[2026-12-04T09:00:37.531Z] [INFO] Flight data fetch for flight key 26774d1d-15f7-4039-b8df-a1a986828d20 succeeded. (EcsCorrelationId:Ref A: 7C424BCD92A04D0DBCF1F8320A7F47AE Ref B: BOM01EDGE1014 Ref C: 2026-12-04T09:00:37Z)
+[2026-12-04T09:00:37.531Z] [INFO] Scheduling next ECS request for flight key 26774d1d-15f7-4039-b8df-a1a986828d20 at 2026-12-04T10:00:37.531Z.
+[2026-12-04T09:00:37.531Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:00:38.259Z] [INFO] Shutting down.
+[2026-12-04T09:00:38.259Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:00:38.259Z] [INFO] Stopped ECS service request processing.
+[2026-12-04T09:00:38.260Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-04T09:00:38.260Z] [INFO] Task scheduler has stopped, and all work has been canceled.
+[2026-12-04T09:00:39.593Z] [INFO] ========================================================================================================================
+[2026-12-04T09:00:39.593Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:00:39.594Z] [INFO] Telemetry session b9f66116-082d-4c44-ac8b-387035278357.
+[2026-12-04T09:00:39.595Z] [INFO] ECS client initialized.
+[2026-12-04T09:00:39.598Z] [INFO] Reinitialized cache (v1).
+[2026-12-04T09:00:39.601Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:00:39.601Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 680164b1-55b5-4e88-b4eb-b3236187279d.
+[2026-12-04T09:00:39.602Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:00:39.602Z] [INFO] Fetching flight data for flight key 680164b1-55b5-4e88-b4eb-b3236187279d...
+[2026-12-04T09:00:40.747Z] [INFO] Shutting down.
+[2026-12-04T09:00:40.747Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:01:09.514Z] [INFO] ========================================================================================================================
+[2026-12-04T09:01:09.514Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:01:09.514Z] [INFO] Telemetry session ff681209-f94d-454c-af23-f8d0e60ad45e.
+[2026-12-04T09:01:09.515Z] [INFO] ECS client initialized.
+[2026-12-04T09:01:09.515Z] [INFO] Reinitialized cache (v1).
+[2026-12-04T09:01:09.515Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:09.515Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 5bfcac87-c1c6-483e-ba48-b696b7ede20f.
+[2026-12-04T09:01:09.549Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:01:09.549Z] [INFO] Fetching flight data for flight key 5bfcac87-c1c6-483e-ba48-b696b7ede20f...
+[2026-12-04T09:01:10.285Z] [INFO] Flight data fetch for flight key 5bfcac87-c1c6-483e-ba48-b696b7ede20f succeeded. (EcsCorrelationId:MIRA: a430de7e-e558-79a0-2b05-2ba75e8f0f1a PN3PR01CA0183 2026-12-04T09:01:10.059Z)
+[2026-12-04T09:01:10.285Z] [INFO] Scheduling next ECS request for flight key 5bfcac87-c1c6-483e-ba48-b696b7ede20f at 2026-12-04T10:01:10.285Z.
+[2026-12-04T09:01:10.285Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:10.587Z] [INFO] Shutting down.
+[2026-12-04T09:01:10.587Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:01:10.587Z] [INFO] Stopped ECS service request processing.
+[2026-12-04T09:01:10.588Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-04T09:01:10.588Z] [INFO] Task scheduler has stopped, and all work has been canceled.
+[2026-12-04T09:01:11.776Z] [INFO] ========================================================================================================================
+[2026-12-04T09:01:11.776Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:01:11.777Z] [INFO] Telemetry session 6bb44a57-8884-41f8-8786-6e56368913ad.
+[2026-12-04T09:01:11.777Z] [INFO] ECS client initialized.
+[2026-12-04T09:01:11.777Z] [INFO] Reinitialized cache (v1).
+[2026-12-04T09:01:11.778Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:11.778Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 6ee00da6-6c84-47da-9cf8-1155b2266a5c.
+[2026-12-04T09:01:11.778Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:01:11.778Z] [INFO] Fetching flight data for flight key 6ee00da6-6c84-47da-9cf8-1155b2266a5c...
+[2026-12-04T09:01:12.501Z] [INFO] Flight data fetch for flight key 6ee00da6-6c84-47da-9cf8-1155b2266a5c succeeded. (EcsCorrelationId:MIRA: 4ca96365-63f5-6f10-613d-ee3aa3c9a324 PN4PR01CA0045 2026-12-04T09:01:12.249Z)
+[2026-12-04T09:01:12.501Z] [INFO] Scheduling next ECS request for flight key 6ee00da6-6c84-47da-9cf8-1155b2266a5c at 2026-12-04T10:01:12.501Z.
+[2026-12-04T09:01:12.502Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:12.853Z] [INFO] Shutting down.
+[2026-12-04T09:01:12.853Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:01:12.853Z] [INFO] Stopped ECS service request processing.
+[2026-12-04T09:01:12.854Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-04T09:01:12.854Z] [INFO] Task scheduler has stopped, and all work has been canceled.
+[2026-12-04T09:01:13.934Z] [INFO] ========================================================================================================================
+[2026-12-04T09:01:13.934Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 158.0.4370.45
+SDK: 2.4.33.6
+OS: windows 10.0.26200.9974
+DeviceType: Desktop
+Manufacturer: LENOVO
+Model: 21KK
+Telemetry: yes
+Managed device support: enabled
+[2026-12-04T09:01:13.934Z] [INFO] Telemetry session d17b76d1-f58c-4951-a4d6-1196fac15418.
+[2026-12-04T09:01:13.935Z] [INFO] ECS client initialized.
+[2026-12-04T09:01:13.935Z] [INFO] Reinitialized cache (v1).
+[2026-12-04T09:01:13.936Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:13.936Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 2e8d3525-30cd-4473-aec9-46e876471963.
+[2026-12-04T09:01:13.936Z] [INFO] Started ECS service request processing.
+[2026-12-04T09:01:13.936Z] [INFO] Fetching flight data for flight key 2e8d3525-30cd-4473-aec9-46e876471963...
+[2026-12-04T09:01:14.552Z] [INFO] Flight data fetch for flight key 2e8d3525-30cd-4473-aec9-46e876471963 succeeded. (EcsCorrelationId:MIRA: 881ac506-a1df-8e73-82aa-8388005cdf8b PN2PR01CA0074 2026-12-04T09:01:14.294Z)
+[2026-12-04T09:01:14.552Z] [INFO] Scheduling next ECS request for flight key 2e8d3525-30cd-4473-aec9-46e876471963 at 2026-12-04T10:01:14.552Z.
+[2026-12-04T09:01:14.552Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-04T09:01:14.976Z] [INFO] Shutting down.
+[2026-12-04T09:01:14.976Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-04T09:01:14.976Z] [INFO] Stopped ECS service request processing.
+[2026-12-04T09:01:14.976Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-04T09:01:14.976Z] [INFO] Task scheduler has stopped, and all work has been canceled.

@@ -1,0 +1,83 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useStore } from '../store/Store.tsx'
+import { Shell } from './Shell.tsx'
+import { AboutPage, ContactPage, HomePage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
+import { AccessibilityPage, FaqPage, GalleryPage, TendersPage, TrackPage } from '../features/cms/MorePages.tsx'
+import { LoginPage } from '../features/auth/LoginPage.tsx'
+import { VerifyPage } from '../features/card/CardPages.tsx'
+import { RoleHome } from '../features/dashboard/Dashboards.tsx'
+import { DistrictRoute } from '../features/dashboard/Dashboards.tsx'
+import { CaseList } from '../features/cases/CaseList.tsx'
+import { CaseForm } from '../features/cases/CaseForm.tsx'
+import { CaseDetail } from '../features/cases/CaseDetail.tsx'
+import { CardPage } from '../features/card/CardPages.tsx'
+import { SearchPage } from '../features/search/SearchPage.tsx'
+import { ArchitecturePage } from '../features/cms/ArchitecturePage.tsx'
+import { FieldApp } from '../features/field/FieldApp.tsx'
+import { ReportsPage } from '../features/reports/ReportsPage.tsx'
+import { AlertsPage } from '../features/alerts/AlertsPage.tsx'
+import { AuditPage } from '../features/audit/AuditPage.tsx'
+import { AccessPage, MastersPage, ProfilePage } from '../features/admin/AdminPages.tsx'
+import { RegistersPage } from '../features/registers/RegistersPage.tsx'
+import { useEffect } from 'react'
+import { publicUrl } from '../lib/publicUrl.ts'
+
+/** /mobile without the slash (or a deep link) lands here: hand over to the mobile app's own page. */
+function GoToMobile() {
+  useEffect(() => {
+    // If the server answered /mobile/ with the portal page, going there again would loop; go home instead.
+    const mobileHome = publicUrl('/mobile/')
+    window.location.replace(window.location.pathname === mobileHome ? publicUrl('/') : mobileHome)
+  }, [])
+  return null
+}
+
+function RequireAuth() {
+  const { user } = useStore()
+  if (!user) return <Navigate to="/login" replace />
+  return <Shell />
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/resources" element={<ResourcesPage />} />
+      <Route path="/notices" element={<NoticesPage />} />
+      <Route path="/tenders" element={<TendersPage />} />
+      <Route path="/gallery" element={<GalleryPage />} />
+      <Route path="/faq" element={<FaqPage />} />
+      <Route path="/accessibility" element={<AccessibilityPage />} />
+      <Route path="/track" element={<TrackPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/disclaimer" element={<LegalPage kind="disclaimer" />} />
+      <Route path="/sitemap" element={<SitemapPage />} />
+      <Route path="/architecture" element={<ArchitecturePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/mobile/*" element={<GoToMobile />} />
+      <Route path="/verify/:childId" element={<VerifyPage />} />
+      <Route path="/app" element={<RequireAuth />}>
+        <Route index element={<RoleHome />} />
+        <Route path="cases" element={<CaseList />} />
+        <Route path="cases/new" element={<CaseForm />} />
+        <Route path="cases/:id" element={<CaseDetail />} />
+        <Route path="cases/:id/edit" element={<CaseForm />} />
+        <Route path="cases/:id/card" element={<CardPage />} />
+        <Route path="district/:districtId" element={<DistrictRoute />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="field" element={<FieldApp />} />
+        <Route path="alerts" element={<AlertsPage />} />
+        <Route path="audit" element={<AuditPage />} />
+        <Route path="registers" element={<RegistersPage />} />
+        <Route path="masters" element={<MastersPage />} />
+        <Route path="access" element={<AccessPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

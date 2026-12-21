@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "clts-poc",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "clts-poc", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "clts-poc-running",
+      "url": "http://127.0.0.1:5173"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "source": "Labour Commissioner, Bihar: presentation on the Child Labour Tracking System (cpmis.org), 2025",
+  "sourceHi": "श्रम आयुक्त, बिहार: बाल श्रम ट्रैकिंग प्रणाली (cpmis.org) पर प्रस्तुति, 2025",
+  "asOn": "2025-09-24",
+  "periodFrom": "2014-04-01",
+  "progress": {
+    "registered": 3659,
+    "byLeoLs": 2125,
+    "byCwc": 473,
+    "usersTrained": 211,
+    "cardsGenerated": 1524
+  },
+  "age": { "below10": 253, "from10to14": 2879, "from15to18": 517 },
+  "educationPct": { "illiterate": 33, "class_1_5": 21, "class_6_7": 4, "class_8_10": 1, "above_10": 0, "not_specified": 41 },
+  "categoryPct": { "SC": 44, "ST": 3, "OBC": 34, "EBC": 6, "General": 13 },
+  "lrdRehab": { "cmrf": 749, "package": 718, "dcrwa": 431, "cards": 473, "employer": 18 },
+  "users": ["LEO", "LS", "CWC", "DCPU", "LC", "JLC", "DLC", "ALC", "CMRF", "SCPS"]
+}

@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Child Labour Tracking System (CLTS), Government of Bihar: tracks every rescued child from the rescue memo to the entitlement card." />
+  <meta name="theme-color" content="#0B1F3A" />
+  <title>Child Labour Tracking System (CLTS) — Government of Bihar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 950: '#050f22', 900: '#0B1F3A', 850: '#0e2545', 800: '#132d52', 700: '#1c3d6b' },
+            teal: { 700: '#0F766E', 600: '#0d9488', 500: '#10B981', 100: '#d1fae5', 50: '#ecfdf5' },
+            saffron: { 700: '#B45309', 600: '#D97706', 500: '#F59E0B', 300: '#fcd34d', 100: '#fef3c7', 50: '#fffbeb' },
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+            display: ['Fraunces', 'Noto Serif Devanagari', 'Georgia', 'serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <!--3D-START--><!-- Three.js (ES modules) for the 3D map and the hero particles -->
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+  </script><!--3D-END-->
+  <style>
+    :root { --navy: #0B1F3A; --teal: #0F766E; --emerald: #10B981; --saffron: #D97706; --amber: #F59E0B; }
+    html { scroll-behavior: smooth; font-size: 100%; }
+    html[data-font="sm"] { font-size: 90%; }
+    html[data-font="lg"] { font-size: 112.5%; }
+    body { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; color: #0f172a; background: #f4f6fb; }
+    html[lang="hi"] body { font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif; }
+    .font-display { font-family: 'Fraunces', 'Noto Serif Devanagari', Georgia, serif; letter-spacing: -.01em; }
+    html[lang="hi"] .font-display { font-family: 'Noto Serif Devanagari', 'Fraunces', serif; letter-spacing: 0; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .accent-deep { background: linear-gradient(100deg, #D97706 0%, #ea580c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero-bg.mirror { transform: scaleX(-1); }
+    /* Desktop: every section fills exactly one screen below the sticky header. */
+    :root { --top: 0px; --hdr: 76px; }
+    section[id], .screen { scroll-margin-top: var(--hdr); }
+    @media (min-width: 1024px) and (min-height: 620px) {
+      .screen { min-height: calc(100vh - var(--hdr)); display: flex; flex-direction: column; justify-content: center; padding-top: clamp(2rem, 5vh, 3.5rem) !important; padding-bottom: clamp(2rem, 5vh, 3.5rem) !important; }
+      .screen > .mx-auto { width: 100%; }
+      .hero-screen { min-height: calc(100vh - var(--hdr) - var(--top)); display: flex; flex-direction: column; }
+      .hero-screen > .hero-inner { flex: 1; }
+    }
+    /* readable secondary text on dark sections */
+    .on-dark .text-slate-300 { color: #dbe3ef; }
+    .on-dark .text-slate-400 { color: #b9c5d6; }
+    .on-dark p, .on-dark li { line-height: 1.6; }
+    .grid-bg { background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 48px 48px; }
+    .grid-bg-light { background-image: linear-gradient(rgba(11,31,58,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11,31,58,.05) 1px, transparent 1px); background-size: 40px 40px; }
+    .glass { background: rgba(16,36,66,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.14); }
+    .glass-white { background: rgba(255,255,255,.1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.2); }
+    .tricolour { background: linear-gradient(90deg, #FF9933 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%); }
+    .accent { background: linear-gradient(100deg, #fcd34d 0%, #F59E0B 45%, #f97316 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .glow-text { text-shadow: 0 0 30px rgba(245,158,11,.35); }
+    .kicker::before { content: ''; display: inline-block; width: 28px; height: 2px; background: #F59E0B; margin-right: 10px; vertical-align: middle; }
+
+    /* reveal: fade + rise, with optional stagger on children */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+    .reveal.in { opacity: 1; transform: none; }
+    .stagger > * { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+    .stagger.in > * { opacity: 1; transform: none; }
+    .stagger.in > *:nth-child(2) { transition-delay: .07s } .stagger.in > *:nth-child(3) { transition-delay: .14s } .stagger.in > *:nth-child(4) { transition-delay: .21s }
+    .stagger.in > *:nth-child(5) { transition-delay: .28s } .stagger.in > *:nth-child(6) { transition-delay: .35s } .stagger.in > *:nth-child(7) { transition-delay: .42s }
+    .stagger.in > *:nth-child(8) { transition-delay: .49s } .stagger.in > *:nth-child(9) { transition-delay: .56s }
+
+    /* hero */
+    .hero-bg { transition: opacity 1.4s ease; }
+    .hero-bg img { animation: kenburns 14s ease-in-out infinite alternate; }
+    @keyframes kenburns { from { transform: scale(1.02) translate(0,0) } to { transform: scale(1.12) translate(-1.5%, -1%) } }
+    .float { animation: float 7s ease-in-out infinite; }
+    .float-slow { animation: float 9s ease-in-out infinite; animation-delay: -3s; }
+    @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+    .tilt-stage { perspective: 1400px; }
+    .tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
+    .seg { position: relative; overflow: hidden; }
+    .seg > i { position: absolute; inset: 0; width: 0; background: #F59E0B; }
+    .seg.run > i { animation: seg 6.5s linear forwards; }
+    .seg.done > i { width: 100%; }
+    @keyframes seg { from { width: 0 } to { width: 100% } }
+    .paused .seg.run > i { animation-play-state: paused; }
+
+    /* SVG map */
+    .map-svg { width: 100%; height: auto; overflow: visible; }
+    .outline-glow path { fill: none; stroke: #F59E0B; stroke-linejoin: round; }
+    .draw path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .in .draw path, .draw.in path { animation: draw 2.4s cubic-bezier(.6,.1,.2,1) forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0 } }
+    .district { transition: fill .5s ease, opacity .5s ease, filter .25s ease; cursor: pointer; }
+    .district:hover, .district.hover { filter: brightness(1.35) drop-shadow(0 0 10px rgba(245,158,11,.55)); }
+    .district.selected { stroke: #fde68a !important; stroke-width: 2.4 !important; stroke-dasharray: none !important; filter: brightness(1.3) drop-shadow(0 0 14px rgba(245,158,11,.7)); }
+    .districts-fade .district { opacity: 0; }
+    .in .districts-fade .district { opacity: 1; }
+    .map-label { font: 600 13px Inter, 'Noto Sans Devanagari', sans-serif; fill: rgba(255,255,255,.88); paint-order: stroke; stroke: rgba(5,15,34,.65); stroke-width: 3px; pointer-events: none; }
+    .map-count { font: 800 12px Inter, sans-serif; fill: #050f22; pointer-events: none; }
+    .ring { transform-box: fill-box; transform-origin: center; animation: ring 2.6s ease-out infinite; }
+    .ring.r2 { animation-delay: 1.3s; }
+    @keyframes ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
+    .marker-dot { filter: drop-shadow(0 0 6px rgba(245,158,11,.9)); }
+    .flow-line { stroke-dasharray: 6 10; animation: flow 1.6s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -32 } }
+    #map3d canvas, #particles canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+    .tooltip { pointer-events: none; transition: opacity .15s ease; }
+
+    /* cards */
+    .lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .35s ease; }
+    .lift:hover { transform: translateY(-6px); }
+    .bar > i { display: block; height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, #D97706, #F59E0B); transition: width 1.6s cubic-bezier(.2,.7,.2,1); }
+    .shine { position: relative; overflow: hidden; }
+    .shine::after { content: ''; position: absolute; top: 0; left: -120%; width: 60%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); }
+    .shine:hover::after { animation: shine .9s ease; }
+    @keyframes shine { to { left: 140% } }
+    .step-fill { width: 0; transition: width 2.2s cubic-bezier(.6,.1,.2,1); }
+    .in .step-fill { width: 100%; }
+    .pulse-btn::before { content: ''; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid #F59E0B; animation: ring 2.4s ease-out infinite; }
+
+    .focus-ring:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
+    dialog::backdrop { background: rgba(5,15,34,.65); backdrop-filter: blur(4px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; }
+    .nav-link { position: relative; padding: .5rem .65rem; border-radius: .75rem; font-size: .9rem; font-weight: 600; color: #1e293b; white-space: nowrap; }
+    .nav-link::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 0; height: 2px; background: #F59E0B; border-radius: 2px; transition: width .3s ease, left .3s ease; }
+    .nav-link:hover::after, .nav-link.active::after { left: 30%; width: 40%; }
+    .nav-link.active { color: #0B1F3A; background: #eef2f9; }
+    .drawer-link { padding: .8rem 1rem; border-radius: .9rem; }
+    .drawer-link:hover { background: #fff7e6; color: #B45309; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal, .stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .hero-bg img, .float, .float-slow, .ring, .flow-line, .pulse-btn::before, .seg.run > i { animation: none !important; }
+      .draw path { stroke-dashoffset: 0 !important; animation: none !important; }
+      .districts-fade .district { opacity: 1 !important; }
+    }
+    /* ---------- High contrast (GIGW / WCAG) ---------- */
+    html.hc body, html.hc main, html.hc section, html.hc header, html.hc footer, html.hc nav, html.hc aside, html.hc article, html.hc div:not(.hc-keep), html.hc li, html.hc dialog, html.hc form { background: #000 !important; background-image: none !important; color: #fff !important; border-color: #fff !important; box-shadow: none !important; }
+    html.hc h1, html.hc h2, html.hc h3, html.hc h4, html.hc p, html.hc span, html.hc dt, html.hc dd, html.hc label, html.hc small, html.hc strong, html.hc time, html.hc figcaption { color: #fff !important; -webkit-text-fill-color: #fff; }
+    html.hc a, html.hc button, html.hc select { color: #ffff00 !important; background: #000 !important; border: 1px solid #ffff00 !important; }
+    html.hc input { background: #000 !important; color: #fff !important; border: 2px solid #fff !important; }
+    html.hc img { filter: grayscale(1) contrast(1.2); }
+    html.hc img.logo { filter: none; background: #fff; }
+    html.hc .hero-bg { opacity: .25 !important; }
+    html.hc .district { fill: #000 !important; stroke: #ffff00 !important; stroke-dasharray: none !important; }
+    html.hc .map-label { fill: #fff; stroke: #000; }
+    html.hc .glass, html.hc .glass-white { backdrop-filter: none; }
+    html.hc canvas { display: none !important; }
+  </style>
+</head>
+<body class="antialiased">
+  <!-- ===================== 1. GIGW utility bar ===================== -->
+  <div class="tricolour h-1" aria-hidden="true"></div>
+  <div id="top" class="bg-navy-950 text-[13px] text-white">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+      <a href="#main" class="rounded px-1 font-semibold underline-offset-2 hover:underline" data-i18n="skip">Skip to main content</a>
+      <button type="button" class="rounded px-1 hover:underline" data-open="screenReader" data-i18n="screenReader">Screen reader access</button>
+      <span class="hidden h-4 w-px bg-white/25 md:block" aria-hidden="true"></span>
+      <a href="https://uidai.gov.in" target="_blank" rel="noopener" class="hidden hover:underline md:inline" data-i18n="aadhaar">Aadhaar</a>
+      <a href="#dashboard" class="hidden hover:underline md:inline" data-i18n="districtsLink">Districts of Bihar</a>
+      <span class="hidden items-center gap-1 rounded-full bg-teal-500/15 px-2 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-400/40 lg:inline-flex">
+        <i data-lucide="badge-check" class="h-3.5 w-3.5"></i><span data-i18n="gigw">GIGW 3.0 compliant</span>
+      </span>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <a href="tel:1098" class="inline-flex items-center gap-1.5 rounded-full bg-saffron-500 px-3 py-1 font-bold text-navy-950 shadow-[0_0_0_3px_rgba(245,158,11,.25)]">
+          <i data-lucide="phone-call" class="h-3.5 w-3.5"></i>1098 · <span data-i18n="childline">Childline</span>
+        </a>
+        <a href="tel:112" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-semibold ring-1 ring-white/25">
+          <i data-lucide="siren" class="h-3.5 w-3.5"></i>112 · <span data-i18n="emergency">Emergency</span>
+        </a>
+        <div class="flex items-center overflow-hidden rounded-full ring-1 ring-white/25" role="group" aria-label="Font size">
+          <button type="button" class="px-2 py-1 hover:bg-white/10" data-font="sm" aria-label="Decrease font size">-A</button>
+          <button type="button" class="px-2 py-1 hover:bg-white/10" data-font="md" aria-label="Normal font size">A</button>
+          <button type="button" class="px-2 py-1 hover:bg-white/10" data-font="lg" aria-label="Increase font size">A+</button>
+        </div>
+        <button type="button" id="contrastBtn" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-white/25 hover:bg-white/10" aria-pressed="false">
+          <i data-lucide="contrast" class="h-3.5 w-3.5"></i><span data-i18n="contrast">High contrast</span>
+        </button>
+        <div class="flex overflow-hidden rounded-full ring-1 ring-white/25" role="group" aria-label="Language">
+          <button type="button" class="px-2.5 py-1 font-semibold" data-lang="hi" lang="hi">हिन्दी</button>
+          <button type="button" class="px-2.5 py-1 font-semibold" data-lang="en" lang="en">English</button>
+        </div>
+        <a href="#" data-signin class="inline-flex items-center gap-1 rounded-full bg-teal-500 px-3 py-1 font-bold text-navy-950 hover:bg-emerald-400">
+          <i data-lucide="log-in" class="h-3.5 w-3.5"></i><span data-i18n="signIn">Sign in</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. Header ===================== -->
+  <header class="sticky top-0 z-[1000] border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2.5">
+      <a href="#home" class="flex min-w-0 shrink-0 items-center gap-3" aria-label="Child Labour Tracking System, Government of Bihar — home">
+        <img class="logo h-12 w-auto sm:h-14" data-img="logo" alt="Government of Bihar and Child Labour Tracking System logo" width="900" height="313" />
+        <span class="hidden min-w-0 border-l border-slate-200 pl-3 2xl:block">
+          <span class="block font-display text-base font-bold leading-tight text-navy-900" data-i18n="brandTitle">Child Labour Tracking System</span>
+          <span class="block max-w-[16rem] text-[11px] uppercase leading-snug tracking-wide text-slate-500" data-i18n="dept">Labour Resources and Migrant Workers Welfare Department, Bihar</span>
+        </span>
+      </a>
+      <nav class="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
+        <a class="nav-link" href="#home" data-i18n="navHome">Home</a>
+        <a class="nav-link" href="#about" data-i18n="navAbout">About</a>
+        <a class="nav-link" href="#dashboard" data-i18n="navMap">District Map</a>
+        <a class="nav-link" href="#resources" data-i18n="navResources">Resources</a>
+        <a class="nav-link" href="#notices" data-i18n="navNotices">Notices</a>
+        <a class="nav-link" href="#tenders" data-i18n="navTenders">Tenders</a>
+        <a class="nav-link" href="#gallery" data-i18n="navGallery">Photo gallery</a>
+        <a class="nav-link" href="#contact" data-i18n="navContact">Contact</a>
+      </nav>
+      <button type="button" data-open-card class="ml-2 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-navy-900 hover:border-navy-900 xl:inline-flex">
+        <i data-lucide="scan-search" class="h-4 w-4"></i><span data-i18n="checkShort">Check a card</span>
+      </button>
+      <a href="#" data-signin class="shine ml-1 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-saffron-500/30 lg:inline-flex">
+        <span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-4 w-4"></i>
+      </a>
+      <button type="button" id="menuBtn" class="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 lg:hidden" aria-controls="drawer" aria-expanded="false" aria-label="Open menu">
+        <i data-lucide="menu" class="h-5 w-5"></i>
+      </button>
+    </div>
+    <div class="h-[3px] w-full bg-transparent" aria-hidden="true"><div id="progress" class="h-full w-0 bg-gradient-to-r from-saffron-500 to-orange-500"></div></div>
+  </header>
+
+  <!-- Mobile drawer -->
+  <div id="drawer" class="fixed inset-0 z-[1100] hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="absolute inset-0 bg-navy-950/60" data-close-drawer></div>
+    <aside class="absolute right-0 top-0 flex h-full w-[82%] max-w-sm flex-col bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 p-4">
+        <img class="logo h-11 w-auto" data-img="logo" alt="" />
+        <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300" data-close-drawer aria-label="Close menu"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <nav class="grid gap-1 p-3 text-base font-semibold" aria-label="Main mobile">
+        <a class="drawer-link" href="#home" data-i18n="navHome">Home</a>
+        <a class="drawer-link" href="#about" data-i18n="navAbout">About</a>
+        <a class="drawer-link" href="#dashboard" data-i18n="navMap">District Map</a>
+        <a class="drawer-link" href="#resources" data-i18n="navResources">Resources</a>
+        <a class="drawer-link" href="#notices" data-i18n="navNotices">Notices</a>
+        <a class="drawer-link" href="#tenders" data-i18n="navTenders">Tenders</a>
+        <a class="drawer-link" href="#gallery" data-i18n="navGallery">Photo gallery</a>
+        <a class="drawer-link" href="#contact" data-i18n="navContact">Contact</a>
+      </nav>
+      <div class="mt-auto grid gap-2 border-t border-slate-200 p-4">
+        <a href="#" data-signin class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 font-bold text-navy-950"><span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+        <a href="tel:1098" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-navy-900 font-bold text-white"><i data-lucide="phone-call" class="h-4 w-4"></i>1098 · <span data-i18n="childline">Childline</span></a>
+      </div>
+    </aside>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <!-- ===================== 3. Hero ===================== -->
+    <section id="home" class="hero-screen relative isolate overflow-hidden bg-[#eef2f7]">
+      <div class="absolute inset-0 -z-10" aria-hidden="true">
+        <!-- The first two photos are mirrored so every slide leaves its open, light side on the left for the text. -->
+        <div class="hero-bg mirror absolute inset-0 opacity-100" data-bg="0"><img data-img="hero1" alt="" class="h-full w-full object-cover object-center" /></div>
+        <div class="hero-bg mirror absolute inset-0 opacity-0" data-bg="1"><img data-img="hero2" alt="" class="h-full w-full object-cover object-center" /></div>
+        <div class="hero-bg absolute inset-0 opacity-0" data-bg="2"><img data-img="hero3" alt="" class="h-full w-full object-cover object-left" /></div>
+        <div class="hc-keep absolute inset-0 bg-gradient-to-r from-white/95 via-white/60 via-45% to-transparent"></div>
+        <div class="hc-keep absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#f4f6fb] via-[#f4f6fb]/70 to-transparent"></div>
+      </div>
+      <div class="hero-inner relative mx-auto flex w-full max-w-7xl flex-col px-4">
+        <div class="flex flex-1 items-center pb-5 pt-10 lg:pb-4 lg:pt-4">
+          <div class="reveal max-w-2xl">
+            <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="badge">Government of Bihar</p>
+            <h1 class="mt-3 font-display text-4xl font-bold leading-[1.05] text-navy-900 sm:text-5xl lg:text-[3.4rem]" data-i18n-html="heroTitle">Child Labour <span class="accent-deep">Tracking</span> System</h1>
+            <p class="mt-2 font-display text-xl text-slate-600" data-i18n="heroAlt">बाल श्रम ट्रैकिंग प्रणाली</p>
+            <p class="mt-3 max-w-xl text-lg leading-relaxed text-slate-700" data-i18n="heroLede">Track a rescued child from the rescue memo to the entitlement card, in Hindi or English.</p>
+            <div class="mt-5 flex flex-wrap gap-3">
+              <a href="#" data-signin class="shine inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-7 font-bold text-navy-950 shadow-xl shadow-saffron-500/30">
+                <span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-5 w-5"></i>
+              </a>
+              <button type="button" data-open-card class="inline-flex min-h-12 items-center gap-2 rounded-full border border-navy-900/25 bg-white/70 px-7 font-bold text-navy-900 backdrop-blur hover:bg-white">
+                <i data-lucide="scan-search" class="h-5 w-5 text-saffron-600"></i><span data-i18n="checkCard">Check an entitlement card</span>
+              </button>
+            </div>
+            <div class="mt-5 flex flex-wrap items-stretch gap-3">
+              <div class="flex items-center gap-3 rounded-2xl bg-white/80 px-4 py-2.5 shadow-sm ring-1 ring-slate-200 backdrop-blur">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-saffron-50 text-saffron-700"><i data-lucide="users" class="h-5 w-5"></i></span>
+                <span><span class="tnum block font-display text-xl font-bold text-navy-900" data-count="11204">0</span><span class="text-xs text-slate-600" data-i18n="kRescued">Children rescued</span></span>
+              </div>
+              <div class="flex items-center gap-3 rounded-2xl bg-white/80 px-4 py-2.5 shadow-sm ring-1 ring-slate-200 backdrop-blur">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><i data-lucide="map-pin" class="h-5 w-5"></i></span>
+                <span><span class="tnum block font-display text-xl font-bold text-navy-900" data-count="38">0</span><span class="text-xs text-slate-600" data-i18n="kDistrictsConnected">Districts connected</span></span>
+              </div>
+              <div class="flex items-center gap-3 rounded-2xl bg-white/80 px-4 py-2.5 shadow-sm ring-1 ring-slate-200 backdrop-blur" aria-live="polite">
+                <span class="relative flex h-2.5 w-2.5"><span class="ring absolute inset-0 rounded-full bg-teal-500"></span><span class="relative h-2.5 w-2.5 rounded-full bg-teal-500"></span></span>
+                <span class="max-w-[16rem] text-sm leading-snug text-slate-700"><span id="slideTag" class="font-bold text-teal-700">Rescue</span> · <span id="slideTitle"></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- slide counter -->
+        <div class="flex items-center gap-4" id="slider">
+          <span class="tnum font-display text-lg font-bold text-navy-900"><span id="slideNum">01</span><span class="text-slate-400"> / 03</span></span>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg h-1 w-12 rounded-full bg-navy-900/15" data-go="0" aria-label="Slide 1"><i></i></button>
+            <button type="button" class="seg h-1 w-12 rounded-full bg-navy-900/15" data-go="1" aria-label="Slide 2"><i></i></button>
+            <button type="button" class="seg h-1 w-12 rounded-full bg-navy-900/15" data-go="2" aria-label="Slide 3"><i></i></button>
+          </div>
+          <button type="button" id="pauseBtn" class="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-navy-900/25 bg-white/70 text-navy-900 hover:bg-white" aria-label="Pause slides" aria-pressed="false"><i data-lucide="pause" class="h-4 w-4"></i></button>
+        </div>
+
+        <!-- service cards, part of the first screen -->
+        <ul class="stagger reveal mt-3 grid grid-cols-2 gap-3 pb-5 md:grid-cols-3 lg:grid-cols-6" id="services"></ul>
+      </div>
+    </section>
+
+    <!-- ===================== 4. A child's day ===================== -->
+    <section class="screen bg-[#f4f6fb] py-20" aria-labelledby="dayTitle">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="dayKicker">One day after rescue</p>
+            <h2 id="dayTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="dayTitle">After rescue, a child's day</h2>
+          </div>
+          <p class="max-w-md text-slate-600" data-i18n="dayLede">The walk to school, a desk, a meal, a checkup, the schoolyard, a bag ready at home and the entitlement card.</p>
+        </div>
+        <div class="relative mt-10">
+          <div class="absolute left-0 right-0 top-[18px] hidden h-px bg-gradient-to-r from-teal-500 via-saffron-500 to-navy-900 lg:block" aria-hidden="true"></div>
+          <div class="stagger reveal flex snap-x gap-4 overflow-x-auto pb-4 no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible" id="dayStrip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 5 + 6. Live dashboard with the Bihar map ===================== -->
+    <section id="dashboard" class="screen on-dark relative isolate overflow-hidden bg-navy-900 py-16 text-white" aria-labelledby="dashTitle">
+      <div class="absolute inset-0 -z-10 grid-bg" aria-hidden="true"></div>
+      <div class="absolute -right-40 top-20 -z-10 h-[34rem] w-[34rem] rounded-full bg-saffron-500/10 blur-3xl" aria-hidden="true"></div>
+      <div class="absolute -left-40 bottom-0 -z-10 h-[28rem] w-[28rem] rounded-full bg-teal-500/10 blur-3xl" aria-hidden="true"></div>
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div class="max-w-xl">
+            <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-300" data-i18n="dashKicker">Live rescue dashboard</p>
+            <h2 id="dashTitle" class="mt-2 font-display text-3xl font-bold leading-tight" data-i18n="dashTitle">Child protection across Bihar, at a glance</h2>
+            <p class="mt-2 text-[15px] text-slate-300" data-i18n="dashLede">Rescue figures published on the state child-protection portal, beside the records of this demonstration.</p>
+          </div>
+          <div class="grid justify-items-start gap-2 xl:justify-items-end">
+            <div class="flex flex-wrap gap-2 xl:justify-end" role="radiogroup" aria-label="Map filter" id="chips"></div>
+            <!--3D-START--><div class="flex overflow-hidden rounded-full border border-white/20 p-0.5 text-sm font-bold" role="group" aria-label="Map view">
+              <button type="button" class="rounded-full px-4 py-1.5" data-view="2d" aria-pressed="true">2D</button>
+              <button type="button" class="rounded-full px-4 py-1.5" data-view="3d" aria-pressed="false"><span class="inline-flex items-center gap-1"><i data-lucide="box" class="h-4 w-4"></i>3D</span></button>
+            </div><!--3D-END-->
+          </div>
+        </div>
+
+        <div class="mt-5 grid gap-5 xl:grid-cols-[21rem_minmax(0,1fr)_17rem]">
+          <div class="reveal">
+            <dl class="stagger reveal grid grid-cols-2 gap-2 sm:grid-cols-3" id="statGrid"></dl>
+            <p class="mt-3 flex gap-2 text-[11.5px] leading-relaxed text-slate-400"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i><span data-i18n="publishedNote">This public page follows the sections of the state portal: about the system, resources, notices, contact, and the published rescue figures. The live cases you open after sign-in are demonstration records in this browser, kept separate from those published figures.</span></p>
+          </div>
+
+          <div class="reveal min-w-0">
+            <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-300">
+              <span data-i18n="legendTitle">Children in this demonstration</span>
+              <span data-i18n="legendLow">Low</span>
+              <span class="flex gap-0.5" id="rampLegend"></span>
+              <span data-i18n="legendHigh">High</span>
+            </div>
+            <div id="mapStage" class="relative mt-1 overflow-hidden rounded-3xl">
+              <svg id="dashMap" class="map-svg" role="img" aria-labelledby="dashMapTitle"><title id="dashMapTitle">Map of the 38 districts of Bihar with case counts</title></svg>
+              <div id="map3d" class="absolute inset-0 hidden" role="application" aria-label="3D map of Bihar districts"></div>
+              <p id="threeHint" class="absolute bottom-2 left-2 hidden rounded-full glass px-3 py-1 text-xs text-slate-200" data-i18n="threeHint">Drag to rotate · scroll to zoom · tap a district</p>
+              <div id="tip" class="tooltip absolute z-20 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-navy-900 opacity-0 shadow-2xl"></div>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-300">
+              <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full border-2 border-saffron-500"></span><span data-i18n="legendLiveDistrict">District with a live case</span></span>
+              <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-saffron-500 shadow-[0_0_8px_#F59E0B]"></span><span data-i18n="legendHub">Patna · State headquarters</span></span>
+              <span class="inline-flex items-center gap-2"><span class="w-5 border-t border-dashed border-saffron-300"></span><span data-i18n="legendBoundary">District boundary</span></span>
+            </div>
+          </div>
+
+          <div class="reveal grid content-start gap-3 lg:grid-cols-2 xl:grid-cols-1">
+            <article id="districtPanel" class="rounded-2xl glass p-4" aria-live="polite"></article>
+            <div class="rounded-2xl glass p-4">
+              <label for="districtSelect" class="text-xs font-bold uppercase tracking-wider text-saffron-300" data-i18n="findDistrict">Find a district</label>
+              <select id="districtSelect" class="mt-2 w-full rounded-xl border border-white/20 bg-navy-950/60 px-3 py-2.5 text-sm text-white"></select>
+              <ul class="mt-3 grid gap-1 text-sm xl:hidden" id="topDistricts"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 7. About ===================== -->
+    <section id="about" class="screen relative overflow-hidden bg-white py-20" aria-labelledby="aboutTitle">
+      <div class="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-2">
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-teal-700" data-i18n="navAbout">About</p>
+          <h2 id="aboutTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="aboutTitle">About this system</h2>
+          <ol class="stagger reveal mt-8 grid gap-3" id="pillars"></ol>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="tel:1098" class="inline-flex items-center gap-2 rounded-full bg-saffron-500 px-5 py-2.5 font-bold text-navy-950"><i data-lucide="phone-call" class="h-4 w-4"></i>1098 · <span data-i18n="childline">Childline</span></a>
+            <a href="tel:112" class="inline-flex items-center gap-2 rounded-full bg-navy-900 px-5 py-2.5 font-bold text-white"><i data-lucide="siren" class="h-4 w-4"></i>112 · <span data-i18n="emergency">Emergency</span></a>
+          </div>
+        </div>
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="purposeKicker">Purpose</p>
+          <h2 class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="purposeTitle">What CLTS is for</h2>
+          <ol class="stagger reveal mt-8 grid gap-3" id="purposes"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 8. Workflow ===================== -->
+    <section class="screen relative isolate overflow-hidden bg-white py-20" aria-labelledby="flowTitle">
+      <div class="absolute inset-0 -z-10 grid-bg-light" aria-hidden="true"></div>
+      <div class="mx-auto max-w-7xl px-4">
+        <p class="kicker reveal text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="flowKicker">From rescue to follow-up</p>
+        <h2 id="flowTitle" class="reveal mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="flowTitle">How a case moves</h2>
+        <div class="reveal relative mt-12">
+          <div class="absolute left-8 right-8 top-8 hidden h-1 overflow-hidden rounded-full bg-slate-200 md:block" aria-hidden="true"><div class="step-fill h-full bg-gradient-to-r from-teal-500 via-saffron-500 to-orange-500"></div></div>
+          <ol class="stagger relative grid gap-5 md:grid-cols-4" id="steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 9. Departments & partners ===================== -->
+    <section class="screen bg-[#f4f6fb] py-20" aria-labelledby="deptTitle">
+      <div class="mx-auto max-w-7xl px-4">
+        <p class="kicker reveal text-xs font-bold uppercase tracking-[.2em] text-teal-700" data-i18n="deptKicker">Convergence</p>
+        <h2 id="deptTitle" class="reveal mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="deptTitle">Departments on one case</h2>
+        <div class="stagger reveal mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="depts"></div>
+        <h3 class="reveal mt-14 font-display text-2xl font-bold text-navy-900" data-i18n="partnersTitle">Other partners</h3>
+        <ul class="stagger reveal mt-4 flex flex-wrap gap-3" id="partners"></ul>
+      </div>
+    </section>
+
+    <!-- ===================== 10. Indicators ===================== -->
+    <section class="screen relative bg-white py-20" aria-labelledby="indTitle">
+      <div class="absolute inset-0 grid-bg-light" aria-hidden="true"></div>
+      <div class="relative mx-auto max-w-7xl px-4">
+        <div class="reveal flex flex-wrap items-end justify-between gap-4">
+          <h2 id="indTitle" class="font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="indTitle">What the wider system counts</h2>
+          <p class="flex items-center gap-3 text-sm font-semibold">
+            <span class="rounded-full bg-navy-900 px-4 py-1.5 text-white"><span class="tnum" data-count="246">0</span> <span data-i18n="indicators">indicators</span></span>
+            <span class="rounded-full bg-saffron-500 px-4 py-1.5 text-navy-950"><span class="tnum" data-count="38">0</span> <span data-i18n="districtsWord">districts</span></span>
+          </p>
+        </div>
+        <div class="stagger reveal mt-10 grid gap-5 lg:grid-cols-3" id="indicators"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 11. Check an entitlement card ===================== -->
+    <section id="check" class="screen relative isolate overflow-hidden bg-[#f4f6fb] py-20" aria-labelledby="checkTitle">
+      <div class="absolute right-0 top-0 -z-10 h-96 w-96 rounded-full bg-saffron-500/10 blur-3xl" aria-hidden="true"></div>
+      <div class="mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="verifyKicker">Public verification</p>
+          <h2 id="checkTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="checkCard">Check an entitlement card</h2>
+          <p class="mt-3 text-slate-600" data-i18n="checkLede">Enter the child ID printed on the card.</p>
+          <form id="cardForm" class="mt-6 flex flex-col gap-3 sm:flex-row" autocomplete="off">
+            <label for="cardId" class="sr-only" data-i18n="childId">Child ID</label>
+            <input id="cardId" class="tnum min-h-14 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-4 text-lg font-semibold uppercase tracking-wide text-navy-900 placeholder:text-slate-400 focus:border-saffron-500 focus:outline-none" placeholder="BR-CLTS-2026-00018" />
+            <button type="submit" class="shine inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-saffron-500 to-orange-500 px-8 text-lg font-bold text-navy-950"><i data-lucide="search" class="h-5 w-5"></i><span data-i18n="check">Check</span></button>
+          </form>
+          <p class="mt-3 text-sm text-slate-500" data-i18n="checkHint">Try BR-CLTS-2026-00018. Only the stage, the committee order and the benefits are shown; the child's identity stays masked.</p>
+        </div>
+        <div class="reveal" id="cardResult" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 12. Resources, notices, tenders ===================== -->
+    <section id="resources" class="screen bg-[#f4f6fb] py-20" aria-labelledby="resTitle">
+      <div class="mx-auto grid max-w-7xl gap-12 px-4 lg:grid-cols-[1.3fr_1fr]">
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-teal-700" data-i18n="resKicker">Acts, rules and schemes</p>
+          <h2 id="resTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="navResources">Resources</h2>
+          <ul class="stagger reveal mt-8 grid gap-3 sm:grid-cols-2" id="resources-list"></ul>
+        </div>
+        <div class="grid content-start gap-12">
+          <div id="notices" class="reveal scroll-mt-28">
+            <h2 class="font-display text-3xl font-bold text-navy-900" data-i18n="navNotices">Notices</h2>
+            <ul class="stagger reveal mt-6 grid gap-3" id="notice-list"></ul>
+          </div>
+          <div id="tenders" class="reveal scroll-mt-28">
+            <h2 class="font-display text-3xl font-bold text-navy-900" data-i18n="navTenders">Tenders</h2>
+            <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-5">
+              <p class="font-semibold text-navy-900" data-i18n="tenderNone">No open tenders at present.</p>
+              <p class="mt-1 text-sm text-slate-600" data-i18n="tenderLede">Tenders of the department will be listed here with their date and status.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Photo gallery -->
+    <section id="gallery" class="screen bg-white py-20" aria-labelledby="galTitle">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="reveal flex flex-wrap items-end justify-between gap-4">
+          <h2 id="galTitle" class="font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="navGallery">Photo gallery</h2>
+          <p class="max-w-lg text-sm text-slate-600" data-i18n="galLede">Sample pictures of a school, a home, a health room, a meal and the card. No faces are shown, and none comes from a case file.</p>
+        </div>
+        <div class="stagger reveal mt-10 grid auto-rows-[11rem] grid-cols-2 gap-3 md:grid-cols-4" id="galleryGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 13. Contact ===================== -->
+    <section id="contact" class="screen on-dark relative isolate overflow-hidden bg-navy-900 py-20 text-white" aria-labelledby="contactTitle">
+      <div class="absolute inset-0 -z-10 grid-bg" aria-hidden="true"></div>
+      <div class="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-300" data-i18n="contactKicker">We are here to help</p>
+          <h2 id="contactTitle" class="mt-3 font-display text-3xl font-bold sm:text-4xl" data-i18n="navContact">Contact</h2>
+          <div class="mt-6 rounded-3xl glass p-6">
+            <p class="font-display text-xl font-bold" data-i18n="scps">State Child Protection Society</p>
+            <p class="mt-2 flex gap-2 text-slate-200"><i data-lucide="map-pin" class="mt-1 h-4 w-4 shrink-0 text-saffron-300"></i><span data-i18n="address">2nd Floor, Apna Ghar, Behind Lalit Bhawan, Bailey Road, Patna 800023</span></p>
+            <p class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+              <a class="inline-flex items-center gap-2 font-semibold hover:underline" href="tel:06122545033"><i data-lucide="phone" class="h-4 w-4 text-emerald-300"></i>0612-2545033</a>
+              <a class="inline-flex items-center gap-2 font-semibold hover:underline" href="mailto:scpsbihar@gmail.com"><i data-lucide="mail" class="h-4 w-4 text-emerald-300"></i>scpsbihar@gmail.com</a>
+            </p>
+          </div>
+        </div>
+        <div class="reveal lift rounded-3xl bg-gradient-to-br from-saffron-500 to-orange-500 p-7 text-navy-950 shadow-2xl shadow-saffron-600/30">
+          <p class="font-display text-3xl font-bold" data-i18n="reportTitle">Seen a child at work?</p>
+          <p class="mt-2 font-medium" data-i18n="reportLede">Call Childline 1098 at any hour. You can stay anonymous. In danger, call 112.</p>
+          <a href="tel:1098" class="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-navy-900 px-6 font-bold text-white hover:bg-navy-800"><i data-lucide="megaphone" class="h-5 w-5 text-saffron-300"></i><span data-i18n="reportBtn">Report child labour</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Footer ===================== -->
+  <footer class="bg-navy-950 text-slate-300">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-14 md:grid-cols-[1.4fr_1fr_1.3fr]">
+      <div>
+        <span class="inline-flex rounded-2xl bg-white p-2"><img class="logo h-14 w-auto" data-img="logo" alt="Government of Bihar and Child Labour Tracking System logo" /></span>
+        <p class="mt-4 font-display text-lg font-bold text-white" data-i18n="badge">Government of Bihar</p>
+        <p class="text-sm" data-i18n="dept">Labour Resources and Migrant Workers Welfare Department, Bihar</p>
+      </div>
+      <div>
+        <p class="font-bold text-white" data-i18n="helplines">Helplines</p>
+        <ul class="mt-3 grid gap-2 text-sm">
+          <li><a class="hover:text-white" href="tel:1098">1098 · <span data-i18n="childline">Childline</span></a></li>
+          <li><a class="hover:text-white" href="tel:112">112 · <span data-i18n="emergency">Emergency</span></a></li>
+          <li><a class="hover:text-white" href="tel:06122545033">0612-2545033</a></li>
+          <li><a class="hover:text-white" href="mailto:scpsbihar@gmail.com">scpsbihar@gmail.com</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="font-bold text-white" data-i18n="quickLinks">Quick links</p>
+        <ul class="mt-3 grid grid-cols-2 gap-2 text-sm" id="quickLinks"></ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 text-xs">
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-emerald-400/30">
+          <i data-lucide="shield-check" class="h-4 w-4 text-emerald-300"></i><span>GIGW 3.0 · W3C WCAG 2.1 AA</span>
+        </span>
+        <span data-i18n="demoNote">Demonstration for the Government of Bihar. Records stay in this browser.</span>
+        <span class="text-slate-500" data-i18n="mapCredit">District boundaries: Census 2011, open india-maps-data.</span>
+        <span class="ml-auto"><span data-i18n="updated">Last updated</span>: <time datetime="__UPDATED_ISO__">__UPDATED__</time></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- floating actions -->
+  <a href="#top" id="toTop" class="fixed bottom-5 left-5 z-[900] inline-flex h-12 w-12 translate-y-20 items-center justify-center rounded-full bg-white text-navy-900 opacity-0 shadow-xl ring-1 ring-slate-200 transition duration-300" aria-label="Back to top"><i data-lucide="arrow-up" class="h-5 w-5"></i></a>
+  <a href="tel:1098" class="fixed bottom-5 right-5 z-[900] inline-flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-5 font-bold text-navy-950 shadow-2xl shadow-saffron-600/40" aria-label="Call Childline 1098">
+    <i data-lucide="phone-call" class="h-5 w-5"></i><span class="hidden sm:inline">1098</span>
+  </a>
+
+  <!-- Card lookup dialog -->
+  <dialog id="cardDialog" class="w-[min(40rem,94vw)] rounded-3xl p-0 shadow-2xl" aria-labelledby="dialogTitle">
+    <div class="p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="dialogTitle" class="font-display text-2xl font-bold text-navy-900" data-i18n="checkCard">Check an entitlement card</h2>
+        <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300" data-close-dialog aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <p class="mt-1 text-slate-600" data-i18n="checkLede">Enter the child ID printed on the card.</p>
+      <form id="dialogForm" class="mt-4 flex gap-2" autocomplete="off">
+        <label for="dialogId" class="sr-only" data-i18n="childId">Child ID</label>
+        <input id="dialogId" class="tnum min-h-12 flex-1 rounded-xl border-2 border-slate-300 px-3 font-semibold uppercase focus:border-saffron-500 focus:outline-none" placeholder="BR-CLTS-2026-00018" />
+        <button type="submit" class="rounded-xl bg-navy-900 px-5 font-bold text-white" data-i18n="check">Check</button>
+      </form>
+      <div id="dialogResult" class="mt-4" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <dialog id="infoDialog" class="w-[min(38rem,94vw)] rounded-3xl p-0 shadow-2xl" aria-labelledby="infoTitle">
+    <div class="p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="infoTitle" class="font-display text-2xl font-bold text-navy-900"></h2>
+        <button type="button" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300" data-close-dialog aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div id="infoBody" class="mt-3 grid gap-3 text-slate-700"></div>
+    </div>
+  </dialog>
+
+  <dialog id="lightbox" class="max-w-[94vw] rounded-3xl bg-navy-950 p-0 shadow-2xl" aria-label="Photo">
+    <figure class="relative">
+      <img id="lightImg" alt="" class="max-h-[80vh] w-auto rounded-t-3xl" />
+      <figcaption id="lightCap" class="px-5 py-3 text-white"></figcaption>
+      <button type="button" class="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90" data-close-dialog aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+    </figure>
+  </dialog>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    // ================================================================ embedded assets and data
+    const IMAGES = __IMAGES__;
+    const DATA = __DATA__;
+    const SIGN_IN_URL = location.protocol === 'file:' ? 'http://localhost:5173/login' : '/login';
+
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+    };
+
+    // ================================================================ i18n
+    const T = {
+      en: {
+        skip: 'Skip to main content', screenReader: 'Screen reader access', aadhaar: 'Aadhaar', districtsLink: 'Districts of Bihar', gigw: 'GIGW 3.0 compliant',
+        childline: 'Childline', emergency: 'Emergency', contrast: 'High contrast', signIn: 'Sign in', checkShort: 'Check a card',
+        brandTitle: 'Child Labour Tracking System', dept: 'Labour Resources and Migrant Workers Welfare Department, Bihar',
+        navHome: 'Home', navAbout: 'About', navMap: 'District Map', navResources: 'Resources', navNotices: 'Notices', navTenders: 'Tenders', navGallery: 'Photo gallery', navContact: 'Contact',
+        badge: 'Government of Bihar', heroTitle: 'Child Labour <span class="accent-deep">Tracking</span> System', heroAlt: 'बाल श्रम ट्रैकिंग प्रणाली',
+        heroLede: 'Track a rescued child from the rescue memo to the entitlement card, in Hindi or English.',
+        checkCard: 'Check an entitlement card', kRescued: 'Children rescued', kDistrictsConnected: 'Districts connected', kInvestigation: 'Investigations going on', kCardsGen: 'Entitlement cards generated',
+        svcSignIn: 'Sign in', svcSignInSub: 'Officers and committees', svcCard: 'Check a card', svcCardSub: 'Verify by child ID', svcMap: 'District map', svcMapSub: '38 districts, live',
+        svcReport: 'Report child labour', svcReportSub: 'Childline 1098', svcResources: 'Resources', svcResourcesSub: 'Acts and rules', svcNotices: 'Notices', svcNoticesSub: 'Circulars and orders',
+        dayKicker: 'One day after rescue', dayTitle: "After rescue, a child's day", dayLede: 'The walk to school, a desk, a meal, a checkup, the schoolyard, a bag ready at home and the entitlement card.',
+        dashKicker: 'Live rescue dashboard', dashTitle: 'Child protection across Bihar, at a glance', dashLede: 'Rescue figures published on the state child-protection portal, beside the records of this demonstration.',
+        publishedNote: 'This public page follows the sections of the state portal: about the system, resources, notices, contact, and the published rescue figures. The live cases you open after sign-in are demonstration records in this browser, kept separate from those published figures.',
+        sPublished: 'State portal', sDemo: 'This demonstration', sSystem: 'Wider system',
+        dChildren: 'Children in this demonstration', dCards: 'Cards issued', dRehab: 'In rehabilitation or follow-up', dDistricts: 'Districts with a live case', sAllDistricts: 'Districts of Bihar', sIndicators: 'Indicators counted',
+        legendTitle: 'Children in this demonstration', legendLow: 'Low', legendHigh: 'High', legendLiveDistrict: 'District with a live case', legendHub: 'Patna · State headquarters', legendBoundary: 'District boundary',
+        threeHint: 'Drag to rotate · scroll to zoom · tap a district', threeLoading: 'Loading the 3D view…', threeFail: 'The 3D view needs an internet connection. The map above still works.',
+        findDistrict: 'Find a district', topTitle: 'Most cases',
+        chipAll: 'All Districts', chipLive: 'Live Cases', chipJjb: 'Juvenile Justice Boards', chipCwc: 'Child Welfare Committees', chipCci: 'Child Care Institutions',
+        pDivision: 'Division', pCases: 'Demo cases', pCards: 'Cards issued', pRehab: 'In rehabilitation', pJjb: 'Juvenile Justice Board', pCwc: 'Child Welfare Committee', pCci: 'Child care institutions',
+        pFunctional: 'Constituted', pStateList: 'Listed on the state portal', pHelp: 'Nearest help', pDcpu: 'District Child Protection Unit', pNoCase: 'No live case in this demonstration.', pDemo: 'Case counts are demonstration records.',
+        liveCase: 'Live case', noLiveCase: 'No live case', cases: 'cases',
+        aboutTitle: 'About this system', purposeKicker: 'Purpose', purposeTitle: 'What CLTS is for', flowKicker: 'From rescue to follow-up', flowTitle: 'How a case moves', deptKicker: 'Convergence', deptTitle: 'Departments on one case', partnersTitle: 'Other partners',
+        indTitle: 'What the wider system counts', indicators: 'indicators', districtsWord: 'districts',
+        verifyKicker: 'Public verification', checkLede: 'Enter the child ID printed on the card.', childId: 'Child ID', check: 'Check',
+        checkHint: "Try BR-CLTS-2026-00018. Only the stage, the committee order and the benefits are shown; the child's identity stays masked.",
+        resKicker: 'Acts, rules and schemes', tenderNone: 'No open tenders at present.', tenderLede: 'Tenders of the department will be listed here with their date and status.',
+        galLede: 'Sample pictures of a school, a home, a health room, a meal and the card. No faces are shown, and none comes from a case file.',
+        contactKicker: 'We are here to help', scps: 'State Child Protection Society', address: '2nd Floor, Apna Ghar, Behind Lalit Bhawan, Bailey Road, Patna 800023',
+        reportTitle: 'Seen a child at work?', reportLede: 'Call Childline 1098 at any hour. You can stay anonymous. In danger, call 112.', reportBtn: 'Report child labour',
+        helplines: 'Helplines', quickLinks: 'Quick links', demoNote: 'Demonstration for the Government of Bihar. Records stay in this browser.', updated: 'Last updated',
+        mapCredit: 'District boundaries: Census 2011, open india-maps-data.',
+        open: 'Open', stage: 'Case stage', order: 'Committee order', benefits: 'Linked benefits', valid: 'Card valid', notIssued: 'Card not yet issued', notFound: 'No card with this ID',
+        notFoundBody: 'Check the ID printed on the card. In this demonstration, cards exist for the cases whose committee approved one.', emptyId: 'Enter a child ID, for example BR-CLTS-2026-00018.',
+        orderPassed: 'Order passed on', orderPending: 'Awaiting the committee order', issuedTo: 'Issued to', district: 'District', masked: 'Identity masked for privacy', noBenefit: 'Benefits are being enrolled.',
+        cardTitle: 'Entitlement Card', pause: 'Pause slides', play: 'Play slides',
+      },
+      hi: {
+        skip: 'मुख्य सामग्री पर जाएँ', screenReader: 'स्क्रीन रीडर सुविधा', aadhaar: 'आधार', districtsLink: 'बिहार के जिले', gigw: 'GIGW 3.0 अनुरूप',
+        childline: 'चाइल्डलाइन', emergency: 'आपातकाल', contrast: 'उच्च कंट्रास्ट', signIn: 'साइन इन', checkShort: 'कार्ड जाँचें',
+        brandTitle: 'बाल श्रम ट्रैकिंग प्रणाली', dept: 'श्रम संसाधन एवं प्रवासी श्रमिक कल्याण विभाग, बिहार',
+        navHome: 'होम', navAbout: 'परिचय', navMap: 'जिला मानचित्र', navResources: 'संसाधन', navNotices: 'सूचनाएँ', navTenders: 'निविदाएँ', navGallery: 'फोटो गैलरी', navContact: 'संपर्क',
+        badge: 'बिहार सरकार', heroTitle: 'बाल श्रम <span class="accent-deep">ट्रैकिंग</span> प्रणाली', heroAlt: 'Child Labour Tracking System',
+        heroLede: 'बचाए गए बच्चे का रास्ता, बचाव ज्ञापन से हकदारी कार्ड तक, हिंदी या अंग्रेज़ी में।',
+        checkCard: 'हकदारी कार्ड जाँचें', kRescued: 'विमुक्त बच्चे', kDistrictsConnected: 'जुड़े जिले', kInvestigation: 'जारी जाँच', kCardsGen: 'बने हकदारी कार्ड',
+        svcSignIn: 'साइन इन', svcSignInSub: 'अधिकारी और समितियाँ', svcCard: 'कार्ड जाँचें', svcCardSub: 'बाल आईडी से सत्यापन', svcMap: 'जिला मानचित्र', svcMapSub: '38 जिले, लाइव',
+        svcReport: 'बाल श्रम की सूचना', svcReportSub: 'चाइल्डलाइन 1098', svcResources: 'संसाधन', svcResourcesSub: 'अधिनियम और नियम', svcNotices: 'सूचनाएँ', svcNoticesSub: 'परिपत्र और आदेश',
+        dayKicker: 'बचाव के बाद का एक दिन', dayTitle: 'बचाव के बाद बच्चे का दिन', dayLede: 'विद्यालय तक की राह, डेस्क, भोजन, जाँच, आँगन, घर पर बस्ता और हकदारी कार्ड।',
+        dashKicker: 'लाइव बचाव डैशबोर्ड', dashTitle: 'पूरे बिहार में बाल संरक्षण, एक नज़र में', dashLede: 'राज्य बाल संरक्षण पोर्टल पर प्रकाशित बचाव आँकड़े, इस प्रदर्शन के अभिलेखों के साथ।',
+        publishedNote: 'यह सार्वजनिक पृष्ठ राज्य पोर्टल के खंडों का अनुसरण करता है: प्रणाली के बारे में, संसाधन, सूचनाएँ, संपर्क, और प्रकाशित बचाव आँकड़े। साइन-इन के बाद जो मामले खुलते हैं वे इस ब्राउज़र के प्रदर्शन अभिलेख हैं, प्रकाशित आँकड़ों से अलग।',
+        sPublished: 'राज्य पोर्टल', sDemo: 'यह प्रदर्शन', sSystem: 'व्यापक प्रणाली',
+        dChildren: 'इस प्रदर्शन में बच्चे', dCards: 'जारी कार्ड', dRehab: 'पुनर्वास या अनुवर्ती में', dDistricts: 'सक्रिय मामले वाले जिले', sAllDistricts: 'बिहार के जिले', sIndicators: 'गिने गए संकेतक',
+        legendTitle: 'इस प्रदर्शन में बच्चे', legendLow: 'कम', legendHigh: 'अधिक', legendLiveDistrict: 'सक्रिय मामले वाला जिला', legendHub: 'पटना · राज्य मुख्यालय', legendBoundary: 'जिला सीमा',
+        threeHint: 'घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल · जिला चुनें', threeLoading: '3D दृश्य लोड हो रहा है…', threeFail: '3D दृश्य के लिए इंटरनेट चाहिए। ऊपर का मानचित्र फिर भी काम करता है।',
+        findDistrict: 'जिला खोजें', topTitle: 'सबसे अधिक मामले',
+        chipAll: 'सभी जिले', chipLive: 'सक्रिय मामले', chipJjb: 'किशोर न्याय बोर्ड', chipCwc: 'बाल कल्याण समितियाँ', chipCci: 'बाल देखभाल संस्थाएँ',
+        pDivision: 'प्रमंडल', pCases: 'प्रदर्शन मामले', pCards: 'जारी कार्ड', pRehab: 'पुनर्वास में', pJjb: 'किशोर न्याय बोर्ड', pCwc: 'बाल कल्याण समिति', pCci: 'बाल देखभाल संस्थाएँ',
+        pFunctional: 'गठित', pStateList: 'राज्य पोर्टल पर सूचीबद्ध', pHelp: 'निकटतम सहायता', pDcpu: 'जिला बाल संरक्षण इकाई', pNoCase: 'इस प्रदर्शन में कोई सक्रिय मामला नहीं।', pDemo: 'मामलों की संख्या प्रदर्शन अभिलेख है।',
+        liveCase: 'सक्रिय मामला', noLiveCase: 'कोई सक्रिय मामला नहीं', cases: 'मामले',
+        aboutTitle: 'इस प्रणाली के बारे में', purposeKicker: 'उद्देश्य', purposeTitle: 'सीएलटीएस किस लिए है', flowKicker: 'बचाव से अनुवर्ती तक', flowTitle: 'मामला कैसे आगे बढ़ता है', deptKicker: 'अभिसरण', deptTitle: 'एक मामले पर विभाग', partnersTitle: 'अन्य भागीदार',
+        indTitle: 'व्यापक प्रणाली क्या गिनती है', indicators: 'संकेतक', districtsWord: 'जिले',
+        verifyKicker: 'सार्वजनिक सत्यापन', checkLede: 'कार्ड पर छपी बाल आईडी लिखें।', childId: 'बाल आईडी', check: 'जाँचें',
+        checkHint: 'BR-CLTS-2026-00018 आज़माएँ। केवल चरण, समिति का आदेश और लाभ दिखते हैं; बच्चे की पहचान छिपी रहती है।',
+        resKicker: 'अधिनियम, नियम और योजनाएँ', tenderNone: 'अभी कोई खुली निविदा नहीं है।', tenderLede: 'विभाग की निविदाएँ तारीख और स्थिति के साथ यहाँ सूचीबद्ध होंगी।',
+        galLede: 'विद्यालय, घर, स्वास्थ्य कक्ष, भोजन और कार्ड के नमूना चित्र। चेहरा नहीं दिखता। ये चित्र किसी मामले की पत्रावली से नहीं हैं।',
+        contactKicker: 'हम मदद के लिए यहाँ हैं', scps: 'राज्य बाल संरक्षण सोसाइटी', address: 'द्वितीय तल, अपना घर, ललित भवन के पीछे, बेली रोड, पटना 800023',
+        reportTitle: 'किसी बच्चे को काम करते देखा?', reportLede: 'किसी भी समय चाइल्डलाइन 1098 पर कॉल करें। आप गुमनाम रह सकते हैं। खतरे में 112 पर कॉल करें।', reportBtn: 'बाल श्रम की सूचना दें',
+        helplines: 'हेल्पलाइन', quickLinks: 'त्वरित लिंक', demoNote: 'बिहार सरकार के लिए प्रदर्शन। अभिलेख इसी ब्राउज़र में रहते हैं।', updated: 'अंतिम अद्यतन',
+        mapCredit: 'जिला सीमाएँ: जनगणना 2011, खुला india-maps-data।',
+        open: 'खोलें', stage: 'मामले का चरण', order: 'समिति का आदेश', benefits: 'जुड़े लाभ', valid: 'कार्ड मान्य', notIssued: 'कार्ड अभी जारी नहीं', notFound: 'इस आईडी का कोई कार्ड नहीं',
+        notFoundBody: 'कार्ड पर छपी आईडी जाँचें। इस प्रदर्शन में कार्ड उन्हीं मामलों के हैं जिनमें समिति ने स्वीकृति दी है।', emptyId: 'बाल आईडी लिखें, जैसे BR-CLTS-2026-00018।',
+        orderPassed: 'आदेश की तिथि', orderPending: 'समिति के आदेश की प्रतीक्षा', issuedTo: 'जिसे जारी', district: 'जिला', masked: 'गोपनीयता के लिए पहचान छिपी', noBenefit: 'लाभों में नामांकन जारी है।',
+        cardTitle: 'पात्रता / हकदारी कार्ड', pause: 'स्लाइड रोकें', play: 'स्लाइड चलाएँ',
+      },
+    };
+    let lang = store.get('clts-lang') === 'hi' ? 'hi' : 'en';
+    const t = (key) => (T[lang] && T[lang][key]) || T.en[key] || key;
+
+    // ================================================================ content
+    const SLIDES = [
+      { tag: ['Rehabilitation', 'पुनर्वास'], title: ['The entitlement card, explained to the family', 'परिवार को समझाया गया हकदारी कार्ड'] },
+      { tag: ['Back to school', 'विद्यालय वापसी'], title: ['Walked back to school by a caseworker', 'कार्यकर्ता के साथ विद्यालय वापसी'] },
+      { tag: ['Education', 'शिक्षा'], title: ['Welcomed back to class, followed after the order', 'कक्षा में फिर से स्वागत, आदेश के बाद भी निगरानी'] },
+    ];
+    const SERVICES = [
+      ['svcSignIn', 'svcSignInSub', 'log-in', 'bg-indigo-50 text-indigo-600', 'signin'],
+      ['svcCard', 'svcCardSub', 'id-card', 'bg-amber-50 text-saffron-600', 'card'],
+      ['svcMap', 'svcMapSub', 'map', 'bg-teal-50 text-teal-700', '#dashboard'],
+      ['svcReport', 'svcReportSub', 'megaphone', 'bg-rose-50 text-rose-600', 'tel:1098'],
+      ['svcResources', 'svcResourcesSub', 'book-open-text', 'bg-sky-50 text-sky-700', '#resources'],
+      ['svcNotices', 'svcNoticesSub', 'bell-ring', 'bg-violet-50 text-violet-600', '#notices'],
+    ];
+    const DAY = [
+      { tone: 'bg-teal-500', part: ['Morning', 'सुबह'], time: '08:00', items: [
+        { img: 'dayWalk', icon: 'footprints', en: 'The walk back to school', hi: 'विद्यालय लौटने का रास्ता' },
+        { img: 'dayDesk', icon: 'book-open', en: 'Back at a desk', hi: 'फिर से डेस्क पर' } ] },
+      { tone: 'bg-saffron-500', part: ['Midday', 'दोपहर'], time: '12:30', items: [
+        { img: 'dayMeal', icon: 'utensils', en: 'Midday meal', hi: 'मध्याह्न भोजन' } ] },
+      { tone: 'bg-orange-500', part: ['Afternoon', 'दोपहर बाद'], time: '14:00', items: [
+        { img: 'dayCheck', icon: 'heart-pulse', en: 'A room for a checkup', hi: 'जाँच के लिए कमरा' },
+        { img: 'dayYard', icon: 'sun', en: 'The schoolyard', hi: 'विद्यालय का आँगन' } ] },
+      { tone: 'bg-navy-900', part: ['Close of day', 'दिन का अंत'], time: '16:30', items: [
+        { img: 'dayBag', icon: 'backpack', en: 'A bag ready at home', hi: 'घर पर तैयार बस्ता' },
+        { img: 'dayCard', icon: 'credit-card', en: 'The entitlement card', hi: 'हकदारी कार्ड' } ] },
+    ];
+    const PILLARS = [
+      ['Rescue the child and produce them before the committee within 24 hours.', 'बच्चे को बचाएँ और 24 घंटे में समिति के समक्ष प्रस्तुत करें।', 'shield-check'],
+      ['Keep one case record from the rescue memo to the entitlement card.', 'बचाव ज्ञापन से हकदारी कार्ड तक एक ही मामला अभिलेख रखें।', 'folder-open'],
+      ['Open school, health care, shelter, and compensation for the child.', 'बच्चे के लिए विद्यालय, स्वास्थ्य सेवा, आश्रय और मुआवज़ा खोलें।', 'door-open'],
+      ['Follow the child after the order so the benefit is not lost.', 'आदेश के बाद भी बच्चे पर नज़र रखें ताकि लाभ न छूटे।', 'route'],
+    ];
+    const PURPOSES = [
+      ['Give a regular update on the rehabilitation of released children.', 'विमुक्त बच्चों के पुनर्वास की नियमित जानकारी दें।'],
+      ['Watch child-labour trends and the conditions that push children into work.', 'बाल श्रम के रुझान और बच्चों को काम में धकेलने वाली स्थितियों पर नज़र रखें।'],
+      ['Use the entitlement card to find missing benefits for the child and the family.', 'हकदारी कार्ड से बच्चे और परिवार के छूटे लाभ खोजें।'],
+      ['Track each rescued child with one case ID for the committee, care, and investigation.', 'समिति, देखभाल और जाँच के लिए हर बच्चे को एक मामला आईडी से ट्रैक करें।'],
+      ['Keep identifiable details with only the officers who need them.', 'पहचान योग्य जानकारी केवल ज़रूरी अधिकारियों तक रखें।'],
+    ];
+    const STEPS = [
+      ['01', 'Register the rescue', 'बचाव दर्ज करें', 'Rescue memo, photo and GPS; one child ID.', 'बचाव ज्ञापन, फ़ोटो और जीपीएस; एक बाल आईडी।', 'clipboard-plus'],
+      ['02', 'Lock and verify', 'लॉक और जाँच', 'The record locks; the superintendent verifies it.', 'अभिलेख लॉक; अधीक्षक जाँच करते हैं।', 'lock-keyhole'],
+      ['03', 'Committee order', 'समिति का आदेश', 'Inquiry, social investigation and the order.', 'जाँच, सामाजिक जाँच रिपोर्ट और आदेश।', 'gavel'],
+      ['04', 'Benefits and follow-up', 'लाभ और अनुवर्ती', 'Schemes, the entitlement card and follow-ups.', 'योजनाएँ, हकदारी कार्ड और अनुवर्ती जाँच।', 'heart-handshake'],
+    ];
+    const DEPTS = [
+      ['scale', 'Labour', 'श्रम', 'enforce the law and restore the rescued child.', 'कानून लागू करना और बचाए बच्चे को लौटाना।'],
+      ['sprout', 'Rural development', 'ग्रामीण विकास', 'safety-net work and housing for the family.', 'परिवार के लिए सुरक्षा-जाल रोज़गार और आवास।'],
+      ['landmark', 'Revenue and land reforms', 'राजस्व एवं भूमि सुधार', 'land rights of the family.', 'परिवार के भूमि अधिकार।'],
+      ['heart-pulse', 'Health', 'स्वास्थ्य', 'care after hazardous work, trauma, and infection.', 'खतरनाक काम, आघात और संक्रमण के बाद देखभाल।'],
+      ['graduation-cap', 'Education', 'शिक्षा', 'schooling that fits a child who was working.', 'काम कर चुके बच्चे के अनुकूल पढ़ाई।'],
+      ['house', 'Social welfare', 'समाज कल्याण', 'shelter and care through its own schemes.', 'अपनी योजनाओं से आश्रय और देखभाल।'],
+      ['wheat', 'Food and civil supplies', 'खाद्य एवं उपभोक्ता संरक्षण', 'ration cards and food schemes.', 'राशन कार्ड और खाद्य योजनाएँ।'],
+    ];
+    const PARTNERS = [
+      ['Bihar Child Labour Commission', 'बिहार बाल श्रम आयोग'], ['Bihar Education Project Council', 'बिहार शिक्षा परियोजना परिषद'], ['UNICEF', 'यूनिसेफ'],
+      ['Non-government organisations, trade unions, and the media', 'गैर-सरकारी संगठन, श्रमिक संघ और मीडिया'],
+    ];
+    const INDICATORS = [
+      { n: 71, icon: 'scale', en: 'Juvenile Justice Boards', hi: 'किशोर न्याय बोर्ड', tone: 'from-indigo-500 to-indigo-700',
+        rows: [['Members, sittings, and training', 'सदस्य, बैठकें और प्रशिक्षण'], ['Legal aid, probation, and social investigation', 'विधिक सहायता, परिवीक्षा और सामाजिक जाँच'], ['Pendency and final orders', 'लंबित मामले और अंतिम आदेश']] },
+      { n: 85, icon: 'users', en: 'Child Welfare Committees', hi: 'बाल कल्याण समितियाँ', tone: 'from-saffron-500 to-orange-600',
+        rows: [['Sittings, lawyers, and counsellors', 'बैठकें, अधिवक्ता और परामर्शदाता'], ['Disposal and the nature of the order', 'निपटारा और आदेश का स्वरूप'], ['Children declared free for adoption', 'दत्तक ग्रहण हेतु मुक्त घोषित बच्चे']] },
+      { n: 88, icon: 'building-2', en: 'Child care institutions', hi: 'बाल देखभाल संस्थाएँ', tone: 'from-teal-500 to-teal-700',
+        rows: [['Children in residence and staff', 'निवासी बच्चे और कर्मचारी'], ['Rooms, files, and sitting space', 'कमरे, फ़ाइलें और बैठने की जगह'], ['Bedding, toilets, clothing, and footwear', 'बिस्तर, शौचालय, कपड़े और जूते']] },
+    ];
+    const RESOURCES = [
+      { key: 'jj', en: 'JJ Act 2015', hi: 'किशोर न्याय अधिनियम 2015', kind: ['Act', 'अधिनियम'], body: ['The Juvenile Justice (Care and Protection of Children) Act, 2015 sets up Child Welfare Committees and Juvenile Justice Boards, and the rules for producing a rescued child within 24 hours.', 'किशोर न्याय (बालकों की देखरेख और संरक्षण) अधिनियम, 2015 बाल कल्याण समितियाँ और किशोर न्याय बोर्ड गठित करता है, और बचाए बच्चे को 24 घंटे में प्रस्तुत करने के नियम देता है।'] },
+      { key: 'jjrules', en: 'Bihar JJ Rules 2017', hi: 'बिहार किशोर न्याय नियमावली 2017', kind: ['Rules', 'नियमावली'], body: ['State rules under the JJ Act: forms, social investigation, child care institutions and follow-up in Bihar.', 'किशोर न्याय अधिनियम के तहत राज्य नियम: बिहार में प्रपत्र, सामाजिक जाँच, बाल देखभाल संस्थाएँ और अनुवर्ती।'] },
+      { key: 'jj2021', en: 'JJ Act amendment 2021', hi: 'किशोर न्याय संशोधन 2021', kind: ['Amendment', 'संशोधन'], body: ['Gives District Magistrates a larger role in overseeing child care institutions and adoption.', 'बाल देखभाल संस्थाओं और दत्तक ग्रहण की निगरानी में जिलाधिकारी की भूमिका बढ़ाता है।'] },
+      { key: 'clpra', en: 'Child and Adolescent Labour Act, 1986', hi: 'बाल एवं किशोर श्रम अधिनियम, 1986', kind: ['Act', 'अधिनियम'], body: ['Prohibits the employment of children below 14 in any occupation, and of adolescents in hazardous work; sets penalties and the rehabilitation fund.', '14 वर्ष से कम बच्चों का किसी भी काम में और किशोरों का खतरनाक काम में नियोजन निषिद्ध करता है; दंड और पुनर्वास निधि तय करता है।'] },
+      { key: 'rte', en: 'Right to Education', hi: 'शिक्षा का अधिकार', kind: ['Act', 'अधिनियम'], body: ['Free and compulsory education for every child aged 6 to 14, including age-appropriate admission for children who missed school.', '6 से 14 वर्ष के हर बच्चे को मुफ़्त और अनिवार्य शिक्षा, स्कूल छूटे बच्चों का आयु के अनुरूप प्रवेश सहित।'] },
+      { key: 'pocso', en: 'POCSO Act 2012', hi: 'पॉक्सो अधिनियम 2012', kind: ['Act', 'अधिनियम'], body: ['Protects children from sexual offences, with child-friendly reporting, recording of evidence and special courts.', 'बच्चों को यौन अपराधों से संरक्षण, बाल-अनुकूल रिपोर्टिंग, साक्ष्य दर्ज करने और विशेष न्यायालयों के साथ।'] },
+    ];
+    const NOTICES = [
+      { date: '2026-11-28', en: 'Produce rescued children before the Child Welfare Committee within 24 hours', hi: 'बचाए गए बच्चों को 24 घंटे में बाल कल्याण समिति के समक्ष प्रस्तुत करें', tag: ['Circular', 'परिपत्र'] },
+      { date: '2026-11-12', en: 'Entitlement cards to be issued only after the committee order', hi: 'हकदारी कार्ड समिति के आदेश के बाद ही जारी होंगे', tag: ['Order', 'आदेश'] },
+    ];
+    const GALLERY = [
+      ['dayWalk', 'The walk back to school', 'विद्यालय लौटने का रास्ता'], ['dayDesk', 'A classroom ready for returning children', 'लौटते बच्चों के लिए तैयार कक्षा'],
+      ['dayMeal', 'Midday meal', 'मध्याह्न भोजन'], ['dayCheck', 'A room for a checkup', 'जाँच के लिए कमरा'],
+      ['dayYard', 'The schoolyard', 'विद्यालय का आँगन'], ['dayBag', 'A bag ready at home', 'घर पर तैयार बस्ता'],
+      ['dayCard', 'The entitlement card', 'हकदारी कार्ड'], ['galGate', 'A school gate in the village', 'गाँव में विद्यालय का द्वार'],
+    ];
+    const INFO = {
+      screenReader: { en: ['Screen reader access', ['This site follows GIGW 3.0 and WCAG 2.1 AA: every image has a text alternative, headings follow order, and every control works from the keyboard.', 'It works with free screen readers such as NVDA (Windows), VoiceOver (Apple) and TalkBack (Android). Use the font buttons and High contrast in the top bar.']],
+        hi: ['स्क्रीन रीडर सुविधा', ['यह साइट GIGW 3.0 और WCAG 2.1 AA का पालन करती है: हर चित्र का पाठ विकल्प है, शीर्षक क्रम में हैं, और हर नियंत्रण कीबोर्ड से चलता है।', 'यह NVDA (विंडोज़), वॉयसओवर (एप्पल) और टॉकबैक (एंड्रॉयड) जैसे निःशुल्क स्क्रीन रीडर के साथ काम करती है। ऊपरी पट्टी में अक्षर आकार और उच्च कंट्रास्ट बटन हैं।']] },
+      questions: { en: ['Questions', ['Who can sign in? Officers of the labour, child protection, police and benefit departments, each with their own role.', 'Can the public see a child\'s details? No. The card check shows only the stage, the order and the benefits, with the identity masked.']],
+        hi: ['प्रश्न', ['कौन साइन इन कर सकता है? श्रम, बाल संरक्षण, पुलिस और लाभ देने वाले विभागों के अधिकारी, अपनी-अपनी भूमिका में।', 'क्या जनता बच्चे का विवरण देख सकती है? नहीं। कार्ड जाँच केवल चरण, आदेश और लाभ दिखाती है, पहचान छिपाकर।']] },
+      track: { en: ['Track a tip', ['Enter the reference you received after reporting through Childline 1098 or the district office. In this demonstration, tips are stored in this browser only.']], hi: ['सूचना ट्रैक करें', ['चाइल्डलाइन 1098 या जिला कार्यालय से सूचना देने के बाद मिला संदर्भ लिखें। इस प्रदर्शन में सूचनाएँ केवल इसी ब्राउज़र में रहती हैं।']] },
+      accessibility: { en: ['Accessibility', ['The top bar has font-size and High contrast buttons. The first link on every page skips to the main content.', 'Every screen is in Hindi and English. Buttons and fields are large enough to use on a phone.']], hi: ['सुगम्यता', ['ऊपरी पट्टी में अक्षर आकार और उच्च कंट्रास्ट बटन हैं। हर पृष्ठ की पहली कड़ी मुख्य सामग्री पर ले जाती है।', 'हर स्क्रीन हिंदी और अंग्रेज़ी में है। बटन और फ़ील्ड फ़ोन पर इस्तेमाल के लिए बड़े हैं।']] },
+      terms: { en: ['Terms of use', ['This site shows how a rescued child\'s case moves. Do not enter any real child\'s identity, phone or bank account. The government system will have its own terms, access rules and retention period.']], hi: ['उपयोग की शर्तें', ['यह साइट दिखाती है कि बचाए बच्चे का मामला कैसे आगे बढ़ता है। किसी वास्तविक बच्चे की पहचान, फ़ोन या बैंक खाता न लिखें। सरकारी प्रणाली की अपनी शर्तें, पहुँच नियम और संरक्षण अवधि होगी।']] },
+      privacy: { en: ['Privacy', ['The public card check hides Aadhaar, bank, phone and workplace. Identifiable details stay with the officers who need them, and every view is written to an audit log.']], hi: ['गोपनीयता', ['सार्वजनिक कार्ड जाँच आधार, बैंक, फ़ोन और कार्यस्थल छिपाती है। पहचान योग्य जानकारी केवल ज़रूरी अधिकारियों तक रहती है, और हर दृश्य ऑडिट लॉग में दर्ज होता है।']] },
+      disclaimer: { en: ['Disclaimer', ['Figures said to be published on the state portal are for reference and are separate from case records. Names of laws are listed so officers can find them; the original files stay on the official portals. Nothing here is a legal order.']], hi: ['अस्वीकरण', ['राज्य पोर्टल पर प्रकाशित बताए गए आँकड़े संदर्भ के लिए हैं और मामले के अभिलेखों से अलग हैं। कानूनों के नाम इसलिए हैं ताकि अधिकारी उन्हें खोज सकें; मूल फ़ाइलें आधिकारिक पोर्टल पर रहती हैं। यहाँ कुछ भी कानूनी आदेश नहीं है।']] },
+      architecture: { en: ['Technical architecture', ['Web portal and Android app on one set of services; single sign-on with OTP; workflow, audit trail and dashboards; hosting at BSDC 2.0 or a MeitY-empanelled cloud. See the Technical Solution Overview for the full design.']], hi: ['तकनीकी संरचना', ['एक ही सेवाओं पर वेब पोर्टल और एंड्रॉयड ऐप; ओटीपी के साथ सिंगल साइन-ऑन; वर्कफ़्लो, ऑडिट ट्रेल और डैशबोर्ड; BSDC 2.0 या MeitY-सूचीबद्ध क्लाउड पर होस्टिंग। पूरी रूपरेखा तकनीकी समाधान अवलोकन में है।']] },
+      sitemap: { en: ['Sitemap', ['Home · About · District map · Rescue dashboard · How a case moves · Departments · Check an entitlement card · Resources · Notices · Tenders · Photo gallery · Contact']], hi: ['साइटमैप', ['होम · परिचय · जिला मानचित्र · बचाव डैशबोर्ड · मामला कैसे आगे बढ़ता है · विभाग · हकदारी कार्ड जाँच · संसाधन · सूचनाएँ · निविदाएँ · फोटो गैलरी · संपर्क']] },
+    };
+    const QUICK = [['Resources', 'संसाधन', '#resources'], ['Questions', 'प्रश्न', 'questions'], ['Track a tip', 'सूचना ट्रैक करें', 'track'], ['Accessibility', 'सुगम्यता', 'accessibility'],
+      ['Terms of use', 'उपयोग की शर्तें', 'terms'], ['Privacy', 'गोपनीयता', 'privacy'], ['Disclaimer', 'अस्वीकरण', 'disclaimer'], ['Technical architecture', 'तकनीकी संरचना', 'architecture'], ['Sitemap', 'साइटमैप', 'sitemap']];
+    const STATUS = {
+      draft: ['Draft', 'मसौदा'], registered: ['Registered', 'पंजीकृत'], forwarded_locked: ['Waiting for the committee', 'समिति की प्रतीक्षा'], ls_verified: ['Ready for inquiry', 'जाँच के लिए तैयार'],
+      cwc_ordered: ['Order passed', 'आदेश पारित'], rehab_in_progress: ['Rehabilitation on', 'पुनर्वास जारी'], card_issued: ['Card issued', 'कार्ड जारी'], monitoring: ['Being monitored', 'निगरानी में'], closed: ['Closed', 'बंद'],
+    };
+    const DEPT_NAME = { education: ['Education', 'शिक्षा'], social_welfare: ['Social welfare', 'समाज कल्याण'], labour: ['Labour', 'श्रम'], health: ['Health', 'स्वास्थ्य'] };
+
+    // ================================================================ helpers
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const Lx = (pair) => (lang === 'hi' ? pair[1] : pair[0]);
+    const fmtDate = (iso) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+    const num = (n) => Number(n).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN');
+    const icons = () => window.lucide && window.lucide.createIcons();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    function applyImages() { $$('img[data-img]').forEach((img) => { const src = IMAGES[img.dataset.img]; if (src && img.getAttribute('src') !== src) img.src = src; }); }
+
+    // ================================================================ map data
+    const DIST = Object.fromEntries(DATA.districts.map((d) => [d.id, d]));
+    const SHAPES = DATA.map.districts;
+    const live = (d) => d && d.cases > 0;
+    const districtName = (d) => (lang === 'hi' ? d.nameHi : d.name);
+    const ringPath = (rings) => rings.map((r) => 'M' + r.map((p) => p.join(' ')).join('L') + 'Z').join('');
+    const RAMP = ['#1d3559', '#3c4654', '#6e5c3a', '#a77d31', '#e3a42c'];
+    const rampIndex = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
+    const FILTER_FILL = { jjb: '#3d3f8c', cwc: '#7a4a12', cci: '#0f5b74' };
+    let filter = 'all';
+    let selected = 'patna';
+    let view = '2d';
+
+    function svgEl(tag, attrs = {}, parent) {
+      const el = document.createElementNS(SVGNS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+
+    function defs(svg, id) {
+      const d = svgEl('defs', {}, svg);
+      d.innerHTML = `
+        <filter id="glow-${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <pattern id="dots-${id}" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="rgba(253,230,138,.14)"/></pattern>
+        <radialGradient id="halo-${id}"><stop offset="0" stop-color="#F59E0B" stop-opacity=".22"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
+        <clipPath id="clip-${id}">${SHAPES.map((s) => `<path d="${ringPath(s.rings)}"/>`).join('')}</clipPath>`;
+    }
+
+    // The glowing outer edge: thick strokes of every district, then their fills on top hide the inner half.
+    function outline(svg, id, width) {
+      const g = svgEl('g', { class: 'outline-glow draw', filter: `url(#glow-${id})` }, svg);
+      SHAPES.forEach((s) => svgEl('path', { d: ringPath(s.rings), 'stroke-width': width, pathLength: 1 }, g));
+      return g;
+    }
+
+    function markerAt(parent, x, y, hub, still = false) {
+      const g = svgEl('g', { transform: `translate(${x} ${y})`, class: 'pointer-events-none' }, parent);
+      if (!still) {
+        svgEl('circle', { r: hub ? 14 : 10, fill: 'none', stroke: '#F59E0B', 'stroke-width': 2, class: 'ring' }, g);
+        svgEl('circle', { r: hub ? 14 : 10, fill: 'none', stroke: '#F59E0B', 'stroke-width': 2, class: 'ring r2' }, g);
+      }
+      svgEl('circle', { r: hub ? 9 : 6, fill: hub ? '#F59E0B' : '#0B1F3A', stroke: '#F59E0B', 'stroke-width': hub ? 3 : 2.5, class: 'marker-dot' }, g);
+      if (!hub) svgEl('circle', { r: 2.2, fill: '#fcd34d' }, g);
+      return g;
+    }
+
+    // ---------------------------------------------------------------- hero map
+    function buildHeroMap() {
+      const svg = $('#heroMap');
+      if (!svg) return;
+      svg.setAttribute('viewBox', `-30 -30 ${DATA.map.width + 60} ${DATA.map.height + 60}`);
+      defs(svg, 'h');
+      svgEl('ellipse', { cx: DATA.map.width / 2, cy: DATA.map.height / 2, rx: DATA.map.width * 0.6, ry: DATA.map.height * 0.6, fill: 'url(#halo-h)' }, svg);
+      outline(svg, 'h', 7);
+      const g = svgEl('g', {}, svg);
+      SHAPES.forEach((s) => svgEl('path', { d: ringPath(s.rings), fill: '#10284c', stroke: 'rgba(253,230,138,.35)', 'stroke-width': 1, 'stroke-dasharray': '3 4' }, g));
+      // a few connection lines from Patna to live districts
+      const patna = SHAPES.find((s) => s.id === 'patna');
+      const lines = svgEl('g', { opacity: 0.55 }, svg);
+      SHAPES.filter((s) => s.id !== 'patna' && live(DIST[s.id])).forEach((s, i) => {
+        if (i % 3) return;
+        const mx = (patna.cx + s.cx) / 2, my = Math.min(patna.cy, s.cy) - 60;
+        svgEl('path', { d: `M${patna.cx} ${patna.cy} Q${mx} ${my} ${s.cx} ${s.cy}`, fill: 'none', stroke: '#F59E0B', 'stroke-width': 1.4, class: 'flow-line' }, lines);
+      });
+      const m = svgEl('g', {}, svg);
+      // Only the state headquarters on the banner; district markers live on the dashboard map.
+      SHAPES.filter((s) => s.id === 'patna').forEach((s) => markerAt(m, s.cx, s.cy, true, true));
+      const label = svgEl('text', { x: DATA.map.width * 0.53, y: DATA.map.height * 0.4, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Fraunces, Georgia, serif', 'font-size': 64, 'font-weight': 700, 'letter-spacing': 10, opacity: 0.95 }, svg);
+      label.textContent = 'BIHAR';
+      const sub = svgEl('text', { x: DATA.map.width * 0.53, y: DATA.map.height * 0.4 + 38, 'text-anchor': 'middle', fill: '#F59E0B', 'font-family': 'Inter, sans-serif', 'font-size': 18, 'font-weight': 700, 'letter-spacing': 6 }, svg);
+      sub.textContent = 'CHILD PROTECTION';
+      sub.dataset.heroSub = '1';
+    }
+
+    // ---------------------------------------------------------------- dashboard map
+    function buildDashMap() {
+      const svg = $('#dashMap');
+      svg.setAttribute('viewBox', `-24 -24 ${DATA.map.width + 48} ${DATA.map.height + 48}`);
+      defs(svg, 'd');
+      outline(svg, 'd', 9);
+      const g = svgEl('g', { class: 'districts-fade', id: 'districtLayer' }, svg);
+      SHAPES.forEach((s, i) => {
+        const p = svgEl('path', { d: ringPath(s.rings), class: 'district', 'data-id': s.id, stroke: 'rgba(253,230,138,.5)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, g);
+        p.style.transitionDelay = reduceMotion ? '0s' : `${0.6 + i * 0.025}s`;
+      });
+      svgEl('rect', { x: 0, y: 0, width: DATA.map.width, height: DATA.map.height, fill: 'url(#dots-d)', 'clip-path': 'url(#clip-d)', 'pointer-events': 'none' }, svg);
+      svgEl('g', { id: 'labelLayer' }, svg);
+      svgEl('g', { id: 'markerLayer' }, svg);
+      g.addEventListener('pointermove', (e) => {
+        const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+        showTip(id, e.clientX, e.clientY);
+      });
+      g.addEventListener('pointerleave', hideTip);
+      g.addEventListener('click', (e) => { const id = e.target.dataset && e.target.dataset.id; if (id) selectDistrict(id); });
+    }
+
+    function paintDashMap() {
+      $$('#districtLayer .district').forEach((p) => {
+        const d = DIST[p.dataset.id];
+        let fill = RAMP[rampIndex(d.cases)];
+        let opacity = 1;
+        if (filter === 'live' && !live(d)) { fill = '#0d2240'; opacity = 0.55; }
+        if (FILTER_FILL[filter]) fill = FILTER_FILL[filter];
+        p.style.fill = fill;
+        p.style.fillOpacity = opacity;
+        p.classList.toggle('selected', p.dataset.id === selected);
+      });
+      const labels = $('#labelLayer'); labels.innerHTML = '';
+      const markers = $('#markerLayer'); markers.innerHTML = '';
+      SHAPES.forEach((s) => {
+        const d = DIST[s.id];
+        const showMarker = live(d) && (filter === 'all' || filter === 'live');
+        if (s.area > 2600) {
+          const tx = svgEl('text', { x: s.cx, y: s.cy + (showMarker ? 24 : 4), class: 'map-label', 'text-anchor': 'middle' }, labels);
+          tx.textContent = districtName(d);
+        }
+        if (showMarker) {
+          markerAt(markers, s.cx, s.cy, s.id === 'patna');
+          const bx = s.cx + 15, by = s.cy - 15;
+          svgEl('rect', { x: bx - 2, y: by - 11, width: d.cases > 9 ? 24 : 18, height: 16, rx: 8, fill: '#fcd34d', class: 'pointer-events-none' }, labels);
+          const c = svgEl('text', { x: bx + (d.cases > 9 ? 10 : 7), y: by + 1.5, class: 'map-count', 'text-anchor': 'middle' }, labels);
+          c.textContent = d.cases;
+        }
+        if (FILTER_FILL[filter]) {
+          const gl = svgEl('g', { transform: `translate(${s.cx} ${s.cy - 8})`, class: 'pointer-events-none' }, markers);
+          svgEl('circle', { r: 7, fill: '#fff', opacity: 0.92 }, gl);
+          svgEl('circle', { r: 3, fill: FILTER_FILL[filter] }, gl);
+        }
+      });
+    }
+
+    function showTip(id, x, y) {
+      const d = DIST[id]; const stage = $('#mapStage').getBoundingClientRect();
+      const tip = $('#tip');
+      tip.innerHTML = `${esc(districtName(d))}<span class="ml-2 rounded-full ${live(d) ? 'bg-saffron-500 text-navy-950' : 'bg-slate-200 text-slate-600'} px-2 py-0.5 text-xs">${live(d) ? `${d.cases} ${esc(t('cases'))}` : esc(t('noLiveCase'))}</span>`;
+      tip.style.left = `${Math.min(stage.width - 180, Math.max(0, x - stage.left + 14))}px`;
+      tip.style.top = `${Math.max(0, y - stage.top - 44)}px`;
+      tip.style.opacity = '1';
+    }
+    function hideTip() { $('#tip').style.opacity = '0'; }
+
+    function renderChips() {
+      const chips = [
+        ['all', t('chipAll'), DATA.districts.length], ['live', t('chipLive'), DATA.districts.filter(live).length],
+        ['jjb', t('chipJjb'), 71], ['cwc', t('chipCwc'), 85], ['cci', t('chipCci'), 88],
+      ];
+      $('#chips').innerHTML = chips.map(([k, label, n]) => `
+        <button type="button" role="radio" aria-checked="${filter === k}" data-filter="${k}"
+          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${filter === k ? 'bg-saffron-500 text-navy-950 shadow-lg shadow-saffron-500/30' : 'border border-white/15 bg-white/5 text-slate-200 hover:border-saffron-500'}">
+          ${esc(label)} <span class="tnum rounded-full ${filter === k ? 'bg-navy-950/15' : 'bg-white/10'} px-2 text-xs">${n}</span>
+        </button>`).join('');
+      $('#rampLegend').innerHTML = RAMP.map((c) => `<span class="h-3 w-6 rounded-sm" style="background:${c};border:1px solid rgba(253,230,138,.4)"></span>`).join('');
+    }
+
+    function renderStats() {
+      const S = [
+        ['sPublished', 11204, 'kRescued', 100], ['sPublished', 5629, 'kInvestigation', 50], ['sPublished', 4475, 'kCardsGen', 40],
+        ['sDemo', DATA.totals.children, 'dChildren', 100], ['sDemo', DATA.totals.cards, 'dCards', Math.round((DATA.totals.cards / DATA.totals.children) * 100)], ['sDemo', DATA.totals.rehab, 'dRehab', Math.round((DATA.totals.rehab / DATA.totals.children) * 100)],
+        ['sSystem', DATA.totals.districts, 'dDistricts', Math.round((DATA.totals.districts / 38) * 100)], ['sSystem', 38, 'sAllDistricts', 100], ['sSystem', 246, 'sIndicators', 100],
+      ];
+      $('#statGrid').innerHTML = S.map(([group, n, key, pct]) => `
+        <div class="lift rounded-xl border border-white/10 bg-white/[.05] p-3 hover:border-saffron-500/60">
+          <dt class="text-[10px] font-bold uppercase tracking-wider text-saffron-300">${esc(t(group))}</dt>
+          <dd class="tnum mt-0.5 font-display text-xl font-bold" data-count="${n}">${num(n)}</dd>
+          <dd class="mt-0.5 text-[11.5px] leading-snug text-slate-300">${esc(t(key))}</dd>
+          <dd class="bar mt-2 h-1 rounded-full bg-white/10"><i data-pct="${pct}"></i></dd>
+        </div>`).join('');
+    }
+
+    function renderPanel() {
+      const d = DIST[selected];
+      const stat = (label, value, cls = '') => `<div class="rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10"><dt class="text-[11px] text-slate-300">${esc(label)}</dt><dd class="tnum font-display text-xl font-bold ${cls}">${value}</dd></div>`;
+      const row = (icon, label, value) => `<li class="flex items-start gap-2"><i data-lucide="${icon}" class="mt-0.5 h-4 w-4 shrink-0 text-saffron-300"></i><span><span class="text-slate-300">${esc(label)}:</span> <span class="font-semibold">${esc(value)}</span></span></li>`;
+      $('#districtPanel').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><p class="text-[11px] font-bold uppercase tracking-widest text-saffron-300">${esc(t('pDivision'))} · ${esc(lang === 'hi' ? d.divisionHi : d.division)}</p>
+            <h3 class="mt-0.5 font-display text-xl font-bold">${esc(districtName(d))}</h3></div>
+          <span class="rounded-full px-3 py-1 text-xs font-bold ${live(d) ? 'bg-saffron-500 text-navy-950' : 'bg-white/10 text-slate-300'}">${live(d) ? esc(t('liveCase')) : esc(t('noLiveCase'))}</span>
+        </div>
+        <dl class="mt-3 grid grid-cols-3 gap-2">${stat(t('pCases'), d.cases, 'text-saffron-300')}${stat(t('pCards'), d.cards, 'text-emerald-300')}${stat(t('pRehab'), d.rehab)}</dl>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+          <ul class="grid content-start gap-1.5 text-[13px]">${row('scale', t('pJjb'), t('pFunctional'))}${row('users', t('pCwc'), t('pFunctional'))}${row('building-2', t('pCci'), t('pStateList'))}</ul>
+          <div class="rounded-xl bg-saffron-500/10 p-3 text-[13px] ring-1 ring-saffron-500/30">
+            <p class="font-bold text-saffron-300">${esc(t('pHelp'))}</p>
+            <p class="mt-1"><a class="font-bold underline" href="tel:1098">1098 · ${esc(t('childline'))}</a> · <a class="font-bold underline" href="tel:112">112</a></p>
+            <p class="text-slate-300">${esc(t('pDcpu'))}, ${esc(districtName(d))}</p>
+          </div>
+        </div>
+        <p class="mt-3 text-[11px] text-slate-400">${live(d) ? '' : esc(t('pNoCase')) + ' '}${esc(t('pDemo'))}</p>`;
+      const sel = $('#districtSelect');
+      sel.innerHTML = [...DATA.districts].sort((a, b) => districtName(a).localeCompare(districtName(b), lang === 'hi' ? 'hi' : 'en'))
+        .map((x) => `<option value="${x.id}" ${x.id === selected ? 'selected' : ''}>${esc(districtName(x))}${live(x) ? ` · ${x.cases}` : ''}</option>`).join('');
+      $('#topDistricts').innerHTML = `<li class="mt-1 text-[11px] font-bold uppercase tracking-widest text-slate-400">${esc(t('topTitle'))}</li>` +
+        [...DATA.districts].sort((a, b) => b.cases - a.cases).slice(0, 5).map((x) => `
+          <li><button type="button" data-district="${x.id}" class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10 ${x.id === selected ? 'bg-white/10 font-bold' : ''}">
+            <span>${esc(districtName(x))}</span><span class="tnum rounded-full bg-saffron-500 px-2 text-xs font-bold text-navy-950">${x.cases}</span></button></li>`).join('');
+      icons();
+    }
+
+    function selectDistrict(id) {
+      selected = id;
+      paintDashMap(); renderPanel();
+      if (window.CLTS3D && view === '3d') window.CLTS3D.select(id);
+    }
+
+    // ---------------------------------------------------------------- 3D view (Three.js module, loaded below)
+    function setView(next) {
+      view = next;
+      $$('[data-view]').forEach((b) => { const on = b.dataset.view === view; b.setAttribute('aria-pressed', on); b.className = `rounded-full px-4 py-1.5 ${on ? 'bg-white text-navy-900' : 'text-slate-200'}`; });
+      const is3d = view === '3d';
+      $('#map3d').classList.toggle('hidden', !is3d);
+      $('#threeHint').classList.toggle('hidden', !is3d);
+      $('#dashMap').style.visibility = is3d ? 'hidden' : 'visible';
+      hideTip();
+      if (!is3d) { window.CLTS3D && window.CLTS3D.pause(); return; }
+      if (window.CLTS3D) { window.CLTS3D.show(); return; }
+      $('#threeHint').textContent = t('threeLoading');
+      window.addEventListener('clts3d-ready', () => { if (view === '3d') { $('#threeHint').textContent = t('threeHint'); window.CLTS3D.show(); } }, { once: true });
+      setTimeout(() => { if (!window.CLTS3D && view === '3d') { $('#threeHint').textContent = t('threeFail'); } }, 8000);
+    }
+    // Callbacks the 3D module uses.
+    window.CLTS_MAP = {
+      shapes: SHAPES, width: DATA.map.width, height: DATA.map.height, ramp: RAMP,
+      fillFor: (id) => { const d = DIST[id]; if (FILTER_FILL[filter]) return FILTER_FILL[filter]; if (filter === 'live' && !live(d)) return '#0d2240'; return RAMP[rampIndex(d.cases)]; },
+      heightFor: (id) => 0.12 + DIST[id].cases * 0.16,
+      onHover: (id, x, y) => (id ? showTip(id, x, y) : hideTip()),
+      onSelect: (id) => selectDistrict(id),
+      selected: () => selected,
+      reduceMotion,
+    };
+
+    // ================================================================ other renderers
+    function renderServices() {
+      $('#services').innerHTML = SERVICES.map(([k, sub, icon, tone, action]) => {
+        const attrs = action === 'signin' ? 'href="#" data-signin' : action === 'card' ? 'href="#" data-open-card' : `href="${action}"`;
+        return `<li><a ${attrs} class="lift group flex h-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-lg shadow-navy-900/5 hover:border-saffron-500 hover:shadow-2xl">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone} transition group-hover:scale-110"><i data-lucide="${icon}" class="h-5 w-5"></i></span>
+          <span class="min-w-0"><span class="block text-sm font-bold leading-tight text-navy-900">${esc(t(k))}</span><span class="text-xs text-slate-500">${esc(t(sub))}</span></span></a></li>`;
+      }).join('');
+    }
+
+    function renderDay() {
+      $('#dayStrip').innerHTML = DAY.map((d) => `
+        <article class="min-w-[17rem] snap-start">
+          <header class="relative flex items-center gap-3">
+            <span class="relative z-10 flex h-9 w-9 items-center justify-center rounded-full ${d.tone} text-white shadow-lg ring-4 ring-[#f4f6fb]"><i data-lucide="clock" class="h-4 w-4"></i></span>
+            <span><span class="block text-xs font-bold uppercase tracking-widest text-slate-500">${esc(Lx(d.part))}</span><time class="tnum font-display text-lg font-bold text-navy-900">${d.time}</time></span>
+          </header>
+          <ul class="mt-4 grid gap-3">${d.items.map((it) => `
+            <li class="lift group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 hover:shadow-xl">
+              <div class="overflow-hidden"><img data-img="${it.img}" alt="${esc(Lx([it.en, it.hi]))}" class="h-36 w-full object-cover transition duration-700 group-hover:scale-110" loading="lazy" /></div>
+              <p class="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-navy-900"><i data-lucide="${it.icon}" class="h-4 w-4 text-saffron-600"></i>${esc(Lx([it.en, it.hi]))}</p>
+            </li>`).join('')}
+          </ul>
+        </article>`).join('');
+    }
+
+    function renderAbout() {
+      $('#pillars').innerHTML = PILLARS.map((p, i) => `
+        <li class="lift flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500 hover:shadow-lg">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><i data-lucide="${p[2]}" class="h-5 w-5"></i></span>
+          <p class="font-medium text-slate-800"><span class="tnum mr-1 font-bold text-teal-700">${i + 1}.</span>${esc(Lx(p))}</p>
+        </li>`).join('');
+      $('#purposes').innerHTML = PURPOSES.map((p, i) => `
+        <li class="lift flex items-start gap-4 rounded-2xl border border-saffron-100 bg-gradient-to-r from-saffron-50 to-white p-4 hover:shadow-lg">
+          <span class="tnum flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 font-display font-bold text-saffron-300">${i + 1}</span>
+          <p class="pt-1.5 font-medium text-slate-800">${esc(Lx(p))}</p>
+        </li>`).join('');
+    }
+
+    function renderSteps() {
+      $('#steps').innerHTML = STEPS.map((s) => `
+        <li class="relative">
+          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-saffron-500 to-orange-600 font-display text-2xl font-bold text-navy-950 shadow-lg shadow-saffron-500/30 ring-4 ring-white">${s[0]}</div>
+          <div class="lift mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-saffron-500 hover:shadow-xl">
+            <p class="flex items-center gap-2 text-base font-bold text-navy-900"><i data-lucide="${s[5]}" class="h-5 w-5 text-saffron-600"></i>${esc(lang === 'hi' ? s[2] : s[1])}</p>
+            <p class="mt-1 text-sm text-slate-600">${esc(lang === 'hi' ? s[4] : s[3])}</p>
+          </div>
+        </li>`).join('');
+    }
+
+    function renderDepts() {
+      $('#depts').innerHTML = DEPTS.map((d) => `
+        <div class="lift tilt-card group rounded-2xl border border-slate-200 bg-white p-5 hover:border-saffron-500 hover:shadow-2xl">
+          <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-saffron-300 transition group-hover:rotate-6 group-hover:bg-saffron-500 group-hover:text-navy-950"><i data-lucide="${d[0]}" class="h-6 w-6"></i></span>
+          <p class="mt-4 font-display text-xl font-bold text-navy-900">${esc(lang === 'hi' ? d[2] : d[1])}</p>
+          <p class="mt-1 text-sm text-slate-600">${esc(lang === 'hi' ? d[4] : d[3])}</p>
+        </div>`).join('');
+      $('#partners').innerHTML = PARTNERS.map((p) => `
+        <li class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-sm"><i data-lucide="handshake" class="h-4 w-4 text-saffron-600"></i>${esc(Lx(p))}</li>`).join('');
+    }
+
+    function renderIndicators() {
+      $('#indicators').innerHTML = INDICATORS.map((c) => `
+        <article class="lift tilt-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-navy-900/5 hover:shadow-2xl">
+          <div class="flex items-center gap-4 bg-gradient-to-r ${c.tone} p-5 text-white">
+            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20"><i data-lucide="${c.icon}" class="h-6 w-6"></i></span>
+            <div><p class="tnum font-display text-4xl font-bold">${c.n}</p><p class="font-semibold text-white/90">${esc(Lx([c.en, c.hi]))}</p></div>
+          </div>
+          <ul class="grid gap-2 p-5">${c.rows.map((r) => `<li class="flex gap-2 text-sm text-slate-700"><i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-teal-600"></i>${esc(Lx(r))}</li>`).join('')}</ul>
+        </article>`).join('');
+    }
+
+    function renderResources() {
+      $('#resources-list').innerHTML = RESOURCES.map((r) => `
+        <li class="lift flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 hover:border-saffron-500 hover:shadow-lg">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-saffron-50 text-saffron-700"><i data-lucide="file-text" class="h-5 w-5"></i></span>
+          <span class="min-w-0 flex-1"><span class="block font-bold text-navy-900">${esc(Lx([r.en, r.hi]))}</span><span class="text-xs font-semibold uppercase tracking-wide text-slate-500">${esc(Lx(r.kind))}</span></span>
+          <button type="button" class="inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-navy-900 hover:border-saffron-500" data-resource="${r.key}">${esc(t('open'))}<i data-lucide="arrow-up-right" class="h-4 w-4"></i></button>
+        </li>`).join('');
+      $('#notice-list').innerHTML = NOTICES.map((n) => `
+        <li class="lift flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 hover:shadow-lg">
+          <span class="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-navy-900 py-2 text-white">
+            <span class="tnum font-display text-2xl font-bold">${n.date.slice(8)}</span><span class="tnum text-[11px] text-slate-300">${n.date.slice(5, 7)}/${n.date.slice(0, 4)}</span>
+          </span>
+          <div><span class="rounded-full bg-saffron-100 px-2 py-0.5 text-xs font-bold text-saffron-700">${esc(Lx(n.tag))}</span>
+            <p class="mt-1 font-semibold text-navy-900">${esc(Lx([n.en, n.hi]))}</p><time class="tnum text-xs text-slate-500" datetime="${n.date}">${fmtDate(n.date)}</time></div>
+        </li>`).join('');
+    }
+
+    function renderGallery() {
+      $('#galleryGrid').innerHTML = GALLERY.map((g, i) => `
+        <button type="button" class="group relative overflow-hidden rounded-2xl ${i === 0 ? 'col-span-2 row-span-2' : ''} ${i === 5 ? 'md:col-span-2' : ''}" data-light="${g[0]}" data-cap="${esc(Lx([g[1], g[2]]))}">
+          <img data-img="${g[0]}" alt="${esc(Lx([g[1], g[2]]))}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+          <span class="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-navy-950/85 to-transparent p-3 text-left text-sm font-semibold text-white opacity-90 transition group-hover:translate-y-0 group-hover:opacity-100">${esc(Lx([g[1], g[2]]))}</span>
+        </button>`).join('');
+    }
+
+    function renderQuick() {
+      $('#quickLinks').innerHTML = QUICK.map((q) => q[2].startsWith('#')
+        ? `<li><a class="hover:text-white" href="${q[2]}">${esc(Lx(q))}</a></li>`
+        : `<li><button type="button" class="text-left hover:text-white" data-open="${q[2]}">${esc(Lx(q))}</button></li>`).join('');
+    }
+
+    // ================================================================ hero slides
+    let slide = 0; let timer = null; let paused = reduceMotion;
+    function showSlide(i) {
+      slide = (i + SLIDES.length) % SLIDES.length;
+      $$('[data-bg]').forEach((el) => { const on = Number(el.dataset.bg) === slide; el.classList.toggle('opacity-100', on); el.classList.toggle('opacity-0', !on); });
+      $$('.seg').forEach((s) => { const k = Number(s.dataset.go); s.classList.remove('run', 'done'); void s.offsetWidth; if (k < slide) s.classList.add('done'); if (k === slide) s.classList.add(paused ? 'done' : 'run'); s.setAttribute('aria-current', k === slide); });
+      $('#slideNum').textContent = String(slide + 1).padStart(2, '0');
+      $('#slideTag').textContent = Lx(SLIDES[slide].tag); $('#slideTitle').textContent = Lx(SLIDES[slide].title);
+      clearTimeout(timer);
+      if (!paused) timer = setTimeout(() => showSlide(slide + 1), 6500);
+    }
+    function togglePause() {
+      paused = !paused;
+      const btn = $('#pauseBtn'); btn.setAttribute('aria-pressed', paused); btn.setAttribute('aria-label', paused ? t('play') : t('pause'));
+      btn.innerHTML = `<i data-lucide="${paused ? 'play' : 'pause'}" class="h-4 w-4"></i>`; icons();
+      showSlide(slide);
+    }
+
+    // ================================================================ motion: reveal, counters, bars, tilt, progress
+    function animateCount(el) {
+      const target = Number(el.dataset.count); if (!Number.isFinite(target)) return;
+      if (reduceMotion) { el.textContent = num(target); return; }
+      const start = performance.now(); const dur = 1600;
+      const step = (now) => { const p = Math.min(1, (now - start) / dur); el.textContent = num(Math.round(target * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    let io;
+    function observe() {
+      io && io.disconnect();
+      io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        $$('[data-count]', e.target).concat(e.target.dataset.count ? [e.target] : []).forEach((c) => { if (!c.dataset.done) { c.dataset.done = '1'; animateCount(c); } });
+        $$('.bar > i', e.target).forEach((b) => { b.style.width = `${b.dataset.pct}%`; });
+        io.unobserve(e.target);
+      }), { threshold: 0.12 });
+      $$('.reveal, .stagger, [data-count], #dashMap').forEach((el) => { if (!el.classList.contains('in')) io.observe(el); });
+    }
+    function bindTilt() {
+      const stage = $('#home'); const tilt = $('#heroTilt');
+      if (!tilt || reduceMotion) return;
+      stage.addEventListener('pointermove', (e) => {
+        const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
+        tilt.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`;
+      });
+      stage.addEventListener('pointerleave', () => { tilt.style.transform = ''; });
+      document.addEventListener('pointermove', (e) => {
+        const card = e.target.closest && e.target.closest('.tilt-card'); if (!card) return;
+        const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-6px)`;
+        card.onpointerleave = () => { card.style.transform = ''; };
+      });
+    }
+    function measure() {
+      const root = document.documentElement;
+      root.style.setProperty('--hdr', `${document.querySelector('header').offsetHeight}px`);
+      root.style.setProperty('--top', `${document.getElementById('top').offsetHeight + 4}px`);
+    }
+    function onScroll() {
+      const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+      $('#progress').style.width = `${p * 100}%`;
+      const show = h.scrollTop > 700; const b = $('#toTop'); b.style.opacity = show ? '1' : '0'; b.style.transform = show ? 'translateY(0)' : 'translateY(5rem)';
+    }
+
+    // ================================================================ entitlement card check
+    function maskName(c) {
+      const name = lang === 'hi' && c.nameHi ? c.nameHi : c.name; const parts = name.split(' ');
+      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+    }
+    function cardView(rawId) {
+      const id = rawId.trim().toUpperCase();
+      if (!id) return `<p class="rounded-2xl bg-white p-4 text-slate-600 ring-1 ring-slate-200">${esc(t('emptyId'))}</p>`;
+      const c = DATA.cases.find((x) => x.childId === id);
+      if (!c) return `<div class="rounded-3xl border-2 border-dashed border-saffron-500 bg-saffron-50 p-6">
+          <p class="flex items-center gap-2 text-lg font-bold text-saffron-700"><i data-lucide="search-x" class="h-5 w-5"></i>${esc(t('notFound'))}</p>
+          <p class="mt-1 text-slate-700"><span class="tnum font-semibold">${esc(id)}</span> — ${esc(t('notFoundBody'))}</p></div>`;
+      const d = DIST[c.district]; const issued = c.card;
+      const benefits = c.benefits.length
+        ? c.benefits.map((b) => `<li class="flex items-center justify-between gap-2 rounded-xl bg-white/10 px-3 py-2"><span>${esc(lang === 'hi' ? b.nameHi : b.name)}</span><span class="shrink-0 rounded-full bg-saffron-500/20 px-2 py-0.5 text-xs text-saffron-300">${esc(Lx(DEPT_NAME[b.dept] || [b.dept, b.dept]))}</span></li>`).join('')
+        : `<li class="text-slate-300">${esc(t('noBenefit'))}</li>`;
+      return `<article class="card-in overflow-hidden rounded-3xl shadow-2xl shadow-black/40 ring-1 ring-white/15">
+        <div class="relative bg-gradient-to-br from-saffron-500 via-orange-500 to-saffron-700 p-6 text-navy-950">
+          <div class="relative flex items-start justify-between gap-4">
+            <div><p class="text-[11px] font-bold uppercase tracking-widest">${esc(t('badge'))} · CLTS</p>
+              <p class="mt-1 font-display text-3xl font-bold">${esc(t('cardTitle'))}</p><p class="tnum mt-2 font-mono text-lg font-semibold">${esc(c.childId)}</p></div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-navy-950 px-3 py-1 text-sm font-bold ${issued ? 'text-emerald-300' : 'text-saffron-300'}">
+              <i data-lucide="${issued ? 'badge-check' : 'hourglass'}" class="h-4 w-4"></i>${esc(issued ? t('valid') : t('notIssued'))}</span>
+          </div>
+          <dl class="relative mt-5 grid gap-3 sm:grid-cols-3">
+            <div><dt class="text-xs font-semibold opacity-75">${esc(t('issuedTo'))}</dt><dd class="font-bold">${esc(maskName(c))}</dd><dd class="text-[11px] opacity-75">${esc(t('masked'))}</dd></div>
+            <div><dt class="text-xs font-semibold opacity-75">${esc(t('district'))}</dt><dd class="font-bold">${esc(d ? districtName(d) : c.district)}</dd></div>
+            <div><dt class="text-xs font-semibold opacity-75">${esc(t('stage'))}</dt><dd class="font-bold">${esc(Lx(STATUS[c.status] || [c.status, c.status]))}</dd></div>
+          </dl>
+        </div>
+        <div class="bg-navy-900 p-6 text-white">
+          <p class="text-sm"><span class="text-slate-300">${esc(t('order'))}:</span> <span class="font-semibold">${c.orderDate ? `${esc(t('orderPassed'))} ${fmtDate(c.orderDate)}` : esc(t('orderPending'))}</span></p>
+          <p class="mt-4 text-sm font-bold text-saffron-300">${esc(t('benefits'))}</p>
+          <ul class="mt-2 grid gap-2 text-sm">${benefits}</ul>
+        </div>
+      </article>`;
+    }
+    function runCheck(input, out) { out.innerHTML = cardView(input.value); icons(); }
+
+    // ================================================================ dialogs
+    function openInfo(key) {
+      const item = INFO[key]; if (!item) return;
+      const [title, paras] = item[lang] || item.en;
+      $('#infoTitle').textContent = title; $('#infoBody').innerHTML = paras.map((p) => `<p>${esc(p)}</p>`).join('');
+      $('#infoDialog').showModal();
+    }
+    function openResource(key) {
+      const r = RESOURCES.find((x) => x.key === key); if (!r) return;
+      $('#infoTitle').textContent = Lx([r.en, r.hi]);
+      $('#infoBody').innerHTML = `<p class="text-xs font-bold uppercase tracking-wide text-saffron-700">${esc(Lx(r.kind))}</p><p>${esc(Lx(r.body))}</p>
+        <p class="text-sm text-slate-500">${lang === 'hi' ? 'मूल पाठ आधिकारिक पोर्टल पर उपलब्ध है।' : 'The original text is available on the official portals.'}</p>`;
+      $('#infoDialog').showModal();
+    }
+    function openCard() { $('#dialogResult').innerHTML = ''; $('#cardDialog').showModal(); $('#dialogId').focus(); }
+
+    // ================================================================ language, font, contrast
+    function applyLang() {
+      document.documentElement.lang = lang;
+      $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+      $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+      $$('[data-lang]').forEach((b) => { const on = b.dataset.lang === lang; b.className = `px-2.5 py-1 font-semibold ${on ? 'bg-white text-navy-900' : ''}`; b.setAttribute('aria-pressed', on); });
+      const heroSub = document.querySelector('[data-hero-sub]'); if (heroSub) heroSub.textContent = lang === 'hi' ? 'बाल संरक्षण' : 'CHILD PROTECTION';
+      renderServices(); renderDay(); renderAbout(); renderSteps(); renderDepts(); renderIndicators(); renderResources(); renderGallery(); renderQuick();
+      renderStats(); renderChips(); paintDashMap(); renderPanel(); showSlide(slide); applyImages(); icons();
+      $$('#statGrid .bar > i').forEach((b) => { if ($('#statGrid').classList.contains('in')) b.style.width = `${b.dataset.pct}%`; });
+      $$('[data-count]').forEach((c) => { if (c.dataset.done || $('#statGrid').contains(c)) c.textContent = num(c.dataset.count); });
+      if ($('#cardResult').innerHTML) runCheck($('#cardId'), $('#cardResult'));
+      if (window.CLTS3D) window.CLTS3D.repaint();
+      observe();
+    }
+    function applyFont(size) { document.documentElement.dataset.font = size; requestAnimationFrame(() => typeof measure === 'function' && measure()); store.set('clts-font', size); $$('[data-font]').forEach((b) => { if (b.tagName === 'BUTTON') b.classList.toggle('bg-white/20', b.dataset.font === size); }); }
+    function applyContrast(on) { document.documentElement.classList.toggle('hc', on); store.set('clts-hc', on ? '1' : '0'); $('#contrastBtn').setAttribute('aria-pressed', on); }
+
+    // ================================================================ events
+    function toggleDrawer(open) { $('#drawer').classList.toggle('hidden', !open); $('#menuBtn').setAttribute('aria-expanded', open); document.body.style.overflow = open ? 'hidden' : ''; }
+    function bind() {
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('button, a'); if (!el) return;
+        if (el.dataset.lang) { lang = el.dataset.lang; store.set('clts-lang', lang); applyLang(); return; }
+        if (el.dataset.font && el.tagName === 'BUTTON') { applyFont(el.dataset.font); return; }
+        if (el.dataset.filter) { filter = el.dataset.filter; if (filter === 'live' && !live(DIST[selected])) selected = DATA.districts.filter(live)[0].id; renderChips(); paintDashMap(); renderPanel(); window.CLTS3D && window.CLTS3D.repaint(); return; }
+        if (el.dataset.view) { setView(el.dataset.view); return; }
+        if (el.dataset.district) { selectDistrict(el.dataset.district); return; }
+        if (el.dataset.go) { showSlide(Number(el.dataset.go)); return; }
+        if (el.dataset.resource) { openResource(el.dataset.resource); return; }
+        if (el.dataset.open) { openInfo(el.dataset.open); return; }
+        if (el.dataset.light) { $('#lightImg').src = IMAGES[el.dataset.light]; $('#lightImg').alt = el.dataset.cap; $('#lightCap').textContent = el.dataset.cap; $('#lightbox').showModal(); return; }
+        if ('openCard' in el.dataset) { e.preventDefault(); openCard(); return; }
+        if ('closeDialog' in el.dataset) { el.closest('dialog').close(); return; }
+        if ('closeDrawer' in el.dataset || el.closest('#drawer a')) toggleDrawer(false);
+        if ('signin' in el.dataset) { e.preventDefault(); window.location.href = SIGN_IN_URL; }
+      });
+      $('#menuBtn').addEventListener('click', () => toggleDrawer(true));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleDrawer(false); });
+      $('#contrastBtn').addEventListener('click', () => applyContrast(!document.documentElement.classList.contains('hc')));
+      $('#pauseBtn').addEventListener('click', togglePause);
+      $('#cardForm').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#cardId'), $('#cardResult')); });
+      $('#dialogForm').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#dialogId'), $('#dialogResult')); });
+      $('#districtSelect').addEventListener('change', (e) => selectDistrict(e.target.value));
+      $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', measure);
+      new ResizeObserver(measure).observe(document.querySelector('header'));
+      const navIo = new IntersectionObserver((entries) => entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        $$('.nav-link').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${en.target.id}`));
+      }), { rootMargin: '-45% 0px -50% 0px' });
+      ['home', 'about', 'dashboard', 'resources', 'notices', 'tenders', 'gallery', 'contact'].forEach((id) => { const s = document.getElementById(id); if (s) navIo.observe(s); });
+    }
+
+    // ================================================================ start
+    applyFont(store.get('clts-font') || 'md');
+    applyContrast(store.get('clts-hc') === '1');
+    buildHeroMap();
+    buildDashMap();
+    bind();
+    bindTilt();
+    applyLang();
+    measure();
+    setView('2d');
+    onScroll();
+    if (paused) { const btn = $('#pauseBtn'); btn.innerHTML = '<i data-lucide="play" class="h-4 w-4"></i>'; btn.setAttribute('aria-pressed', 'true'); icons(); }
+  </script>
+
+  <!--3D-START--><!-- ================================================================ Three.js: 3D extruded map + hero particles -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const M = window.CLTS_MAP;
+    const S = 0.012; // SVG units -> world units
+
+    // ---------- hero particles: a slow, drifting field of saffron and teal points
+    (function particles() {
+      const host = document.getElementById('particles');
+      if (!host || M.reduceMotion) return;
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+      host.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      camera.position.z = 14;
+      const N = 520; const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3);
+      const a = new THREE.Color('#F59E0B'); const b = new THREE.Color('#10B981'); const c = new THREE.Color('#ffffff');
+      for (let i = 0; i < N; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 34; pos[i * 3 + 1] = (Math.random() - 0.5) * 20; pos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+        const pick = Math.random(); const cc = pick < 0.5 ? a : pick < 0.8 ? b : c;
+        col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({ size: 0.07, vertexColors: true, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+      const pts = new THREE.Points(geo, mat); scene.add(pts);
+      let mx = 0, my = 0, visible = true;
+      window.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(host);
+      function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }
+      new ResizeObserver(size).observe(host); size();
+      const clock = new THREE.Clock();
+      (function loop() {
+        requestAnimationFrame(loop); if (!visible) return;
+        const tm = clock.getElapsedTime();
+        pts.rotation.y = tm * 0.02 + mx * 0.25; pts.rotation.x = Math.sin(tm * 0.1) * 0.05 + my * 0.15;
+        renderer.render(scene, camera);
+      })();
+    })();
+
+    // ---------- 3D map: districts extruded by case count, gentle auto-rotation, hover and select
+    let ready = false; let renderer, scene, camera, controls, meshes = [], hovered = null, running = false, edgeGroup;
+    function build() {
+      const host = document.getElementById('map3d');
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+      host.appendChild(renderer.domElement);
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+      camera.up.set(0, 0, 1); // the map lies flat; districts rise along Z
+      camera.position.set(0, -13.5, 12.5);
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.autoRotate = !M.reduceMotion; controls.autoRotateSpeed = 0.55;
+      controls.minDistance = 9; controls.maxDistance = 30; controls.maxPolarAngle = Math.PI * 0.42; controls.enablePan = false; controls.target.set(0, 0, 0.4);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const key = new THREE.DirectionalLight(0xfff1d6, 1.4); key.position.set(-6, -8, 14); scene.add(key);
+      const rim = new THREE.PointLight(0xF59E0B, 12, 40); rim.position.set(6, 6, 6); scene.add(rim);
+
+      const ox = M.width / 2, oy = M.height / 2;
+      const root = new THREE.Group(); scene.add(root);
+      edgeGroup = new THREE.Group(); root.add(edgeGroup);
+      // glow plate under the map
+      const plate = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.06 }));
+      plate.position.z = -0.02; root.add(plate);
+      M.shapes.forEach((s) => {
+        const shapes = s.rings.map((ring) => new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2((x - ox) * S, -(y - oy) * S))));
+        const depth = M.heightFor(s.id);
+        const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false });
+        const mat = new THREE.MeshStandardMaterial({ color: M.fillFor(s.id), roughness: 0.55, metalness: 0.15, emissive: 0x000000 });
+        const mesh = new THREE.Mesh(geo, mat); mesh.userData = { id: s.id, depth };
+        mesh.scale.z = M.reduceMotion ? 1 : 0.001; // grows in
+        root.add(mesh); meshes.push(mesh);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.55 }));
+        edges.userData.mesh = mesh; edgeGroup.add(edges);
+      });
+      const ray = new THREE.Raycaster(); const pointer = new THREE.Vector2();
+      function pick(e) {
+        const r = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+        ray.setFromCamera(pointer, camera);
+        const hit = ray.intersectObjects(meshes)[0];
+        return hit ? hit.object : null;
+      }
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        const m = pick(e);
+        if (hovered && hovered !== m) hovered.material.emissive.setHex(0x000000);
+        hovered = m;
+        if (m) { m.material.emissive.setHex(0x3a2405); M.onHover(m.userData.id, e.clientX, e.clientY); renderer.domElement.style.cursor = 'pointer'; }
+        else { M.onHover(null); renderer.domElement.style.cursor = 'grab'; }
+      });
+      renderer.domElement.addEventListener('pointerleave', () => { if (hovered) hovered.material.emissive.setHex(0x000000); hovered = null; M.onHover(null); });
+      let down = null;
+      renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; controls.autoRotate = false; });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) { const m = pick(e); if (m) M.onSelect(m.userData.id); }
+        down = null;
+      });
+      function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }
+      new ResizeObserver(size).observe(host); size();
+      paint();
+      const start = performance.now();
+      (function loop() {
+        requestAnimationFrame(loop); if (!running) return;
+        const g = Math.min(1, (performance.now() - start) / 1400); const ease = 1 - Math.pow(1 - g, 3);
+        meshes.forEach((m, i) => { const k = Math.min(1, Math.max(0, ease * 1.4 - i * 0.008)); if (!M.reduceMotion) m.scale.z = Math.max(0.001, k); });
+        controls.update(); renderer.render(scene, camera);
+      })();
+    }
+    function paint() {
+      const sel = M.selected();
+      meshes.forEach((m) => {
+        m.material.color.set(M.fillFor(m.userData.id));
+        m.position.z = m.userData.id === sel ? 0.35 : 0;
+        m.material.emissive.setHex(m.userData.id === sel ? 0x4a2c06 : 0x000000);
+      });
+      edgeGroup.children.forEach((e) => { e.position.z = e.userData.mesh.position.z; e.scale.z = e.userData.mesh.scale.z; e.material.color.setHex(e.userData.mesh.userData.id === sel ? 0xfde68a : 0xF59E0B); });
+    }
+    window.CLTS3D = {
+      show() { if (!ready) { build(); ready = true; } running = true; },
+      pause() { running = false; },
+      select() { if (ready) paint(); },
+      repaint() { if (ready) paint(); },
+    };
+    // keep edges following the growth animation
+    setInterval(() => { if (ready && running) edgeGroup.children.forEach((e) => { e.scale.z = e.userData.mesh.scale.z; }); }, 60);
+    window.dispatchEvent(new Event('clts3d-ready'));
+  </script><!--3D-END-->
+</body>
+</html>

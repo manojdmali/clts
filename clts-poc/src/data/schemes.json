@@ -1,0 +1,74 @@
+[
+  {
+    "id": "rte",
+    "name": "Right to Education — school admission",
+    "nameHi": "शिक्षा का अधिकार — विद्यालय प्रवेश",
+    "department": "education",
+    "reason": "The child is under 14 and can be admitted to school.",
+    "reasonHi": "बच्चा 14 वर्ष से कम है और विद्यालय में दाखिल हो सकता है।",
+    "rule": { "maxAge": 14 }
+  },
+  {
+    "id": "kanya",
+    "name": "Education support for the girl child",
+    "nameHi": "बालिका शिक्षा सहायता",
+    "department": "education",
+    "reason": "The girl can receive education support.",
+    "reasonHi": "बालिका को शिक्षा सहायता मिल सकती है।",
+    "rule": { "maxAge": 18, "genders": ["female"] }
+  },
+  {
+    "id": "scholarship",
+    "name": "Scholarship for SC, ST, OBC and EBC students",
+    "nameHi": "अनुसूचित जाति, जनजाति, पिछड़ा एवं अत्यंत पिछड़ा वर्ग छात्रवृत्ति",
+    "department": "education",
+    "reason": "The child's category is eligible for a scholarship.",
+    "reasonHi": "बच्चे की श्रेणी छात्रवृत्ति के लिए योग्य है।",
+    "rule": { "maxAge": 18, "castes": ["SC", "ST", "OBC", "EBC"] }
+  },
+  {
+    "id": "skill",
+    "name": "Skill training (ages 14 to 17)",
+    "nameHi": "कौशल प्रशिक्षण (14 से 17 वर्ष)",
+    "department": "education",
+    "reason": "The child is 14 to 17 and can join skill training.",
+    "reasonHi": "बच्चा 14 से 17 वर्ष का है और कौशल प्रशिक्षण ले सकता है।",
+    "rule": { "minAge": 14, "maxAge": 17 }
+  },
+  {
+    "id": "parvarish",
+    "name": "Parvarish — care and protection support",
+    "nameHi": "पारवरिश — देखभाल और संरक्षण सहायता",
+    "department": "social_welfare",
+    "reason": "The child needs care and protection support.",
+    "reasonHi": "बच्चे को देखभाल और संरक्षण सहायता की जरूरत है।",
+    "rule": { "maxAge": 18 }
+  },
+  {
+    "id": "shatabdi",
+    "name": "Bihar Shatabdi unorganised worker social security",
+    "nameHi": "बिहार शताब्दी असंगठित कामगार सामाजिक सुरक्षा योजना",
+    "department": "social_welfare",
+    "reason": "Family income is within the limit for this social security scheme.",
+    "reasonHi": "परिवार की आय इस सामाजिक सुरक्षा योजना की सीमा में है।",
+    "rule": { "maxIncome": 300000 }
+  },
+  {
+    "id": "compensation",
+    "name": "Rehabilitation compensation under child labour law",
+    "nameHi": "बाल श्रम कानून के तहत पुनर्वास मुआवजा",
+    "department": "labour",
+    "reason": "Every rescued child is considered for rehabilitation compensation.",
+    "reasonHi": "हर बचाए गए बच्चे के लिए पुनर्वास मुआवजे पर विचार होता है।",
+    "rule": {}
+  },
+  {
+    "id": "health_screen",
+    "name": "Health check and nutrition",
+    "nameHi": "स्वास्थ्य जाँच और पोषण",
+    "department": "health",
+    "reason": "Every rescued child is offered a health check and nutrition support.",
+    "reasonHi": "हर बचाए गए बच्चे की स्वास्थ्य जाँच और पोषण सहायता होती है।",
+    "rule": {}
+  }
+]

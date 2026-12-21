@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "CLTS Field - Child Labour Tracking System",
+  "short_name": "CLTS Field",
+  "description": "Rescue capture with photo and GPS, offline outbox, one-tap approvals and alerts for field officers. Shares data with the CLTS web portal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0a5a41",
+  "lang": "hi",
+  "categories": ["government", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
