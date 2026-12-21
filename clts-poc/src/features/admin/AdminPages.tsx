@@ -1,15 +1,13 @@
 import { DataTable } from '../../components/DataTable.tsx'
 import { useMemo, useState } from 'react'
-import { Pager, usePaged } from '../../components/listing.tsx'
 import { useTranslation } from 'react-i18next'
-import { acts, blocks, districts, stations, users } from '../../data/masters.ts'
-import { schemes } from '../../lib/schemes.ts'
+import { districts, users } from '../../data/masters.ts'
 import { deriveAlerts } from '../../store/alerts.ts'
 import { useStore } from '../../store/Store.tsx'
 import type { AuditAction, RoleId } from '../../store/types.ts'
 import { workQueue } from '../../store/workflow.ts'
 import { formatDateTime, pickText } from '../../lib/format.ts'
-import { Button, DetailGrid, Notice, PageHeading, ScreenBar, Section, SelectInput, Stat } from '../../components/ui.tsx'
+import { Button, DetailGrid, PageHeading, ScreenBar, Section, SelectInput, Stat } from '../../components/ui.tsx'
 import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
 import { Check, LayoutGrid, MapPinned, Minus, ShieldCheck, Workflow } from 'lucide-react'
 import { SCREENS, canOpen, dataScope } from '../../app/access.ts'
@@ -64,94 +62,6 @@ export function AdminHome() {
           <li>{t('admin.backup')}</li>
           <li>{t('admin.security')}</li>
         </ul>
-      </Section>
-    </div>
-  )
-}
-
-export function MastersPage() {
-  const { t } = useTranslation()
-  const { user, locale } = useStore()
-  const [filter, setFilter] = useState('')
-  const query = filter.trim().toLowerCase()
-  const match = (text: string) => text.toLowerCase().includes(query)
-  const districtRows = useMemo(
-    () => districts.filter((item) => match(`${item.name} ${item.nameHi} ${item.division}`)),
-    [query],
-  )
-  const blockRows = useMemo(() => blocks.filter((item) => match(`${item.name} ${item.nameHi}`)), [query])
-  const stationRows = useMemo(() => stations.filter((item) => match(`${item.name} ${item.nameHi}`)), [query])
-  const districtPage = usePaged(districtRows, 8)
-  const blockPage = usePaged(blockRows, 8)
-  const stationPage = usePaged(stationRows, 8)
-  if (!user || user.role !== 'admin') return <Notice tone="warn">{t('common.notAllowed')}</Notice>
-  return (
-    <div className="grid gap-5">
-      <PageHeading title={t('admin.mastersTitle')} lede={t('admin.mastersLede')} />
-      <input
-        className="min-h-12 max-w-md rounded-xl border border-slate-300 px-3"
-        value={filter}
-        placeholder={t('admin.filter')}
-        aria-label={t('admin.filter')}
-        onChange={(event) => setFilter(event.target.value)}
-      />
-      <Section title={t('admin.districts')}>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {districtPage.slice.map((item) => (
-            <li key={item.id}>
-              {pickText(locale, item.name, item.nameHi)} — {pickText(locale, item.division, item.divisionHi)}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-3">
-          <Pager
-            page={districtPage.page}
-            pages={districtPage.pages}
-            from={districtPage.from}
-            to={districtPage.to}
-            total={districtPage.total}
-            onPage={districtPage.setPage}
-          />
-        </div>
-      </Section>
-      <Section title={t('admin.blocks')}>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {blockPage.slice.map((item) => (
-            <li key={item.id}>{pickText(locale, item.name, item.nameHi)}</li>
-          ))}
-        </ul>
-        <div className="mt-3">
-          <Pager page={blockPage.page} pages={blockPage.pages} from={blockPage.from} to={blockPage.to} total={blockPage.total} onPage={blockPage.setPage} />
-        </div>
-      </Section>
-      <Section title={t('admin.stations')}>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {stationPage.slice.map((item) => (
-            <li key={item.id}>{pickText(locale, item.name, item.nameHi)}</li>
-          ))}
-        </ul>
-        <div className="mt-3">
-          <Pager
-            page={stationPage.page}
-            pages={stationPage.pages}
-            from={stationPage.from}
-            to={stationPage.to}
-            total={stationPage.total}
-            onPage={stationPage.setPage}
-          />
-        </div>
-      </Section>
-      <Section title={t('admin.acts')}>
-        {acts.map((item) => (
-          <p key={item.id}>{pickText(locale, item.name, item.nameHi)}</p>
-        ))}
-      </Section>
-      <Section title={t('admin.schemes')}>
-        {schemes.map((item) => (
-          <p key={item.id}>
-            {pickText(locale, item.name, item.nameHi)} — {t(`dept.${item.department}`)}
-          </p>
-        ))}
       </Section>
     </div>
   )

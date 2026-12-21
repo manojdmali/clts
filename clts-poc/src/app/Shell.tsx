@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Bell,
+  ChevronDown,
   BarChart3,
   BookUser,
   Database,
@@ -22,7 +23,9 @@ import {
   X,
 } from 'lucide-react'
 import { useStore } from '../store/Store.tsx'
-import { SCREEN_ACCESS, screenForPath } from './access.ts'
+import { SCREEN_ACCESS, canSeeReport, screenForPath } from './access.ts'
+import { REPORT_GROUPS } from '../features/reports/ReportsPage.tsx'
+import type { RoleId } from '../store/types.ts'
 import { deriveAlerts } from '../store/alerts.ts'
 import { canViewCase } from '../store/workflow.ts'
 import { pickText } from '../lib/format.ts'
@@ -69,6 +72,18 @@ const navGroups: Array<{ key: string; items: string[] }> = [
   { key: 'account', items: ['profile'] },
 ]
 
+/** Sub-menus shown under a menu link: report groups and the three registers. */
+function subnavFor(key: string, role: RoleId): Array<{ id: string; to: string; label: string }> {
+  if (key === 'reports')
+    return REPORT_GROUPS.filter((group) => group.ids.some((id) => canSeeReport(role, id))).map((group) => ({
+      id: group.key,
+      to: `/app/reports?group=${group.key}`,
+      label: `reports.groups.${group.key}`,
+    }))
+  if (key === 'registers') return ['middlemen', 'ngos', 'mukhias'].map((tab) => ({ id: tab, to: `/app/registers?tab=${tab}`, label: `registers.tabs.${tab}` }))
+  return []
+}
+
 const COLLAPSE_KEY = 'clts-sidebar-collapsed'
 
 export function Shell() {
@@ -79,6 +94,7 @@ export function Shell() {
   const [query, setQuery] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [openSub, setOpenSub] = useState<Record<string, boolean>>({})
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSE_KEY) === '1'
@@ -165,7 +181,10 @@ export function Shell() {
                 const Icon = navIcon[key as keyof typeof navIcon] ?? LayoutDashboard
                 const label = t(`nav.${key}`)
                 const badge = key === 'alerts' && unseen > 0 ? unseen : 0
-                return (
+                const sub = rail ? [] : subnavFor(key, user.role)
+                const here = location.pathname.startsWith(href[key] ?? '/app')
+                const expanded = sub.length > 0 && (openSub[key] ?? here)
+                const link = (
                   <NavLink
                     key={key}
                     to={href[key] ?? '/app'}
@@ -189,6 +208,42 @@ export function Shell() {
                       </>
                     )}
                   </NavLink>
+                )
+                if (!sub.length) return link
+                const current = new URLSearchParams(location.search).get(key === 'reports' ? 'group' : 'tab')
+                return (
+                  <div key={key} className="grid gap-0.5">
+                    <div className="relative">
+                      {link}
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-label={t(expanded ? 'nav.collapseSub' : 'nav.expandSub', { name: label })}
+                        onClick={() => setOpenSub({ ...openSub, [key]: !expanded })}
+                        className={`absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg ${here ? 'text-slate-500 hover:bg-slate-100' : 'text-white/60 hover:bg-white/10'}`}
+                      >
+                        <ChevronDown aria-hidden size={15} className={`transition ${expanded ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+                    {expanded ? (
+                      <ul className="ml-5 grid gap-0.5 border-l border-white/15 py-1 pl-3">
+                        {sub.map((item) => {
+                          const active = here && current === item.id
+                          return (
+                            <li key={item.id}>
+                              <Link
+                                to={item.to}
+                                className={`relative block truncate rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${active ? 'bg-white/15 text-white' : 'text-white/65 hover:bg-white/10 hover:text-white'}`}
+                              >
+                                {active ? <span className="absolute -left-[13px] top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-amber-400" aria-hidden="true" /> : null}
+                                {t(item.label)}
+                              </Link>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : null}
+                  </div>
                 )
               })}
             </div>

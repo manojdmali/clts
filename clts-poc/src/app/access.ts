@@ -65,6 +65,6 @@ export function sectionOf(entry: Pick<AuditEntry, 'action' | 'summaryParams' | '
   if (entry.action === 'login' || entry.action === 'logout' || entry.action === 'timeout') return 'session'
   if (entry.action === 'export') return 'reports'
   if (entry.action === 'sync' || entry.channel === 'mobile') return 'field'
-  if (entry.action === 'reset') return 'admin'
+  if (entry.action === 'reset' || entry.action === 'master') return 'admin'
   return 'cases'
 }

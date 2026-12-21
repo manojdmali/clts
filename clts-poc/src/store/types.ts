@@ -351,6 +351,7 @@ export type AuditAction =
   | 'sync'
   | 'reset'
   | 'navigate'
+  | 'master'
 
 export interface AuditEntry {
   id: string

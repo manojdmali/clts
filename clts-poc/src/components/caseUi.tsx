@@ -35,7 +35,7 @@ export function childLabel(childCase: ChildCase, locale: 'en' | 'hi') {
   return pickText(locale, childCase.name, childCase.nameHi)
 }
 
-function demoPortrait(gender: ChildCase['gender']) {
+export function demoPortrait(gender: ChildCase['gender']) {
   if (gender === 'female') return publicUrl('/demo-child-female.jpg')
   if (gender === 'male') return publicUrl('/demo-child-male.jpg')
   return ''

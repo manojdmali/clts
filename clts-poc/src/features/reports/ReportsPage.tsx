@@ -1,8 +1,8 @@
-import { useMemo, useState, type ComponentType } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useMemo, useState, type ComponentType, type ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { ArrowLeft, ArrowRight, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, Eye, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, Users } from 'lucide-react'
 import { canOpen, canSeeReport, dataScope } from '../../app/access.ts'
 import { canViewCase } from '../../store/workflow.ts'
 import { actById, districts, userById } from '../../data/masters.ts'
@@ -14,8 +14,9 @@ import type { AuditEntry, CaseStatus, ChildCase, Locale } from '../../store/type
 import { districtLabel } from '../../components/caseUi.tsx'
 import registers from '../../data/registers.json'
 import { EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
-import { DataTable } from '../../components/DataTable.tsx'
+import { DataTable, type Column } from '../../components/DataTable.tsx'
 import { Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
+import { DetailList, Modal } from '../../components/Modal.tsx'
 import { BreakupHead, caseYear, isBreakup } from './BreakupHead.tsx'
 
 export const REPORT_IDS = [
@@ -42,6 +43,7 @@ export const REPORT_IDS = [
 ] as const
 type ReportId = (typeof REPORT_IDS)[number]
 type Period = 'all' | 'day' | 'week' | 'month'
+type ReportRow = { index: number; cells: Array<string | number> }
 
 const REHABILITATED: CaseStatus[] = ['rehab_in_progress', 'card_issued', 'monitoring', 'closed']
 
@@ -410,14 +412,22 @@ export function ReportsHome() {
   const navigate = useNavigate()
   const { user, locale } = useStore()
   const [query, setQuery] = useState('')
-  const [group, setGroup] = useState('all')
+  const [params, setParams] = useSearchParams()
+  const group = params.get('group') ?? 'all'
+  const setGroup = (next: string) => setParams(next === 'all' ? {} : { group: next })
+  const [preview, setPreview] = useState<ReportId | null>(null)
   const { visible, auditRows } = useReportScope('all', user && dataScope(user.role) === 'district' ? user.districtId ?? '' : '')
   const allowed = useMemo(() => (user ? ORDERED.filter((id) => canSeeReport(user.role, id)) : []), [user])
-  const counts = useMemo(
-    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows).rows.length])),
+  const built = useMemo(
+    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows)])) as Record<ReportId, Report>,
     [allowed, visible, t, locale, auditRows],
   )
+  const counts = Object.fromEntries(allowed.map((id) => [id, built[id].rows.length])) as Record<ReportId, number>
   if (!user) return null
+  const stamp = (id: ReportId): Report => ({
+    ...built[id],
+    subtitle: `${t('reports.period.all')} · ${t('reports.generated', { when: formatDateTime(new Date().toISOString(), locale), name: pickText(locale, user.name, user.nameHi) })}`,
+  })
   const q = query.trim().toLowerCase()
   const shown = allowed.filter((id) => {
     if (group !== 'all' && groupOf(id).key !== group) return false
@@ -486,33 +496,199 @@ export function ReportsHome() {
           const g = groupOf(id)
           const Icon = g.icon
           return (
-            <li key={id}>
-              <Link
-                to={`/app/reports/${id}`}
-                className="group flex h-full flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-md"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{t(`reports.groups.${g.key}`)}</span>
+            <li key={id} className="group flex h-full flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-md">
+              <span className="flex items-start justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <Icon className="h-5 w-5" aria-hidden />
                 </span>
-                <span>
-                  <span className="block font-bold leading-snug text-ink group-hover:text-brand-800">{t(`reports.${id}.title`)}</span>
-                  <span className="mt-1 block text-sm text-slate-600">{t(`reports.${id}.lede`)}</span>
-                </span>
-                <span className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
-                  <span className="font-semibold text-slate-500">{t('reports.rows', { count: counts[id] ?? 0 })}</span>
-                  <span className="inline-flex items-center gap-1 font-bold text-brand-800">
-                    {t('reports.open')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                </span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{t(`reports.groups.${g.key}`)}</span>
+              </span>
+              <Link to={`/app/reports/${id}`} className="block">
+                <span className="block font-bold leading-snug text-ink group-hover:text-brand-800">{t(`reports.${id}.title`)}</span>
+                <span className="mt-1 block text-sm text-slate-600">{t(`reports.${id}.lede`)}</span>
               </Link>
+              <span className="text-xs font-semibold text-slate-500">{t('reports.rows', { count: counts[id] ?? 0 })} · {built[id].header.length} {t('reports.columns')}</span>
+              <span className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => setPreview(id)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-800">
+                  <Eye className="h-3.5 w-3.5" aria-hidden /> {t('reports.quickView')}
+                </button>
+                <DownloadIcons report={stamp(id)} id={id} />
+                <Link to={`/app/reports/${id}`} className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg bg-brand-700 px-2.5 text-xs font-bold text-white hover:bg-brand-800">
+                  {t('reports.open')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </span>
             </li>
           )
         })}
       </ul>
+
+      <Modal
+        open={Boolean(preview)}
+        onClose={() => setPreview(null)}
+        size="lg"
+        icon={preview ? (() => { const PreviewIcon = groupOf(preview).icon; return <PreviewIcon className="h-5 w-5" aria-hidden /> })() : null}
+        title={preview ? t(`reports.${preview}.title`) : ''}
+        subtitle={preview ? `${t(`reports.groups.${groupOf(preview).key}`)} · ${t(`reports.${preview}.lede`)}` : ''}
+        footer={
+          preview ? (
+            <>
+              <button type="button" onClick={() => setPreview(null)} className="inline-flex h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700">
+                {t('common.close')}
+              </button>
+              <Link to={`/app/reports/${preview}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-700 px-3 text-sm font-bold text-white hover:bg-brand-800">
+                {t('reports.openFull')} <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </>
+          ) : null
+        }
+      >
+        {preview ? <ReportPreview report={stamp(preview)} id={preview} /> : null}
+      </Modal>
     </div>
+  )
+}
+
+const PREVIEW_ROWS = 8
+
+/** Quick look at a report: size, the first rows, and the downloads. */
+function ReportPreview({ report, id }: { report: Report; id: ReportId }) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          [t('reports.rowsLabel'), report.rows.length],
+          [t('reports.columnsLabel'), report.header.length],
+          [t('reports.periodLabel'), t('reports.period.all')],
+        ].map(([label, value]) => (
+          <div key={String(label)} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-lg font-bold text-ink">{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-xl border border-slate-200">
+        <div className="max-h-72 overflow-auto">
+          <table className="w-full min-w-[36rem] text-left text-sm">
+            <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-600">
+              <tr>
+                {report.header.map((head) => (
+                  <th key={head} className="whitespace-nowrap px-3 py-2 font-bold">{head}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {report.rows.slice(0, PREVIEW_ROWS).map((row, index) => (
+                <tr key={index} className="border-t border-slate-100">
+                  {row.map((cell, c) => (
+                    <td key={c} className="px-3 py-1.5">{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-500">
+          {report.rows.length === 0 ? t('reports.empty') : t('reports.previewNote', { shown: Math.min(PREVIEW_ROWS, report.rows.length), total: report.rows.length })}
+        </p>
+      </div>
+      <DownloadPanel report={report} id={id} />
+    </div>
+  )
+}
+
+function useDownloads(report: Report, id: ReportId) {
+  const { t } = useTranslation()
+  const { logExport } = useStore()
+  const what = t(`reports.${id}.title`)
+  const file = `clts-${id}-${todayISO()}`
+  return {
+    excel: () => {
+      downloadXlsx(`${file}.xlsx`, report)
+      logExport(`${what} (Excel)`)
+    },
+    pdf: () => {
+      const ok = printReport(report, t('reports.footer'))
+      if (ok) logExport(`${what} (PDF)`)
+      return ok
+    },
+    csv: () => {
+      downloadCsvReport(`${file}.csv`, report)
+      logExport(`${what} (CSV)`)
+    },
+    file,
+    what,
+  }
+}
+
+/** Three small download buttons for a catalogue card. */
+function DownloadIcons({ report, id }: { report: Report; id: ReportId }) {
+  const { t } = useTranslation()
+  const run = useDownloads(report, id)
+  const cls = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-brand-600 hover:text-brand-800'
+  return (
+    <>
+      <button type="button" className={cls} title={t('reports.excel')} aria-label={`${t('reports.excel')}: ${run.what}`} onClick={run.excel}>
+        <FileSpreadsheet className="h-4 w-4" aria-hidden />
+      </button>
+      <button type="button" className={cls} title={t('reports.pdf')} aria-label={`${t('reports.pdf')}: ${run.what}`} onClick={run.pdf}>
+        <Printer className="h-4 w-4" aria-hidden />
+      </button>
+      <button type="button" className={cls} title="CSV" aria-label={`CSV: ${run.what}`} onClick={run.csv}>
+        <FileDown className="h-4 w-4" aria-hidden />
+      </button>
+    </>
+  )
+}
+
+/** Download section: one tile per format, and this officer's recent downloads of the report. */
+function DownloadPanel({ report, id }: { report: Report; id: ReportId }) {
+  const { t } = useTranslation()
+  const { user, audit, locale } = useStore()
+  const run = useDownloads(report, id)
+  const [blocked, setBlocked] = useState(false)
+  const recent = audit.filter((entry) => entry.action === 'export' && entry.userId === user?.id && String(entry.summaryParams.what ?? '').startsWith(run.what)).slice(0, 4)
+  const tiles = [
+    { key: 'excel', icon: FileSpreadsheet, title: t('reports.excel'), body: t('reports.excelBody'), name: `${run.file}.xlsx`, go: () => run.excel() },
+    { key: 'pdf', icon: Printer, title: t('reports.pdf'), body: t('reports.pdfBody'), name: t('reports.pdfName'), go: () => setBlocked(!run.pdf()) },
+    { key: 'csv', icon: FileDown, title: 'CSV', body: t('reports.csvBody'), name: `${run.file}.csv`, go: () => run.csv() },
+  ]
+  return (
+    <section aria-labelledby={`dl-${id}`} className="rounded-2xl border border-slate-200 bg-white p-3">
+      <h3 id={`dl-${id}`} className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
+        <Download className="h-4 w-4 text-brand-700" aria-hidden /> {t('reports.downloadTitle')}
+      </h3>
+      {blocked ? <Notice tone="warn">{t('reports.popup')}</Notice> : null}
+      <div className="grid gap-2 sm:grid-cols-3">
+        {tiles.map((tile) => (
+          <button key={tile.key} type="button" onClick={tile.go} className="group flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-brand-600 hover:bg-brand-50/40">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 group-hover:bg-brand-700 group-hover:text-white">
+              <tile.icon className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-ink">{tile.title}</span>
+              <span className="block text-xs text-slate-600">{tile.body}</span>
+              <span className="mt-1 block truncate font-mono text-[11px] text-slate-400">{tile.name}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 border-t border-slate-100 pt-2">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t('reports.recentDownloads')}</p>
+        {recent.length === 0 ? (
+          <p className="mt-1 text-xs text-slate-500">{t('reports.noDownloads')}</p>
+        ) : (
+          <ul className="mt-1 grid gap-1">
+            {recent.map((entry) => (
+              <li key={entry.id} className="flex justify-between gap-2 text-xs">
+                <span className="truncate text-slate-700">{String(entry.summaryParams.what)}</span>
+                <span className="shrink-0 tabular-nums text-slate-500">{formatDateTime(entry.at, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -525,6 +701,7 @@ export function ReportsPage() {
   const [period, setPeriod] = useState<Period>('all')
   const [districtId, setDistrictId] = useState(() => (user && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''))
   const [blocked, setBlocked] = useState(false)
+  const [rowView, setRowView] = useState<number | null>(null)
   const selected: ReportId = isReportId(reportId) ? reportId : 'district'
   const { visible, auditRows } = useReportScope(period, districtId)
   const year = caseYear(visible.map((item) => item.rescueDate))
@@ -659,20 +836,76 @@ export function ReportsPage() {
         title={t('reports.rows', { count: report.rows.length })}
         rows={report.rows.map((cells, rowIndex) => ({ index: rowIndex, cells }))}
         rowKey={(row) => String(row.index)}
-        columns={report.header.map((head, c) => ({
+        columns={report.header.map((head, c): Column<ReportRow> => ({
           key: `c${c}`,
           header: head,
-          sort: (row: { cells: Array<string | number> }) => {
+          sort: (row: ReportRow) => {
             const cell = row.cells[c]
             const n = typeof cell === 'number' ? cell : Number(String(cell).replace(/[,%₹\s]/g, ''))
             return Number.isFinite(n) && String(cell).trim() !== '' ? n : String(cell ?? '')
           },
-          search: (row: { cells: Array<string | number> }) => String(row.cells[c] ?? ''),
-          cell: (row: { cells: Array<string | number> }) => row.cells[c],
-        }))}
+          search: (row: ReportRow) => String(row.cells[c] ?? ''),
+          cell: (row: ReportRow) => row.cells[c],
+        })).concat([
+          {
+            key: 'view',
+            header: '',
+            cell: (row: ReportRow) => (
+              <button type="button" onClick={() => setRowView(row.index)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-800">
+                <Eye className="h-3.5 w-3.5" aria-hidden /> {t('reports.view')}
+              </button>
+            ),
+          },
+        ])}
         empty={t('reports.empty')}
         minWidth="40rem"
       />
+
+      <DownloadPanel report={report} id={selected} />
+
+      <Modal
+        open={rowView !== null}
+        onClose={() => setRowView(null)}
+        icon={<GroupIcon className="h-5 w-5" aria-hidden />}
+        title={rowView !== null ? String(report.rows[rowView]?.[0] ?? '') : ''}
+        subtitle={`${what} · ${t('reports.rowOf', { n: (rowView ?? 0) + 1, total: report.rows.length })}`}
+        footer={
+          rowView !== null ? (
+            <>
+              <button type="button" disabled={rowView <= 0} onClick={() => setRowView(rowView - 1)} className="mr-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40">
+                <ArrowLeft className="h-4 w-4" aria-hidden /> {t('common.prev')}
+              </button>
+              <button type="button" disabled={rowView >= report.rows.length - 1} onClick={() => setRowView(rowView + 1)} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40">
+                {t('common.next')} <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const one = { ...report, rows: [report.rows[rowView]] }
+                  downloadCsvReport(`${file}-row-${rowView + 1}.csv`, one)
+                  logExport(`${what} (CSV, 1 row)`)
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700"
+              >
+                <FileDown className="h-4 w-4" aria-hidden /> {t('reports.rowCsv')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = printReport({ ...report, rows: [report.rows[rowView]] }, t('reports.footer'))
+                  setBlocked(!ok)
+                  if (ok) logExport(`${what} (PDF, 1 row)`)
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-700 px-3 text-sm font-bold text-white"
+              >
+                <Printer className="h-4 w-4" aria-hidden /> {t('reports.rowPdf')}
+              </button>
+            </>
+          ) : null
+        }
+      >
+        {rowView !== null && report.rows[rowView] ? <DetailList items={report.header.map((head, c): [string, ReactNode] => [head, report.rows[rowView][c]])} /> : null}
+      </Modal>
 
       <div className="flex flex-wrap justify-between gap-2">
         {index > 0 ? (

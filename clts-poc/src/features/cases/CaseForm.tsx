@@ -13,6 +13,8 @@ import type { ChildCase, ChildProfile, EducationLevel, Gender, MaritalStatus, Re
 import { EDUCATION_LEVELS, HOME_STATE, MARITAL_STATUSES, blankProfile } from '../../store/records.ts'
 import { BrandLogo } from '../../components/Brand.tsx'
 import { Button, Field, FileField, Notice, SelectInput, TextInput } from '../../components/ui.tsx'
+import { PhotoCapture, shrinkImage } from '../../components/PhotoCapture.tsx'
+import { Check, MapPin, Paperclip, Printer, ScanLine, UserRound, Users } from 'lucide-react'
 
 interface FormState {
   name: string
@@ -205,21 +207,9 @@ export function CaseForm() {
     return next
   }
 
-  function readPhoto(file: File) {
-    const reader = new FileReader()
-    reader.onload = () => update({ photoFileName: file.name, photoDataUrl: String(reader.result ?? '') })
-    reader.readAsDataURL(file)
-  }
-
   async function useSamplePhoto() {
     const response = await fetch(publicUrl('/child/child-card.jpg'))
-    const blob = await response.blob()
-    const dataUrl = await new Promise<string>((resolve) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result ?? ''))
-      reader.readAsDataURL(blob)
-    })
-    update({ photoFileName: 'sample-photo.jpg', photoDataUrl: dataUrl })
+    update({ photoFileName: 'sample-photo.jpg', photoDataUrl: await shrinkImage(await response.blob()) })
   }
 
   function fields() {
@@ -244,28 +234,62 @@ export function CaseForm() {
   }
 
   const verifyUrl = existing ? `${window.location.origin}${publicUrl(`/verify/${existing.childId}`)}` : ''
+  const resolved = resolvedAge(form)
+  const sectionDone = {
+    child: Boolean(form.name.trim() && resolved >= 1 && resolved <= 17 && form.photoDataUrl),
+    rescue: Boolean(form.rescueDate && form.rescuePlace.trim() && form.employerName.trim() && form.natureOfWork.trim() && form.producedOn),
+    family: Boolean(form.guardianName.trim() && form.profile.village.trim()),
+    docs: Boolean(form.memoFileName && form.firFileName),
+  }
+  const sections = [
+    { key: 'child', id: 'sec-child', icon: UserRound, title: t('form.sectionChild'), hint: t('form.hintChild') },
+    { key: 'rescue', id: 'sec-rescue', icon: MapPin, title: t('form.sectionRescue'), hint: t('form.hintRescue') },
+    { key: 'family', id: 'sec-family', icon: Users, title: t('form.sectionFamily'), hint: t('form.hintFamily') },
+    { key: 'docs', id: 'sec-docs', icon: Paperclip, title: t('form.sectionDocs'), hint: t('form.hintDocs') },
+  ] as const
+  const doneCount = Object.values(sectionDone).filter(Boolean).length
+  const plain = (title: string) => title.replace(/^\s*\d+\.\s*/, '')
+  const sectionHead = (index: number) => {
+    const section = sections[index]
+    const Icon = section.icon
+    const done = sectionDone[section.key]
+    return (
+      <header className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${done ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-800'}`}>
+          {done ? <Check size={17} aria-hidden /> : index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+            <Icon size={16} aria-hidden className="text-slate-400" /> {plain(section.title)}
+          </h2>
+          <p className="text-xs text-slate-500">{section.hint}</p>
+        </div>
+      </header>
+    )
+  }
+  const card = 'scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm'
 
   return (
-    <div className="reg-sheet mx-auto max-w-5xl border border-ink bg-white">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink px-4 py-3">
-        <div className="min-w-0">
-          <BrandLogo className="h-10" />
-          <p className="mt-2 text-xs font-bold tracking-wide uppercase">{t('app.gov')}</p>
-          <h1 className="text-lg font-bold">{existing ? t('form.editTitle') : t('form.title')}</h1>
-          <p className="text-sm text-slate-700">{t('form.lede')}</p>
-          {existing ? <p className="mt-1 font-mono text-sm font-bold">{existing.childId}</p> : null}
+    <div className="reg-sheet mx-auto grid max-w-7xl gap-4">
+      <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm sm:px-5">
+        <BrandLogo className="h-10 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-amber-700">{t('app.gov')}</p>
+          <h1 className="text-xl font-bold leading-tight text-ink">{existing ? t('form.editTitle') : t('form.title')}</h1>
+          <p className="text-sm text-slate-600">{t('form.lede')}</p>
         </div>
         {existing ? (
-          <div className="flex items-center gap-2">
-            <QRCodeSVG value={verifyUrl} size={88} marginSize={0} title={existing.childId} />
-            <p className="max-w-28 text-xs">{t('card.scan')}</p>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+            <QRCodeSVG value={verifyUrl} size={64} marginSize={0} title={existing.childId} />
+            <div>
+              <p className="text-[11px] font-semibold uppercase text-slate-500">{t('card.idLabel')}</p>
+              <p className="font-mono text-sm font-bold">{existing.childId}</p>
+            </div>
           </div>
         ) : null}
-      </header>
-      <div className="grid gap-4 p-4">
-      <div className="no-print">
         <Button
           variant="secondary"
+          className="no-print rounded-lg"
           onClick={() => {
             setScanned(true)
             update({
@@ -276,341 +300,338 @@ export function CaseForm() {
             })
           }}
         >
-          {t('form.scan')}
+          <ScanLine size={16} aria-hidden /> {t('form.scan')}
         </Button>
-      </div>
-      {scanned ? <Notice tone="ok">{t('form.scanHelp')}</Notice> : null}
-      {errors.length > 0 ? (
-        <Notice tone="danger">
-          {t('common.required')} {errors.map((key) => t(key)).join(' ')}
-        </Notice>
-      ) : null}
-      <section className="border border-ink">
-        <h2 className="border-b border-ink bg-[#f4f6f8] px-3 py-2 text-sm font-bold uppercase">{t('form.sectionChild')}</h2>
-        <div className="grid items-start gap-3 p-3 md:grid-cols-[minmax(0,1fr)_9.5rem]">
-          <div className="grid gap-3">
-          <Field label={t('case.name')}>
-            <TextInput value={form.name} onChange={(event) => update({ name: event.target.value })} />
-          </Field>
-          {duplicates.length > 0 ? (
-            <Notice tone="warn">
-              {t('form.duplicate', { id: duplicates[0]?.childId ?? '' })}
+      </header>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label={t('form.progress')} className="no-print hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm xl:sticky xl:top-20 xl:block">
+          <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">{t('form.progress')}</p>
+          <div className="mx-1 mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(doneCount / sections.length) * 100}%` }} />
+          </div>
+          <p className="mt-1 px-1 text-xs text-slate-500">{t('form.doneOf', { done: doneCount, total: sections.length })}</p>
+          <ol className="mt-3 grid gap-1">
+            {sections.map((section, index) => (
+              <li key={section.key}>
+                <a href={`#${section.id}`} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${sectionDone[section.key] ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    {sectionDone[section.key] ? <Check size={13} aria-hidden /> : index + 1}
+                  </span>
+                  <span className="truncate">{plain(section.title)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 border-t border-slate-100 px-1 pt-2 text-[11px] leading-snug text-slate-500">{t('form.requiredNote')}</p>
+        </nav>
+
+        <div className="grid gap-4">
+          {scanned ? <Notice tone="ok">{t('form.scanHelp')}</Notice> : null}
+          {errors.length > 0 ? (
+            <Notice tone="danger">
+              {t('common.required')} {errors.map((key) => t(key)).join(' ')}
             </Notice>
           ) : null}
-          <Field label={t('form.nameHi')}>
-            <TextInput value={form.nameHi} onChange={(event) => update({ nameHi: event.target.value })} />
-          </Field>
-          <Field label={t('profile.dobAvailable')}>
-            <SelectInput
-              value={form.profile.dobAvailable ? 'yes' : 'no'}
-              onChange={(event) => {
-                const available = event.target.value === 'yes'
-                updateProfile({ dobAvailable: available })
-                if (!available) update({ dob: '' })
-              }}
-            >
-              <option value="yes">{t('common.yes')}</option>
-              <option value="no">{t('common.no')}</option>
-            </SelectInput>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {form.profile.dobAvailable ? (
-              <Field label={t('case.dob')}>
-                <TextInput type="date" value={form.dob} onChange={(event) => update({ dob: event.target.value })} />
-              </Field>
+
+          <section id="sec-child" className={card}>
+            {sectionHead(0)}
+            <div className="grid items-start gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_14rem]">
+              <div className="grid gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={`${t('case.name')} *`}>
+                    <TextInput value={form.name} onChange={(event) => update({ name: event.target.value })} />
+                  </Field>
+                  <Field label={t('form.nameHi')}>
+                    <TextInput value={form.nameHi} onChange={(event) => update({ nameHi: event.target.value })} />
+                  </Field>
+                </div>
+                {duplicates.length > 0 ? <Notice tone="warn">{t('form.duplicate', { id: duplicates[0]?.childId ?? '' })}</Notice> : null}
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label={t('profile.dobAvailable')}>
+                    <SelectInput
+                      value={form.profile.dobAvailable ? 'yes' : 'no'}
+                      onChange={(event) => {
+                        const available = event.target.value === 'yes'
+                        updateProfile({ dobAvailable: available })
+                        if (!available) update({ dob: '' })
+                      }}
+                    >
+                      <option value="yes">{t('common.yes')}</option>
+                      <option value="no">{t('common.no')}</option>
+                    </SelectInput>
+                  </Field>
+                  {form.profile.dobAvailable ? (
+                    <Field label={t('case.dob')}>
+                      <TextInput type="date" value={form.dob} onChange={(event) => update({ dob: event.target.value })} />
+                    </Field>
+                  ) : null}
+                  <Field label={`${form.profile.dobAvailable ? t('case.age') : t('profile.ageAssessed')} *`}>
+                    <TextInput inputMode="numeric" value={form.age} onChange={(event) => update({ age: event.target.value })} />
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label={t('case.gender')}>
+                    <SelectInput value={form.gender} onChange={(event) => update({ gender: event.target.value as Gender })}>
+                      {(['female', 'male', 'other'] as Gender[]).map((item) => (
+                        <option key={item} value={item}>
+                          {t(`gender.${item}`)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                  <Field label={t('case.religion')}>
+                    <SelectInput value={form.religion} onChange={(event) => update({ religion: event.target.value })}>
+                      {religions.map((item) => (
+                        <option key={item} value={item}>
+                          {t(`religion.${item}`)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                  <Field label={t('case.caste')}>
+                    <SelectInput value={form.caste} onChange={(event) => update({ caste: event.target.value })}>
+                      {castes.map((item) => (
+                        <option key={item} value={item}>
+                          {t(`caste.${item}`)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label={t('profile.casteName')}>
+                    <TextInput value={form.profile.casteName} onChange={(event) => updateProfile({ casteName: event.target.value })} />
+                  </Field>
+                  <Field label={t('profile.education')}>
+                    <SelectInput value={form.profile.education} onChange={(event) => updateProfile({ education: event.target.value as EducationLevel })}>
+                      {EDUCATION_LEVELS.map((item) => (
+                        <option key={item} value={item}>
+                          {t(`education.${item}`)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                  <Field label={t('profile.marital')}>
+                    <SelectInput value={form.profile.maritalStatus} onChange={(event) => updateProfile({ maritalStatus: event.target.value as MaritalStatus })}>
+                      {MARITAL_STATUSES.map((item) => (
+                        <option key={item} value={item}>
+                          {t(`marital.${item}`)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t('profile.father')}>
+                    <TextInput value={form.profile.fatherName} onChange={(event) => updateProfile({ fatherName: event.target.value })} />
+                  </Field>
+                  <Field label={t('profile.mother')}>
+                    <TextInput value={form.profile.motherName} onChange={(event) => updateProfile({ motherName: event.target.value })} />
+                  </Field>
+                </div>
+              </div>
+              <PhotoCapture
+                dataUrl={form.photoDataUrl}
+                fileName={form.photoFileName}
+                childName={form.name}
+                onChange={({ dataUrl, fileName }) => update({ photoDataUrl: dataUrl, photoFileName: fileName })}
+                onSample={() => void useSamplePhoto()}
+              />
+            </div>
+          </section>
+
+          <section id="sec-rescue" className={card}>
+            {sectionHead(1)}
+            <div className="grid gap-4 p-4 sm:p-5">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={`${t('case.rescueDate')} *`}>
+                  <TextInput type="date" value={form.rescueDate} onChange={(event) => update({ rescueDate: event.target.value })} />
+                </Field>
+                <Field label={t('profile.rescueTime')}>
+                  <TextInput type="time" value={form.profile.rescueTime} onChange={(event) => updateProfile({ rescueTime: event.target.value })} />
+                </Field>
+                <Field label={`${t('case.produced')} *`}>
+                  <TextInput type="date" value={form.producedOn} onChange={(event) => update({ producedOn: event.target.value })} />
+                </Field>
+              </div>
+              <p className="-mt-2 text-xs text-slate-500">{t('case.afterHelp')}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={`${t('case.place')} *`}>
+                  <TextInput value={form.rescuePlace} onChange={(event) => update({ rescuePlace: event.target.value })} />
+                </Field>
+                <Field label={t('form.placeHi')}>
+                  <TextInput value={form.rescuePlaceHi} onChange={(event) => update({ rescuePlaceHi: event.target.value })} />
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={t('case.district')}>
+                  <SelectInput
+                    value={form.districtId}
+                    onChange={(event) => {
+                      const districtId = event.target.value
+                      update({ districtId, blockId: blocksFor(districtId)[0]?.id ?? '', stationId: stationsFor(districtId)[0]?.id ?? '' })
+                    }}
+                  >
+                    {districts.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {pickText(locale, item.name, item.nameHi)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label={t('case.block')}>
+                  <SelectInput value={form.blockId} onChange={(event) => update({ blockId: event.target.value })}>
+                    {blocks.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {pickText(locale, item.name, item.nameHi)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label={t('case.station')}>
+                  <SelectInput value={form.stationId} onChange={(event) => update({ stationId: event.target.value })}>
+                    {stations.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {pickText(locale, item.name, item.nameHi)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={`${t('case.employer')} *`}>
+                  <TextInput value={form.employerName} onChange={(event) => update({ employerName: event.target.value })} />
+                </Field>
+                <Field label={t('case.agency')}>
+                  <SelectInput value={form.rescueAgency} onChange={(event) => update({ rescueAgency: event.target.value as RescueAgency })}>
+                    {agencies.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`agency.${item}`)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label={`${t('case.work')} *`}>
+                  <TextInput value={form.natureOfWork} onChange={(event) => update({ natureOfWork: event.target.value })} />
+                </Field>
+                <Field label={t('form.workHi')}>
+                  <TextInput value={form.natureOfWorkHi} onChange={(event) => update({ natureOfWorkHi: event.target.value })} />
+                </Field>
+              </div>
+              <fieldset className="grid gap-2">
+                <legend className="mb-1 text-xs font-semibold tracking-wide text-slate-700">{t('case.acts')}</legend>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {acts.map((act) => {
+                    const on = form.acts.includes(act.id)
+                    return (
+                      <label key={act.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm ${on ? 'border-brand-600 bg-brand-50/60 font-semibold' : 'border-slate-200 hover:bg-slate-50'}`}>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-[var(--color-brand-700)]"
+                          checked={on}
+                          onChange={(event) => update({ acts: event.target.checked ? [...form.acts, act.id] : form.acts.filter((item) => item !== act.id) })}
+                        />
+                        {pickText(locale, act.name, act.nameHi)}
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+              <div className="grid items-end gap-4 sm:grid-cols-2">
+                <Field label={t('case.fir')}>
+                  <TextInput value={form.firNo} onChange={(event) => update({ firNo: event.target.value })} />
+                </Field>
+                <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+                  <MapPin size={14} aria-hidden className="shrink-0 text-brand-700" />
+                  {t('case.geo')}: {form.lat.toFixed(3)}, {form.lng.toFixed(3)}. {t('form.geoHelp')}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section id="sec-family" className={card}>
+            {sectionHead(2)}
+            <div className="grid gap-4 p-4 sm:p-5">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={`${t('case.guardian')} *`}>
+                  <TextInput value={form.guardianName} onChange={(event) => update({ guardianName: event.target.value })} />
+                </Field>
+                <Field label={t('case.relation')}>
+                  <SelectInput value={form.guardianRelation} onChange={(event) => update({ guardianRelation: event.target.value as Relation })}>
+                    {relations.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`relation.${item}`)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label={t('case.phone')}>
+                  <TextInput inputMode="numeric" value={form.guardianPhone} onChange={(event) => update({ guardianPhone: event.target.value })} />
+                </Field>
+              </div>
+              <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-4">
+                <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-600">{t('profile.addressTitle')}</legend>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label={t('profile.village')}>
+                    <TextInput value={form.profile.village} onChange={(event) => updateProfile({ village: event.target.value })} />
+                  </Field>
+                  <Field label={t('profile.panchayat')}>
+                    <TextInput value={form.profile.panchayat} onChange={(event) => updateProfile({ panchayat: event.target.value })} />
+                  </Field>
+                  <Field label={t('profile.pincode')}>
+                    <TextInput inputMode="numeric" maxLength={6} value={form.profile.pincode} onChange={(event) => updateProfile({ pincode: event.target.value.replace(/\D/g, '') })} />
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t('profile.homeDistrict')}>
+                    <TextInput value={form.profile.homeDistrict} onChange={(event) => updateProfile({ homeDistrict: event.target.value })} />
+                  </Field>
+                  <Field label={t('profile.homeState')} hint={t('profile.homeStateHint')}>
+                    <TextInput value={form.profile.homeState} placeholder={HOME_STATE} onChange={(event) => updateProfile({ homeState: event.target.value })} />
+                  </Field>
+                </div>
+              </fieldset>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Field label={t('case.income')}>
+                  <TextInput inputMode="numeric" value={form.familyIncome} onChange={(event) => update({ familyIncome: event.target.value })} />
+                </Field>
+                <Field label={t('case.aadhaar')} hint={t('form.aadhaarOptional')}>
+                  <TextInput inputMode="numeric" maxLength={4} value={form.aadhaarLast4} onChange={(event) => update({ aadhaarLast4: event.target.value })} />
+                </Field>
+                <Field label={t('case.bank')}>
+                  <TextInput value={form.bankAccount} onChange={(event) => update({ bankAccount: event.target.value })} />
+                </Field>
+                <Field label={t('case.ifsc')}>
+                  <TextInput value={form.ifsc} onChange={(event) => update({ ifsc: event.target.value })} />
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          <section id="sec-docs" className={card}>
+            {sectionHead(3)}
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+              <FileField label={t('files.memo')} hint={t('files.hint')} action={t('files.choose')} value={form.memoFileName} onPick={(fileName) => update({ memoFileName: fileName })} />
+              <FileField label={t('files.fir')} hint={t('files.hint')} action={t('files.choose')} value={form.firFileName} onPick={(fileName) => update({ firFileName: fileName })} />
+            </div>
+          </section>
+
+          <div className="no-print sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+            <p className="mr-auto text-xs text-slate-500">{t('form.doneOf', { done: doneCount, total: sections.length })}</p>
+            <Button variant="secondary" className="rounded-lg" onClick={() => window.print()}>
+              <Printer size={16} aria-hidden /> {t('form.print')}
+            </Button>
+            {!existing || existing.status === 'draft' ? (
+              <Button variant="secondary" className="rounded-lg" onClick={() => save(true)}>
+                {t('form.saveDraft')}
+              </Button>
             ) : null}
-            <Field label={form.profile.dobAvailable ? t('case.age') : t('profile.ageAssessed')}>
-              <TextInput inputMode="numeric" value={form.age} onChange={(event) => update({ age: event.target.value })} />
-            </Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('profile.education')}>
-              <SelectInput value={form.profile.education} onChange={(event) => updateProfile({ education: event.target.value as EducationLevel })}>
-                {EDUCATION_LEVELS.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`education.${item}`)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-            <Field label={t('profile.marital')}>
-              <SelectInput value={form.profile.maritalStatus} onChange={(event) => updateProfile({ maritalStatus: event.target.value as MaritalStatus })}>
-                {MARITAL_STATUSES.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`marital.${item}`)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-          </div>
-          <Field label={t('case.gender')}>
-            <SelectInput value={form.gender} onChange={(event) => update({ gender: event.target.value as Gender })}>
-              {(['female', 'male', 'other'] as Gender[]).map((item) => (
-                <option key={item} value={item}>
-                  {t(`gender.${item}`)}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('case.religion')}>
-              <SelectInput value={form.religion} onChange={(event) => update({ religion: event.target.value })}>
-                {religions.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`religion.${item}`)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-            <Field label={t('case.caste')}>
-              <SelectInput value={form.caste} onChange={(event) => update({ caste: event.target.value })}>
-                {castes.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`caste.${item}`)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-          </div>
-          <Field label={t('profile.casteName')}>
-            <TextInput value={form.profile.casteName} onChange={(event) => updateProfile({ casteName: event.target.value })} />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('profile.father')}>
-              <TextInput value={form.profile.fatherName} onChange={(event) => updateProfile({ fatherName: event.target.value })} />
-            </Field>
-            <Field label={t('profile.mother')}>
-              <TextInput value={form.profile.motherName} onChange={(event) => updateProfile({ motherName: event.target.value })} />
-            </Field>
-          </div>
-          </div>
-          <aside className="border border-ink">
-            <div className="flex h-44 items-center justify-center bg-slate-50">
-              {form.photoDataUrl ? (
-                <img src={form.photoDataUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <p className="px-2 text-center text-xs font-semibold">{t('form.affix')}</p>
-              )}
-            </div>
-            <div className="no-print grid gap-1 border-t border-ink p-2">
-              <label className="inline-flex min-h-8 cursor-pointer items-center justify-center bg-brand-700 px-2 text-center text-xs font-semibold text-white">
-                {t('files.choose')}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    if (file) readPhoto(file)
-                  }}
-                />
-              </label>
-              <button type="button" className="min-h-8 cursor-pointer border border-ink text-xs font-semibold" onClick={() => void useSamplePhoto()}>
-                {t('form.samplePhoto')}
-              </button>
-            </div>
-          </aside>
-        </div>
-      </section>
-      <section className="border border-ink">
-        <h2 className="border-b border-ink bg-[#f4f6f8] px-3 py-2 text-sm font-bold uppercase">{t('form.sectionRescue')}</h2>
-        <div className="grid gap-3 p-3">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('case.rescueDate')}>
-              <TextInput type="date" value={form.rescueDate} onChange={(event) => update({ rescueDate: event.target.value })} />
-            </Field>
-            <Field label={t('profile.rescueTime')}>
-              <TextInput type="time" value={form.profile.rescueTime} onChange={(event) => updateProfile({ rescueTime: event.target.value })} />
-            </Field>
-          </div>
-          <Field label={t('case.place')}>
-            <TextInput value={form.rescuePlace} onChange={(event) => update({ rescuePlace: event.target.value })} />
-          </Field>
-          <Field label={t('form.placeHi')}>
-            <TextInput value={form.rescuePlaceHi} onChange={(event) => update({ rescuePlaceHi: event.target.value })} />
-          </Field>
-          <Field label={t('case.district')}>
-            <SelectInput
-              value={form.districtId}
-              onChange={(event) => {
-                const districtId = event.target.value
-                update({
-                  districtId,
-                  blockId: blocksFor(districtId)[0]?.id ?? '',
-                  stationId: stationsFor(districtId)[0]?.id ?? '',
-                })
-              }}
-            >
-              {districts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {pickText(locale, item.name, item.nameHi)}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('case.block')}>
-              <SelectInput value={form.blockId} onChange={(event) => update({ blockId: event.target.value })}>
-                {blocks.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {pickText(locale, item.name, item.nameHi)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-            <Field label={t('case.station')}>
-              <SelectInput value={form.stationId} onChange={(event) => update({ stationId: event.target.value })}>
-                {stations.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {pickText(locale, item.name, item.nameHi)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-          </div>
-          <Field label={t('case.employer')}>
-            <TextInput value={form.employerName} onChange={(event) => update({ employerName: event.target.value })} />
-          </Field>
-          <Field label={t('case.work')}>
-            <TextInput value={form.natureOfWork} onChange={(event) => update({ natureOfWork: event.target.value })} />
-          </Field>
-          <Field label={t('form.workHi')}>
-            <TextInput value={form.natureOfWorkHi} onChange={(event) => update({ natureOfWorkHi: event.target.value })} />
-          </Field>
-          <Field label={t('case.agency')}>
-            <SelectInput
-              value={form.rescueAgency}
-              onChange={(event) => update({ rescueAgency: event.target.value as RescueAgency })}
-            >
-              {agencies.map((item) => (
-                <option key={item} value={item}>
-                  {t(`agency.${item}`)}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-          <Field label={t('case.produced')} hint={t('case.afterHelp')}>
-            <TextInput type="date" value={form.producedOn} onChange={(event) => update({ producedOn: event.target.value })} />
-          </Field>
-          <fieldset>
-            <legend className="mb-2 font-semibold">{t('case.acts')}</legend>
-            <div className="grid gap-2">
-              {acts.map((act) => (
-                <label key={act.id} className="flex min-h-12 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    className="h-5 w-5"
-                    checked={form.acts.includes(act.id)}
-                    onChange={(event) =>
-                      update({
-                        acts: event.target.checked ? [...form.acts, act.id] : form.acts.filter((item) => item !== act.id),
-                      })
-                    }
-                  />
-                  {pickText(locale, act.name, act.nameHi)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Field label={t('case.fir')}>
-            <TextInput value={form.firNo} onChange={(event) => update({ firNo: event.target.value })} />
-          </Field>
-          <p className="text-sm">
-            {t('case.geo')}: {form.lat.toFixed(3)}, {form.lng.toFixed(3)}. {t('form.geoHelp')}
-          </p>
-        </div>
-      </section>
-      <section className="border border-ink">
-        <h2 className="border-b border-ink bg-[#f4f6f8] px-3 py-2 text-sm font-bold uppercase">{t('form.sectionFamily')}</h2>
-        <div className="grid gap-3 p-3">
-          <Field label={t('case.guardian')}>
-            <TextInput value={form.guardianName} onChange={(event) => update({ guardianName: event.target.value })} />
-          </Field>
-          <Field label={t('case.relation')}>
-            <SelectInput
-              value={form.guardianRelation}
-              onChange={(event) => update({ guardianRelation: event.target.value as Relation })}
-            >
-              {relations.map((item) => (
-                <option key={item} value={item}>
-                  {t(`relation.${item}`)}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-          <Field label={t('case.phone')}>
-            <TextInput inputMode="numeric" value={form.guardianPhone} onChange={(event) => update({ guardianPhone: event.target.value })} />
-          </Field>
-          <Field label={t('case.income')}>
-            <TextInput inputMode="numeric" value={form.familyIncome} onChange={(event) => update({ familyIncome: event.target.value })} />
-          </Field>
-          <fieldset className="grid gap-4 rounded-2xl border border-slate-200 p-4">
-            <legend className="px-1 font-semibold">{t('profile.addressTitle')}</legend>
-            <Field label={t('profile.village')}>
-              <TextInput value={form.profile.village} onChange={(event) => updateProfile({ village: event.target.value })} />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('profile.panchayat')}>
-                <TextInput value={form.profile.panchayat} onChange={(event) => updateProfile({ panchayat: event.target.value })} />
-              </Field>
-              <Field label={t('profile.pincode')}>
-                <TextInput inputMode="numeric" maxLength={6} value={form.profile.pincode} onChange={(event) => updateProfile({ pincode: event.target.value.replace(/\D/g, '') })} />
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('profile.homeDistrict')}>
-                <TextInput value={form.profile.homeDistrict} onChange={(event) => updateProfile({ homeDistrict: event.target.value })} />
-              </Field>
-              <Field label={t('profile.homeState')} hint={t('profile.homeStateHint')}>
-                <TextInput value={form.profile.homeState} placeholder={HOME_STATE} onChange={(event) => updateProfile({ homeState: event.target.value })} />
-              </Field>
-            </div>
-          </fieldset>
-          <Field label={t('case.aadhaar')} hint={t('form.aadhaarOptional')}>
-            <TextInput inputMode="numeric" maxLength={4} value={form.aadhaarLast4} onChange={(event) => update({ aadhaarLast4: event.target.value })} />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('case.bank')}>
-              <TextInput value={form.bankAccount} onChange={(event) => update({ bankAccount: event.target.value })} />
-            </Field>
-            <Field label={t('case.ifsc')}>
-              <TextInput value={form.ifsc} onChange={(event) => update({ ifsc: event.target.value })} />
-            </Field>
+            <Button className="rounded-lg" onClick={() => save(false)}>
+              {existing && existing.status !== 'draft' ? t('common.save') : t('form.register')}
+            </Button>
           </div>
         </div>
-      </section>
-      <section className="border border-ink">
-        <h2 className="border-b border-ink bg-[#f4f6f8] px-3 py-2 text-sm font-bold uppercase">{t('form.sectionDocs')}</h2>
-        <div className="grid gap-3 p-3 sm:grid-cols-2">
-          <FileField
-            label={t('files.memo')}
-            hint={t('files.hint')}
-            action={t('files.choose')}
-            value={form.memoFileName}
-            onPick={(fileName) => update({ memoFileName: fileName })}
-          />
-          <FileField
-            label={t('files.fir')}
-            hint={t('files.hint')}
-            action={t('files.choose')}
-            value={form.firFileName}
-            onPick={(fileName) => update({ firFileName: fileName })}
-          />
-        </div>
-      </section>
-      </div>
-      <div className="no-print flex flex-wrap gap-3 border-t border-ink bg-white px-4 py-3">
-        {!existing || existing.status === 'draft' ? (
-          <Button variant="secondary" onClick={() => save(true)}>
-            {t('form.saveDraft')}
-          </Button>
-        ) : null}
-        <Button onClick={() => save(false)}>
-          {existing && existing.status !== 'draft' ? t('common.save') : t('form.register')}
-        </Button>
-        <Button variant="secondary" onClick={() => window.print()}>
-          {t('form.print')}
-        </Button>
       </div>
     </div>
   )
