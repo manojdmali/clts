@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -13,7 +13,8 @@ import { CaseTable, StatusPill, childLabel, districtLabel } from '../../componen
 import { Button, Field, Notice, PageHeading, SelectInput, TextInput } from '../../components/ui.tsx'
 import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
 import { CumulativeStats, LegacyBaseline } from './LegacyPanels.tsx'
-import biharSvg from '../../../../map/bihar_districts_exact_match.svg?raw'
+import { AlertTriangle, BadgeCheck, ClipboardList, FolderOpen, HeartHandshake, Users } from 'lucide-react'
+import { BiharMap, DistrictFocusCard, type MapMetric } from './BiharMap.tsx'
 
 const pieColors = ['#64748b', '#0284c7', '#d97706', '#0891b2', '#7c3aed', '#ea580c', '#0a5a41', '#059669', '#334155']
 
@@ -200,160 +201,6 @@ export function ProsecutionTracker() {
   )
 }
 
-function heatFill(pending: number) {
-  if (pending >= 7) return '#b91c1c'
-  if (pending >= 4) return '#f59e0b'
-  return '#0a5a41'
-}
-
-const SVG_DISTRICT: Record<string, string> = {
-  pashchim_champaran: 'west_champaran',
-  purba_champaran: 'east_champaran',
-}
-
-function appDistrictId(svgId: string) {
-  return SVG_DISTRICT[svgId] ?? svgId
-}
-
-function BiharMap({
-  onOpen,
-  selected = '',
-  liveCounts,
-  caption,
-  dense = false,
-}: {
-  onOpen: (id: string) => void
-  selected?: string
-  liveCounts?: Record<string, number>
-  caption?: string
-  dense?: boolean
-}) {
-  const { t } = useTranslation()
-  const { locale } = useStore()
-  const [active, setActive] = useState<District | null>(null)
-  const hostRef = useRef<HTMLDivElement>(null)
-  const openRef = useRef(onOpen)
-  openRef.current = onOpen
-  const pinned = districts.find((item) => item.id === selected) ?? null
-  const shown = active ?? pinned
-  useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
-    host.innerHTML = biharSvg
-    const svg = host.querySelector('svg')
-    if (!svg) return
-    svg.setAttribute('role', 'img')
-    svg.setAttribute('aria-label', t('dash.mapLabel'))
-    svg.style.display = 'block'
-    svg.style.width = '100%'
-    svg.style.height = 'auto'
-    const cleanups: Array<() => void> = []
-    for (const path of svg.querySelectorAll<SVGPathElement>('path.district-path')) {
-      const id = appDistrictId(path.id)
-      const district = districts.find((item) => item.id === id)
-      if (!district) continue
-      const pending = district.samplePendingCwc
-      const live = liveCounts?.[id] ?? 0
-      path.setAttribute('fill', heatFill(pending))
-      path.setAttribute('stroke', selected === id ? '#0f172a' : '#ffffff')
-      path.setAttribute('stroke-width', selected === id ? '5' : '2.4')
-      path.style.cursor = 'pointer'
-      path.setAttribute('tabindex', '0')
-      path.setAttribute('role', 'button')
-      path.setAttribute('aria-label', `${pickText(locale, district.name, district.nameHi)}, ${pending}`)
-      const label = svg.querySelector(`#label-${path.id}`)
-      if (label) label.textContent = district.name
-      const count = svg.querySelector(`#count-${path.id}`)
-      if (count) count.textContent = live > 0 ? `(${pending} · ${live})` : `(${pending})`
-      const enter = () => setActive(district)
-      const open = () => openRef.current(id)
-      const key = (event: Event) => {
-        const keyEvent = event as KeyboardEvent
-        if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
-          keyEvent.preventDefault()
-          open()
-        }
-      }
-      path.addEventListener('mouseenter', enter)
-      path.addEventListener('focus', enter)
-      path.addEventListener('click', open)
-      path.addEventListener('keydown', key)
-      cleanups.push(() => {
-        path.removeEventListener('mouseenter', enter)
-        path.removeEventListener('focus', enter)
-        path.removeEventListener('click', open)
-        path.removeEventListener('keydown', key)
-      })
-    }
-    return () => cleanups.forEach((fn) => fn())
-  }, [selected, locale, liveCounts, t])
-  return (
-    <div className="grid gap-3">
-      <p className={dense ? 'text-xs text-slate-600' : 'text-sm text-slate-600'}>{caption ?? t('dash.sampleMap')}</p>
-      <div className={dense ? 'grid gap-2' : 'grid gap-4 lg:grid-cols-[1.2fr_0.8fr]'}>
-      <div ref={hostRef} className="overflow-hidden rounded-2xl border border-slate-200 bg-[#eef6f2]" />
-      {dense ? null : (
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
-        <h2 className="text-xl font-bold">{t('dash.mapLabel')}</h2>
-        <ul className="mt-3 grid gap-2">
-          <li className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-brand-600" /> {t('dash.legendLow')}
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-amber-500" /> {t('dash.legendMid')}
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-red-700" /> {t('dash.legendHigh')}
-          </li>
-        </ul>
-        {shown ? (
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xl font-bold">{pickText(locale, shown.name, shown.nameHi)}</p>
-            <p>
-              {t('dash.rescues')}: {shown.sampleRescues}
-            </p>
-            <p>
-              {t('dash.pending')}: {shown.samplePendingCwc}
-            </p>
-            <p>
-              {t('dash.rehabRate')}: {shown.sampleRehabRate}%
-            </p>
-            {liveCounts ? (
-              <p className="font-semibold">
-                {t('dash.liveOnMap')}: {liveCounts[shown.id] ?? 0}
-              </p>
-            ) : null}
-            <button type="button" className="mt-2 font-semibold text-brand-800" onClick={() => onOpen(shown.id)}>
-              {t('dash.openDistrict')}
-            </button>
-          </div>
-        ) : (
-          <p className="mt-4">{t('common.sample')}</p>
-        )}
-      </div>
-      )}
-      </div>
-      {dense ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-brand-600" />{t('dash.legendLow')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" />{t('dash.legendMid')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-700" />{t('dash.legendHigh')}</span>
-          {shown ? (
-            <span className="font-semibold">
-              {pickText(locale, shown.name, shown.nameHi)} · {shown.sampleRescues} · {t('dash.pending')} {shown.samplePendingCwc}
-              {liveCounts ? ` · ${t('dash.liveOnMap')} ${liveCounts[shown.id] ?? 0}` : ''}
-              {' · '}
-              <Link className="text-brand-800" to={`/app/district/${shown.id}`}>{t('dash.openDistrict')}</Link>
-            </span>
-          ) : (
-            <span>{t('common.sample')}</span>
-          )}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
 function LiveIndicators() {
   const { t } = useTranslation()
   const { cases, locale } = useStore()
@@ -409,18 +256,56 @@ function Kpi({ label, value, tone = 'plain' }: { label: string; value: string; t
   )
 }
 
-function Stat({ label, value, valueClass = 'text-ink', boxClass = '' }: { label: string; value: string; valueClass?: string; boxClass?: string }) {
+const STAT_TONES = {
+  sky: { icon: 'bg-sky-50 text-sky-700', value: 'text-sky-900', bar: 'from-sky-500 to-sky-300' },
+  amber: { icon: 'bg-amber-50 text-amber-700', value: 'text-amber-800', bar: 'from-amber-500 to-amber-300' },
+  brand: { icon: 'bg-brand-50 text-brand-700', value: 'text-brand-800', bar: 'from-brand-600 to-emerald-400' },
+  violet: { icon: 'bg-violet-50 text-violet-700', value: 'text-violet-900', bar: 'from-violet-500 to-violet-300' },
+  teal: { icon: 'bg-teal-50 text-teal-700', value: 'text-teal-900', bar: 'from-teal-500 to-teal-300' },
+  red: { icon: 'bg-red-100 text-red-700', value: 'text-red-800', bar: 'from-red-600 to-red-400' },
+  slate: { icon: 'bg-slate-100 text-slate-600', value: 'text-ink', bar: 'from-slate-400 to-slate-300' },
+} as const
+
+function Stat({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone = 'slate',
+  pct,
+  alert = false,
+}: {
+  label: string
+  value: string
+  hint?: string
+  icon: ComponentType<{ className?: string }>
+  tone?: keyof typeof STAT_TONES
+  pct?: number
+  alert?: boolean
+}) {
+  const c = STAT_TONES[tone]
   return (
-    <div className={`rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm ${boxClass}`}>
-      <p className="truncate text-xs font-semibold text-slate-500" title={label}>{label}</p>
-      <p className={`text-2xl font-bold leading-tight tracking-tight ${valueClass}`}>{value}</p>
+    <div className={`group relative flex flex-col gap-2 overflow-hidden rounded-2xl border p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${alert ? 'border-red-200 bg-red-50/60' : 'border-slate-200/80 bg-white'}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-xs font-semibold leading-snug text-slate-600">{label}</p>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${c.icon}`}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </div>
+      <p className={`text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-[1.7rem] ${c.value}`}>{value}</p>
+      {hint ? <p className="text-[11px] leading-snug text-slate-500">{hint}</p> : null}
+      {pct !== undefined ? (
+        <span className="mt-auto h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <span className={`block h-full rounded-full bg-gradient-to-r ${c.bar}`} style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
+        </span>
+      ) : null}
     </div>
   )
 }
 
 function ChartFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex h-56 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <section className="flex h-64 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
       <h2 className="flex items-center gap-2 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3 text-sm font-bold">
         <span className="h-4 w-1.5 rounded-full bg-brand-700" aria-hidden="true" />
         {title}
@@ -434,6 +319,7 @@ function CommandBoard() {
   const { t } = useTranslation()
   const { user, cases, users, locale } = useStore()
   const [focus, setFocus] = useState('all')
+  const [metric, setMetric] = useState<MapMetric>('pending')
   const numberLocale = locale === 'hi' ? 'hi-IN' : 'en-IN'
 
   useEffect(() => {
@@ -465,6 +351,8 @@ function CommandBoard() {
     for (const item of cases) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
     return counts
   }, [cases])
+  const totalRescues = Math.max(1, districts.reduce((sum, district) => sum + district.sampleRescues, 0))
+  const totalPending = Math.max(1, districts.reduce((sum, district) => sum + district.samplePendingCwc, 0))
   const sampleRescues = samplePool.reduce((sum, district) => sum + district.sampleRescues, 0)
   const samplePending = samplePool.reduce((sum, district) => sum + district.samplePendingCwc, 0)
   const sampleRehab = Math.round(samplePool.reduce((sum, district) => sum + district.sampleRehabRate, 0) / (samplePool.length || 1))
@@ -531,12 +419,17 @@ function CommandBoard() {
   if (!user) return null
 
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-bold">{t('dash.boardTitle')}</h1>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-700">{focusDistrict ? pickText(locale, focusDistrict.name, focusDistrict.nameHi) : t('dash.allDistricts')}</p>
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">{t('dash.boardTitle')}</h1>
+          <p className="mt-0.5 text-xs text-slate-500">{t('dash.mixNote')}</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {waiting > 0 ? (
-            <span className={`rounded-full px-3 py-1 text-sm font-bold text-white ${urgent ? 'bg-red-700' : 'bg-amber-600'}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white ${urgent ? 'bg-red-700' : 'bg-amber-600'}`}>
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               {t('dash.actionCount', { count: waiting })}
             </span>
           ) : null}
@@ -550,10 +443,10 @@ function CommandBoard() {
               </Button>
             </>
           ) : null}
-          <label className="flex items-center gap-2 text-sm font-semibold">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold sm:flex-none">
             {t('dash.focusLabel')}
             <select
-              className="min-h-10 rounded-full border border-slate-300 bg-white px-3 font-normal"
+              className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-3 font-normal sm:w-56 sm:flex-none"
               value={focus}
               onChange={(event) => setFocus(event.target.value)}
             >
@@ -567,43 +460,57 @@ function CommandBoard() {
           </label>
         </div>
       </div>
-      <p className="-mt-1 text-xs text-slate-500">{t('dash.mixNote')}</p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} valueClass="text-sky-900" />
-        <Stat label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} valueClass="text-amber-800" />
-        <Stat label={t('dash.rehabRate')} value={`${sampleRehab}%`} valueClass="text-brand-800" />
-        <Stat label={t('dash.liveCases')} value={String(rows.length)} valueClass="text-violet-900" />
-        <Stat label={t('dash.cards')} value={String(issued)} />
-        <Stat label={t('dash.yourWork')} value={String(waiting)} valueClass={waiting > 0 ? 'text-red-800' : 'text-ink'} boxClass={waiting > 0 ? 'border-red-200 bg-red-50' : ''} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Stat icon={Users} tone="sky" label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} hint={t('dash.hintSample', { count: samplePool.length })} pct={(sampleRescues / totalRescues) * 100} />
+        <Stat icon={ClipboardList} tone="amber" label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} hint={t('dash.hintPending')} pct={(samplePending / totalPending) * 100} />
+        <Stat icon={HeartHandshake} tone="brand" label={t('dash.rehabRate')} value={`${sampleRehab}%`} hint={t('dash.hintRehab')} pct={sampleRehab} />
+        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: Object.keys(liveCounts).length })} pct={(rows.length / Math.max(1, cases.length)) * 100} />
+        <Stat icon={BadgeCheck} tone="teal" label={t('dash.cards')} value={String(issued)} hint={t('dash.hintCards', { count: rows.length })} pct={(issued / Math.max(1, rows.length)) * 100} />
+        <Stat icon={AlertTriangle} tone={waiting > 0 ? 'red' : 'slate'} alert={waiting > 0} label={t('dash.yourWork')} value={String(waiting)} hint={urgent ? t('dash.pastDayHint') : t('dash.hintWork')} />
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
-          <h2 className="mb-2 text-sm font-bold">{t('dash.mapLabel')}</h2>
-          <BiharMap selected={focus === 'all' ? '' : focus} liveCounts={liveCounts} dense onOpen={setFocus} />
-        </section>
-        <section className={`overflow-hidden rounded-2xl border shadow-sm ${waiting > 0 ? 'border-red-200 bg-white' : 'border-slate-200/80 bg-white'}`}>
-          <h2 className={`px-3 py-2 text-sm font-bold ${waiting > 0 ? 'bg-red-700 text-white' : 'bg-brand-50'}`}>{t('dash.actionTitle')}</h2>
-          <div className="grid gap-2 p-3">
-            {urgent ? <p className="text-sm font-semibold text-red-800">{t('dash.pastDayHint')}</p> : null}
-            {actionRows.length === 0 ? <p className="text-sm">{t('dash.actionClear')}</p> : null}
-            {actionRows.map((item) => (
-              <Link
-                key={item.id}
-                to={`/app/cases/${item.id}`}
-                className={`grid items-center gap-2 rounded-xl border px-3 py-2 sm:grid-cols-[1fr_auto] ${delayedIds.has(item.id) ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50'}`}
-              >
-                <span>
-                  <span className="font-semibold">{childLabel(item, locale)}</span>
-                  <span className="block font-mono text-xs text-slate-600">{item.childId}</span>
-                  {delayedIds.has(item.id) ? <span className="mt-1 inline-flex rounded-full bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">{t('dash.pastDay')}</span> : null}
-                </span>
-                <StatusPill status={item.status} />
-              </Link>
-            ))}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5" aria-labelledby="mapTitle">
+          <div className="pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+          <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl" aria-hidden="true" />
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-300">{t('dash.mapKicker')}</p>
+              <h2 id="mapTitle" className="text-lg font-bold">{t('dash.mapLabel')}</h2>
+            </div>
+            <p className="max-w-sm text-xs text-slate-300">{t('dash.mapHint')}</p>
           </div>
+          <BiharMap metric={metric} onMetric={setMetric} selected={focus === 'all' ? '' : focus} onSelect={(id) => setFocus(id || 'all')} liveCounts={liveCounts} />
         </section>
+
+        <div className="grid content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+          <DistrictFocusCard selected={focus === 'all' ? '' : focus} metric={metric} liveCounts={liveCounts} onSelect={(id) => setFocus(id || 'all')} />
+          <section className={`overflow-hidden rounded-2xl border shadow-sm ${waiting > 0 ? 'border-red-200 bg-white' : 'border-slate-200/80 bg-white'}`}>
+            <h2 className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-bold ${waiting > 0 ? 'bg-red-700 text-white' : 'bg-brand-50 text-ink'}`}>
+              {t('dash.actionTitle')}
+              {waiting > 0 ? <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{waiting}</span> : null}
+            </h2>
+            <div className="grid gap-2 p-3">
+              {urgent ? <p className="text-xs font-semibold text-red-800">{t('dash.pastDayHint')}</p> : null}
+              {actionRows.length === 0 ? <p className="text-sm">{t('dash.actionClear')}</p> : null}
+              {actionRows.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/app/cases/${item.id}`}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 transition hover:shadow-sm ${delayedIds.has(item.id) ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50 hover:bg-white'}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{childLabel(item, locale)}</span>
+                    <span className="block font-mono text-[11px] text-slate-600">{item.childId}</span>
+                    {delayedIds.has(item.id) ? <span className="mt-1 inline-flex rounded-full bg-red-700 px-2 py-0.5 text-[10px] font-bold text-white">{t('dash.pastDay')}</span> : null}
+                  </span>
+                  <StatusPill status={item.status} />
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
 
       {isStateRole(user.role) ? (
@@ -631,7 +538,7 @@ function CommandBoard() {
 
       <CumulativeStats rows={oversight ? rows : visible.filter((item) => focus === 'all' || item.districtId === focus)} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <ChartFrame title={t('dash.donutTitle')}>
           <div className="grid h-full grid-cols-[minmax(0,1fr)_7.5rem] items-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -775,6 +682,13 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
   const navigate = useNavigate()
   const { cases, locale } = useStore()
   const [filter, setFilter] = useState('')
+  const [metric, setMetric] = useState<MapMetric>('pending')
+  const [picked, setPicked] = useState('')
+  const liveCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const item of cases) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
+    return counts
+  }, [cases])
   const rescues = districts.reduce((sum, district) => sum + district.sampleRescues, 0)
   const pending = districts.reduce((sum, district) => sum + district.samplePendingCwc, 0)
   const rehab = Math.round(districts.reduce((sum, district) => sum + district.sampleRehabRate, 0) / districts.length)
@@ -818,7 +732,13 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
           />
         </div>
       ) : (
-        <BiharMap onOpen={(id) => navigate(`/app/district/${id}`)} />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <section className="overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{t('dash.mapLabel')}</h2>
+            <BiharMap metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} />
+          </section>
+          <DistrictFocusCard selected={picked} metric={metric} liveCounts={liveCounts} onSelect={setPicked} />
+        </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="h-80 rounded-3xl border border-slate-200/80 bg-white shadow-sm p-3">
