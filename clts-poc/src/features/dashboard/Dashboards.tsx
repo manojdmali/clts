@@ -5,17 +5,18 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieCh
 import { actById, acts, districts } from '../../data/masters.ts'
 import { dataScope } from '../../app/access.ts'
 import { useStore } from '../../store/Store.tsx'
-import { canViewCase, isStateRole, workQueue } from '../../store/workflow.ts'
+import { DEPARTMENT_OF, canViewCase, countByDistrict, isPastDay, isStateRole, schemeWaiting, transferWaiting, workQueue } from '../../store/workflow.ts'
 import { formatMoney, graphNow, hoursSince, pickText } from '../../lib/format.ts'
-import { schemeById } from '../../lib/schemes.ts'
-import type { CaseStatus, ChildCase, CompensationStatus, DbtStatus, Locale, RehabEntry } from '../../store/types.ts'
+import type { CaseStatus, ChildCase, CompensationStatus, Locale } from '../../store/types.ts'
 import { COMPENSATION_ORDER, PROSECUTION_ORDER, STATUS_ORDER } from '../../store/types.ts'
 import { CaseTable, StatusPill, childLabel, districtLabel } from '../../components/caseUi.tsx'
-import { Button, Field, Notice, PageHeading, SelectInput, TextInput } from '../../components/ui.tsx'
-import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
+import { Notice, PageHeading } from '../../components/ui.tsx'
 import { CumulativeStats, LegacyBaseline } from './LegacyPanels.tsx'
 import { AlertTriangle, BadgeCheck, ClipboardList, FolderOpen, HeartHandshake, Users } from 'lucide-react'
 import { DataTable } from '../../components/DataTable.tsx'
+import { AdminHome } from '../admin/AdminHome.tsx'
+import { BenefitsForm } from '../cases/DutyForms.tsx'
+import { MyWork, WorkSection, hasWorkHome } from './MyWork.tsx'
 import { BiharMap, DistrictFocusCard, MapFullscreen, type MapMetric } from './BiharMap.tsx'
 
 const pieColors = ['#64748b', '#0284c7', '#d97706', '#0891b2', '#7c3aed', '#ea580c', '#0a5a41', '#059669', '#334155']
@@ -127,6 +128,44 @@ export function ProsecutionTracker() {
   return (
     <div className="grid gap-5">
       <PageHeading title={t('prosecution.trackerTitle')} lede={t('prosecution.trackerLede')} />
+      <section className="rounded-3xl border border-slate-200/80 bg-white shadow-sm p-4">
+        <h2 className="mb-3 text-xl font-bold">{t('prosecution.openTitle')}</h2>
+        {open.length === 0 ? (
+          <p>{t('queue.empty')}</p>
+        ) : (
+          <div className="max-h-[28rem] overflow-auto" tabIndex={0} role="region" aria-label={t('prosecution.openTitle')}>
+            <table className="w-full min-w-[44rem] text-left">
+              <thead className="sticky top-0 bg-slate-50">
+                <tr>
+                  <th className="px-2 py-2">{t('table.child')}</th>
+                  <th className="px-2 py-2">{t('table.district')}</th>
+                  <th className="px-2 py-2">{t('table.fir')}</th>
+                  <th className="px-2 py-2">{t('case.acts')}</th>
+                  <th className="px-2 py-2">{t('prosecution.title')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {open.map((item) => (
+                  <tr key={item.id} className="border-t border-slate-100">
+                    <td className="px-2 py-2">
+                      <Link className="font-semibold text-brand-800" to={`/app/cases/${item.id}`}>
+                        {childLabel(item, locale)}
+                      </Link>
+                      <div className="font-mono text-slate-700">{item.childId}</div>
+                    </td>
+                    <td className="px-2 py-2">{districtLabel(item.districtId, locale)}</td>
+                    <td className="px-2 py-2">{item.firNo || t('common.none')}</td>
+                    <td className="px-2 py-2">
+                      {item.acts.map((id) => pickText(locale, actById(id)?.name ?? id, actById(id)?.nameHi ?? '')).join(', ')}
+                    </td>
+                    <td className="px-2 py-2 font-semibold">{t(`prosecution.${item.prosecutionStage}`)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <ol className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {stages.map((stage) => (
           <li key={stage} className="rounded-3xl border border-slate-200/80 bg-white shadow-sm p-4">
@@ -160,44 +199,6 @@ export function ProsecutionTracker() {
             </tbody>
           </table>
         </div>
-      </section>
-      <section className="rounded-3xl border border-slate-200/80 bg-white shadow-sm p-4">
-        <h2 className="mb-3 text-xl font-bold">{t('prosecution.openTitle')}</h2>
-        {open.length === 0 ? (
-          <p>{t('queue.empty')}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-left">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-2 py-2">{t('table.child')}</th>
-                  <th className="px-2 py-2">{t('table.district')}</th>
-                  <th className="px-2 py-2">{t('table.fir')}</th>
-                  <th className="px-2 py-2">{t('case.acts')}</th>
-                  <th className="px-2 py-2">{t('prosecution.title')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {open.map((item) => (
-                  <tr key={item.id} className="border-t border-slate-100">
-                    <td className="px-2 py-2">
-                      <Link className="font-semibold text-brand-800" to={`/app/cases/${item.id}`}>
-                        {childLabel(item, locale)}
-                      </Link>
-                      <div className="font-mono text-slate-700">{item.childId}</div>
-                    </td>
-                    <td className="px-2 py-2">{districtLabel(item.districtId, locale)}</td>
-                    <td className="px-2 py-2">{item.firNo || t('common.none')}</td>
-                    <td className="px-2 py-2">
-                      {item.acts.map((id) => pickText(locale, actById(id)?.name ?? id, actById(id)?.nameHi ?? '')).join(', ')}
-                    </td>
-                    <td className="px-2 py-2 font-semibold">{t(`prosecution.${item.prosecutionStage}`)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </section>
     </div>
   )
@@ -317,9 +318,10 @@ function ChartFrame({ title, children }: { title: string; children: ReactNode })
   )
 }
 
-function CommandBoard() {
+/** The supervisors' overview, and the full set of charts that Reports links to. */
+function CommandBoard({ view }: { view: 'overview' | 'charts' }) {
   const { t } = useTranslation()
-  const { user, cases, users, locale } = useStore()
+  const { user, cases, locale } = useStore()
   // District officers are locked to their own district; state roles can focus any district or the whole state.
   const ownDistrict = user && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''
   const [focus, setFocus] = useState(ownDistrict || 'all')
@@ -341,26 +343,20 @@ function CommandBoard() {
   const samplePool = focus === 'all' ? districts : districts.filter((item) => item.id === focus)
   const delayedIds = useMemo(
     () =>
-      new Set(
-        visible
-          .filter((item) => (item.status === 'registered' || item.status === 'forwarded_locked') && hoursSince(item.rescueDate) >= 24)
-          .map((item) => item.id),
-      ),
+      new Set(visible.filter(isPastDay).map((item) => item.id)),
     [visible],
   )
   const oversight = user ? ['lc', 'scps', 'admin', 'dm'].includes(user.role) : false
-  const queue = user
-    ? oversight
+  const queue = !user
+    ? []
+    : oversight
       ? visible.filter(
           (item) => delayedIds.has(item.id) || ['draft', 'registered', 'forwarded_locked', 'ls_verified'].includes(item.status),
         )
       : workQueue(user, visible)
-    : []
-  const liveCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const item of visible) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
-    return counts
-  }, [visible])
+  // Stuck cases first.
+  queue.sort((a, b) => Number(delayedIds.has(b.id)) - Number(delayedIds.has(a.id)) || a.rescueDate.localeCompare(b.rescueDate))
+  const districtCounts = useMemo(() => countByDistrict(visible, ownDistrict ? [ownDistrict] : districts.map((item) => item.id)), [visible, ownDistrict])
   const liveDistricts = new Set(rows.map((item) => item.districtId)).size
   const totalRescues = Math.max(1, districts.reduce((sum, district) => sum + district.sampleRescues, 0))
   const totalPending = Math.max(1, districts.reduce((sum, district) => sum + district.samplePendingCwc, 0))
@@ -383,7 +379,7 @@ function CommandBoard() {
     name: pickText(locale, district.name, district.nameHi),
     rescues: district.sampleRescues,
   }))
-  const genderPie = (['female', 'male', 'other'] as const)
+  const genderPie = (['female', 'male', 'other', 'unknown'] as const)
     .map((gender) => ({ gender, name: t(`gender.${gender}`), value: rows.filter((item) => item.gender === gender).length }))
     .filter((item) => item.value > 0)
   const ageBars = [
@@ -391,7 +387,7 @@ function CommandBoard() {
     { name: t('dash.ageMid'), cases: rows.filter((item) => item.age >= 10 && item.age <= 14).length },
     { name: t('dash.ageOlder'), cases: rows.filter((item) => item.age >= 15).length },
   ]
-  const casteBars = (['SC', 'ST', 'EBC', 'OBC', 'General'] as const)
+  const casteBars = (['SC', 'ST', 'EBC', 'OBC', 'General', 'unknown'] as const)
     .map((caste) => ({ name: t(`caste.${caste}`), cases: rows.filter((item) => item.caste === caste).length }))
     .filter((item) => item.cases > 0)
   const levelBars = [
@@ -422,10 +418,12 @@ function CommandBoard() {
   })
   const waiting = queue.length
   const urgent = queue.some((item) => delayedIds.has(item.id))
-  const shownQueue = (focus === 'all' ? queue : queue.filter((item) => item.districtId === focus)).slice(0, 4)
-  const actionRows = shownQueue.length > 0 ? shownQueue : queue.slice(0, 4)
+  const shownQueue = (focus === 'all' ? queue : queue.filter((item) => item.districtId === focus)).slice(0, 5)
+  const actionRows = shownQueue
   const issued = rows.filter((item) => item.cwc?.cardApproved).length
-  const genderColor: Record<string, string> = { female: '#be185d', male: '#0369a1', other: '#64748b' }
+  const delayedRows = rows.filter((item) => delayedIds.has(item.id)).length
+  const inRehab = rows.filter((item) => item.status === 'cwc_ordered' || item.status === 'rehab_in_progress').length
+  const genderColor: Record<string, string> = { female: '#be185d', male: '#0369a1', other: '#64748b', unknown: '#cbd5e1' }
 
   if (!user) return null
 
@@ -434,31 +432,15 @@ function CommandBoard() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-700">{focusDistrict ? pickText(locale, focusDistrict.name, focusDistrict.nameHi) : t('dash.allDistricts')}</p>
-          <h1 className="text-xl font-bold text-ink sm:text-2xl">{t('dash.boardTitle')}</h1>
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">{t(view === 'charts' ? 'reports.charts.title' : 'nav.overview')}</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <span className={`rounded-full px-2 py-0.5 font-semibold ${ownDistrict ? 'bg-slate-100 text-slate-700' : 'bg-sky-50 text-sky-800'}`}>
               {ownDistrict ? t('dash.scopeDistrict') : t('dash.scopeState')}
             </span>
-            {t('dash.countNote')}
+            {view === 'charts' ? t('dash.countNote') : null}
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          {waiting > 0 ? (
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white ${urgent ? 'bg-red-700' : 'bg-amber-600'}`}>
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('dash.actionCount', { count: waiting })}
-            </span>
-          ) : null}
-          {user.role === 'admin' ? (
-            <>
-              <span className="text-sm font-semibold">{t('admin.users')}: {users.length}</span>
-              <Link className="text-sm font-semibold text-brand-800" to="/app/masters">{t('nav.masters')}</Link>
-              <Link className="text-sm font-semibold text-brand-800" to="/app/audit">{t('nav.audit')}</Link>
-              <Button variant="secondary" className="min-h-10 px-3" onClick={() => window.dispatchEvent(new Event(PREVIEW_EVENT))}>
-                {t('session.preview')}
-              </Button>
-            </>
-          ) : null}
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold sm:flex-none">
             {t('dash.focusLabel')}
             <select
@@ -478,15 +460,23 @@ function CommandBoard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat icon={Users} tone="sky" label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} hint={t('dash.hintSample', { count: samplePool.length })} pct={(sampleRescues / totalRescues) * 100} />
-        <Stat icon={ClipboardList} tone="amber" label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} hint={t('dash.hintPending')} pct={(samplePending / totalPending) * 100} />
-        <Stat icon={HeartHandshake} tone="brand" label={t('dash.rehabRate')} value={`${sampleRehab}%`} hint={t('dash.hintRehab')} pct={sampleRehab} />
-        <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: liveDistricts })} pct={(rows.length / Math.max(1, visible.length)) * 100} />
-        <Stat icon={BadgeCheck} tone="teal" label={t('dash.cards')} value={String(issued)} hint={t('dash.hintCards', { count: rows.length })} pct={(issued / Math.max(1, rows.length)) * 100} />
-        <Stat icon={AlertTriangle} tone={waiting > 0 ? 'red' : 'slate'} alert={waiting > 0} label={t('dash.yourWork')} value={String(waiting)} hint={waiting === 0 ? t('dash.hintWork') : urgent ? t('dash.pastDayHint') : t('dash.hintWorkOpen')} />
-      </div>
+      {view === 'charts' ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat icon={Users} tone="sky" label={t('dash.rescues')} value={sampleRescues.toLocaleString(numberLocale)} hint={t('dash.hintSample', { count: samplePool.length })} pct={(sampleRescues / totalRescues) * 100} />
+          <Stat icon={ClipboardList} tone="amber" label={t('dash.pending')} value={samplePending.toLocaleString(numberLocale)} hint={t('dash.hintPending')} pct={(samplePending / totalPending) * 100} />
+          <Stat icon={HeartHandshake} tone="brand" label={t('dash.rehabRate')} value={`${sampleRehab}%`} hint={t('dash.hintRehab')} pct={sampleRehab} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Stat icon={AlertTriangle} tone={delayedRows > 0 ? 'red' : 'slate'} alert={delayedRows > 0} label={t('dash.stuck')} value={String(delayedRows)} hint={t('dash.stuckHint')} />
+          <Stat icon={FolderOpen} tone="violet" label={t('dash.liveCases')} value={String(rows.length)} hint={t('dash.hintLive', { count: liveDistricts })} />
+          <Stat icon={HeartHandshake} tone="brand" label={t('dash.inRehab')} value={String(inRehab)} hint={t('dash.hintCards', { count: rows.length })} pct={(inRehab / Math.max(1, rows.length)) * 100} />
+          <Stat icon={BadgeCheck} tone="teal" label={t('dash.cards')} value={String(issued)} hint={t('dash.hintCards', { count: rows.length })} pct={(issued / Math.max(1, rows.length)) * 100} />
+        </div>
+      )}
 
+      {view === 'overview' ? (
+      <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="relative isolate overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5" aria-labelledby="mapTitle">
           <div className="pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
@@ -498,12 +488,11 @@ function CommandBoard() {
             </div>
             <p className="max-w-sm text-xs text-slate-300">{t('dash.mapHint')}</p>
           </div>
-          <BiharMap metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
-          <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} liveCounts={liveCounts} />
+          <BiharMap metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} counts={districtCounts} onFullscreen={() => setFullMap(true)} />
+          <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={mapSelected} onSelect={selectOnMap} counts={districtCounts} />
         </section>
 
-        <div className="grid content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
-          <DistrictFocusCard selected={mapSelected} metric={metric} liveCounts={liveCounts} onSelect={selectOnMap} />
+        <div className="order-first grid content-start gap-4 md:grid-cols-2 xl:order-none xl:grid-cols-1">
           <section className={`overflow-hidden rounded-2xl border shadow-sm ${waiting > 0 ? 'border-red-200 bg-white' : 'border-slate-200/80 bg-white'}`}>
             <h2 className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-bold ${waiting > 0 ? 'bg-red-700 text-white' : 'bg-brand-50 text-ink'}`}>
               {t('dash.actionTitle')}
@@ -516,27 +505,32 @@ function CommandBoard() {
                 <Link
                   key={item.id}
                   to={`/app/cases/${item.id}`}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 transition hover:shadow-sm ${delayedIds.has(item.id) ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50 hover:bg-white'}`}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 transition hover:shadow-sm ${delayedIds.has(item.id) ? 'border-orange-200 bg-orange-50' : 'border-slate-200 bg-slate-50 hover:bg-white'}`}
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{childLabel(item, locale)}</span>
                     <span className="block font-mono text-[11px] text-slate-600">{item.childId}</span>
-                    {delayedIds.has(item.id) ? <span className="mt-1 inline-flex rounded-full bg-red-700 px-2 py-0.5 text-[10px] font-bold text-white">{t('dash.pastDay')}</span> : null}
+                    {delayedIds.has(item.id) ? <span className="mt-1 inline-flex rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-orange-900">{t('dash.pastDay')}</span> : null}
                   </span>
                   <StatusPill status={item.status} />
                 </Link>
               ))}
             </div>
           </section>
+          <DistrictFocusCard selected={mapSelected} metric={metric} counts={districtCounts} onSelect={selectOnMap} />
         </div>
       </div>
 
-      {isStateRole(user.role) ? (
-        <div className="grid gap-3">
           <section className="rounded-xl border border-slate-200 bg-white px-3 py-2">
             <h2 className="mb-2 text-sm font-bold">{t('dash.pendencyTitle')}</h2>
             <PendingByLevel rows={rows} />
           </section>
+          <Link to="/app/reports/charts" className="justify-self-start font-semibold text-brand-800 underline-offset-2 hover:underline">
+            {t('reports.charts.open')}
+          </Link>
+      </>
+      ) : (
+      <>
           <section className="rounded-xl border border-slate-200 bg-white px-3 py-2">
             <h2 className="mb-2 text-sm font-bold">{t('dash.prosecutionTitle')}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -551,10 +545,8 @@ function CommandBoard() {
             </div>
           </section>
           <CompensationRecovery rows={rows} />
-        </div>
-      ) : null}
 
-      <CumulativeStats rows={oversight ? rows : visible.filter((item) => focus === 'all' || item.districtId === focus)} />
+      <CumulativeStats rows={oversight ? rows : visible.filter((item) => focus === 'all' || item.districtId === focus)} districtId={focus === 'all' ? user.districtId ?? '' : focus} />
 
       <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <ChartFrame title={t('dash.donutTitle')}>
@@ -691,6 +683,8 @@ function CommandBoard() {
       </div>
 
       {['lc', 'scps', 'admin'].includes(user.role) ? <LegacyBaseline rows={rows} /> : null}
+      </>
+      )}
     </div>
   )
 }
@@ -702,11 +696,7 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
   const [metric, setMetric] = useState<MapMetric>('pending')
   const [picked, setPicked] = useState('')
   const [fullMap, setFullMap] = useState(false)
-  const liveCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const item of cases) counts[item.districtId] = (counts[item.districtId] ?? 0) + 1
-    return counts
-  }, [cases])
+  const districtCounts = useMemo(() => countByDistrict(cases, districts.map((item) => item.id)), [cases])
   const rescues = districts.reduce((sum, district) => sum + district.sampleRescues, 0)
   const pending = districts.reduce((sum, district) => sum + district.samplePendingCwc, 0)
   const rehab = Math.round(districts.reduce((sum, district) => sum + district.sampleRehabRate, 0) / districts.length)
@@ -749,10 +739,10 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <section className="overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{t('dash.mapLabel')}</h2>
-            <BiharMap metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} onFullscreen={() => setFullMap(true)} />
-            <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} liveCounts={liveCounts} />
+            <BiharMap metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} counts={districtCounts} onFullscreen={() => setFullMap(true)} />
+            <MapFullscreen open={fullMap} onClose={() => setFullMap(false)} metric={metric} onMetric={setMetric} selected={picked} onSelect={setPicked} counts={districtCounts} />
           </section>
-          <DistrictFocusCard selected={picked} metric={metric} liveCounts={liveCounts} onSelect={setPicked} />
+          <DistrictFocusCard selected={picked} metric={metric} counts={districtCounts} onSelect={setPicked} />
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -824,7 +814,7 @@ export function StateDashboard({ mode }: { mode: 'command' | 'outcomes' }) {
             ),
           },
           { key: 'pending', header: t('dash.pending'), sort: (district) => district.samplePendingCwc, cell: (district) => <span className="tabular-nums">{district.samplePendingCwc}</span> },
-          { key: 'live', header: t('dash.pocCases'), sort: (district) => liveCounts[district.id] ?? 0, cell: (district) => <span className="tabular-nums">{liveCounts[district.id] ?? 0}</span> },
+          { key: 'live', header: t('dash.pocCases'), sort: (district) => districtCounts[district.id]?.live ?? 0, cell: (district) => <span className="tabular-nums">{districtCounts[district.id]?.live ?? 0}</span> },
         ]}
       />
       {mode === 'outcomes' ? <CaseTable rows={cases.filter((item) => ['cwc_ordered', ...REHABILITATED].includes(item.status))} /> : null}
@@ -836,7 +826,7 @@ export function DistrictDashboard({ districtId, mode = 'dm' }: { districtId: str
   const { t } = useTranslation()
   const { user, cases, locale } = useStore()
   const district = districts.find((item) => item.id === districtId)
-  const rows = useMemo(() => cases.filter((item) => item.districtId === districtId), [cases, districtId])
+  const rows = useMemo(() => cases.filter((item) => item.districtId === districtId && user && canViewCase(user, item)), [cases, districtId, user])
   if (!district || !user) return <Notice>{t('common.notAllowed')}</Notice>
   const allowed = isStateRole(user.role) || user.districtId === districtId
   const delayed = rows.filter(
@@ -848,12 +838,13 @@ export function DistrictDashboard({ districtId, mode = 'dm' }: { districtId: str
         title={`${mode === 'dcpu' ? t('dash.convergenceTitle') : t('dash.districtTitle')} — ${districtLabel(districtId, locale)}`}
         lede={mode === 'dcpu' ? t('dash.convergenceLede') : t('dash.districtLede')}
       />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label={t('dash.rescues')} value={String(district.sampleRescues)} />
-        <Kpi label={t('dash.pending')} value={String(district.samplePendingCwc)} />
-        <Kpi label={t('dash.liveCases')} value={String(rows.length)} />
-      </div>
-      <p>{t('common.sample')}</p>
+      {allowed ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Kpi label={t('dash.liveCases')} value={String(rows.length)} />
+          <Kpi label={t('dash.pending')} value={String(rows.filter((item) => item.status === 'ls_verified').length)} />
+          <Kpi label={t('dash.inRehab')} value={String(rows.filter((item) => item.status === 'cwc_ordered' || item.status === 'rehab_in_progress').length)} />
+        </div>
+      ) : null}
       {!allowed ? <Notice tone="warn">{t('common.notYourDistrict')}</Notice> : null}
       {allowed ? (
         <>
@@ -885,7 +876,7 @@ export function DistrictDashboard({ districtId, mode = 'dm' }: { districtId: str
                 {rows.map((item) => (
                   <li key={item.id}>
                     <p className="font-semibold">{childLabel(item, locale)}</p>
-                    <p>{pickText(locale, item.reintegration, item.reintegrationHi) || t('common.none')}</p>
+                    <p>{pickText(locale, item.followUps[0]?.note ?? '', item.followUps[0]?.noteHi ?? '') || t('common.none')}</p>
                   </li>
                 ))}
               </ul>
@@ -904,90 +895,49 @@ export function DistrictRoute() {
 
 function ConvergenceQueue() {
   const { t } = useTranslation()
-  const { user, cases, locale, saveRehab } = useStore()
-  const [drafts, setDrafts] = useState<Record<string, RehabEntry>>({})
+  const { user, cases, locale } = useStore()
   if (!user) return null
-  const department = user.role === 'nodal_education' ? 'education' : user.role === 'nodal_health' ? 'health' : 'social_welfare'
-  const rows = workQueue(user, cases)
-  const entry = (child: ChildCase, schemeId: string) => drafts[`${child.id}:${schemeId}`] ?? child.rehab.find((item) => item.schemeId === schemeId)
-  const patch = (child: ChildCase, schemeId: string, next: Partial<RehabEntry>) => {
-    const current = entry(child, schemeId)
-    if (!current) return
-    setDrafts((all) => ({ ...all, [`${child.id}:${schemeId}`]: { ...current, ...next } }))
-  }
+  const department = DEPARTMENT_OF[user.role] ?? 'social_welfare'
+  const mine = cases.filter((item) => canViewCase(user, item))
+  const rows = mine.filter((item) => schemeWaiting(item, department))
+  const unpaid = mine.filter((item) => !rows.includes(item) && transferWaiting(item, [department]))
   return (
     <div className="grid gap-3">
-      <PageHeading title={t('converge.title')} lede={t('converge.lede')} />
+      <PageHeading title={t('nav.myWork')} lede={t('converge.lede')} />
       {rows.length === 0 ? <Notice>{t('converge.empty')}</Notice> : null}
-      {rows.map((child) => {
-        const mine = child.rehab.filter((item) => item.recommended && schemeById(item.schemeId)?.department === department)
-        return (
-          <section key={child.id} className="border border-ink bg-white">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-ink bg-[#f4f6f8] px-3 py-2">
-              <div>
-                <Link className="font-bold text-brand-800" to={`/app/cases/${child.id}`}>{childLabel(child, locale)}</Link>
-                <p className="font-mono text-xs text-slate-600">{child.childId}</p>
-              </div>
-              <StatusPill status={child.status} />
-            </header>
-            <div className="grid gap-3 p-3">
-              {mine.map((item) => {
-                const scheme = schemeById(item.schemeId)
-                const row = entry(child, item.schemeId)
-                if (!scheme || !row) return null
-                return (
-                  <div key={item.schemeId} className="grid gap-2 border border-slate-200 p-3">
-                    <p className="font-semibold">{pickText(locale, scheme.name, scheme.nameHi)}</p>
-                    <label className="flex items-center gap-2 text-sm font-semibold">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4"
-                        checked={row.enrolled}
-                        onChange={(event) => patch(child, item.schemeId, { enrolled: event.target.checked })}
-                      />
-                      {t('rehab.enrolled')}
-                    </label>
-                    <Field label={t('converge.orderNo')}>
-                      <TextInput value={row.sanctionNote} onChange={(event) => patch(child, item.schemeId, { sanctionNote: event.target.value })} />
-                    </Field>
-                    <Field label={t('rehab.dbt')}>
-                      <SelectInput value={row.dbtStatus} onChange={(event) => patch(child, item.schemeId, { dbtStatus: event.target.value as DbtStatus })}>
-                        {(['pending', 'processing', 'credited'] as DbtStatus[]).map((status) => (
-                          <option key={status} value={status}>{t(`dbt.${status}`)}</option>
-                        ))}
-                      </SelectInput>
-                    </Field>
-                    <Button
-                      onClick={() => {
-                        const next = child.rehab.map((saved) => (saved.schemeId === item.schemeId ? row : saved))
-                        if (saveRehab(child.id, next)) {
-                          setDrafts((all) => {
-                            const copy = { ...all }
-                            delete copy[`${child.id}:${item.schemeId}`]
-                            return copy
-                          })
-                        }
-                      }}
-                    >
-                      {t('converge.save')}
-                    </Button>
-                  </div>
-                )
-              })}
+      {rows.map((child) => (
+        <section key={child.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
+            <div>
+              <Link className="font-bold text-brand-800" to={`/app/cases/${child.id}`}>{childLabel(child, locale)}</Link>
+              <p className="font-mono text-xs text-slate-600">{child.childId}</p>
             </div>
-          </section>
-        )
-      })}
+            <StatusPill status={child.status} />
+          </header>
+          <div className="p-4">
+            <BenefitsForm childCase={child} />
+          </div>
+        </section>
+      ))}
+      <WorkSection group={{ key: 'transfer', rows: unpaid }} />
     </div>
   )
 }
 
 export function RoleHome() {
   const { user } = useStore()
-  if (user && (user.role === 'nodal_education' || user.role === 'nodal_health' || user.role === 'nodal_social')) {
+  if (!user) return null
+  if (hasWorkHome(user.role)) return <MyWork />
+  if (user.role === 'cid') return <ProsecutionTracker />
+  if (user.role === 'admin') return <AdminHome />
+  if ((user.role === 'nodal_education' || user.role === 'nodal_health' || user.role === 'nodal_social')) {
     return <ConvergenceQueue />
   }
-  return <CommandBoard />
+  return <CommandBoard view="overview" />
+}
+
+export function ChartsPage() {
+  return <CommandBoard view="charts" />
 }
 
 export type { ChildCase }

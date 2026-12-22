@@ -36,7 +36,20 @@
     "phone": "9800001003"
   },
   {
+    "id": "cwc-patna",
+    "username": "cwc.patna",
+    "password": "demo123",
+    "name": "Nirmala Sinha",
+    "nameHi": "निर्मला सिन्हा",
+    "role": "cwc",
+    "districtId": "patna",
+    "posting": "Chairperson, Child Welfare Committee, Patna",
+    "postingHi": "अध्यक्ष, बाल कल्याण समिति, पटना",
+    "phone": "9800001014"
+  },
+  {
     "id": "cci-gaya",
+    "institutionId": "cci-gaya",
     "username": "cci.gaya",
     "password": "demo123",
     "name": "Meera Singh",

@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye, EyeOff, ShieldCheck, Smartphone } from 'lucide-react'
 import mobileConfig from '../data/mobile-app.json'
-import { userById } from '../data/masters.ts'
+import { DEMO_MODE, demoAccounts } from '../lib/demo.ts'
+import { districtLabel } from '../components/caseUi.tsx'
 import { pickText } from '../lib/format.ts'
 import { useStore } from '../store/Store.tsx'
 import type { User } from '../store/types.ts'
@@ -41,17 +42,17 @@ export function LanguageSwitch({ dark = false }: { dark?: boolean }) {
 
 export function MobileLogin() {
   const { t } = useTranslation()
-  const { locale, login, checkCredentials } = useStore()
+  const { locale, login, checkCredentials, users } = useStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'' | 'wrong' | 'off'>('')
   const [pending, setPending] = useState<User | null>(null)
   const [code, setCode] = useState('')
   const [entered, setEntered] = useState('')
   const [otpFailed, setOtpFailed] = useState(false)
   const [resendIn, setResendIn] = useState(0)
-  const accounts = mobileConfig.demoAccounts.map((id) => userById(id)).filter((item): item is User => Boolean(item))
+  const accounts = demoAccounts(users).filter((item) => mobileConfig.demoAccounts.includes(item.id))
 
   useEffect(() => {
     if (resendIn <= 0) return
@@ -70,8 +71,8 @@ export function MobileLogin() {
   function submit(event: FormEvent) {
     event.preventDefault()
     const found = checkCredentials(username, password)
-    setFailed(!found)
-    if (found) startOtp(found)
+    setFailed(!found ? 'wrong' : found.active ? '' : 'off')
+    if (found?.active) startOtp(found)
   }
 
   function verify(event: FormEvent) {
@@ -184,7 +185,7 @@ export function MobileLogin() {
                 </span>
                 <span className="mt-1.5 block text-sm text-slate-600">{t('login.hint')}</span>
               </label>
-              {failed ? <p className="rounded-xl bg-red-50 p-3 text-red-900 ring-1 ring-red-200">{t('login.failed')}</p> : null}
+              {failed ? <p className="rounded-xl bg-red-50 p-3 text-red-900 ring-1 ring-red-200">{t(failed === 'off' ? 'login.off' : 'login.failed')}</p> : null}
               <button type="submit" className="min-h-14 cursor-pointer rounded-xl bg-[#F59E0B] text-lg font-bold text-[#0B1F3A]">
                 {t('login.submit')}
               </button>
@@ -192,7 +193,7 @@ export function MobileLogin() {
           </section>
         )}
 
-        {!pending ? (
+        {!pending && DEMO_MODE ? (
           <section className="grid gap-2">
             <h2 className="font-bold">{t('mobile.quickAccounts')}</h2>
             <p className="text-sm text-slate-700">{t('mobile.quickHint')}</p>
@@ -206,7 +207,7 @@ export function MobileLogin() {
                       onClick={() => {
                         setUsername(item.username)
                         setPassword(item.password)
-                        setFailed(false)
+                        setFailed('')
                         startOtp(item)
                       }}
                       className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left active:bg-[#eef2f9]"
@@ -214,7 +215,7 @@ export function MobileLogin() {
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B1F3A] font-bold text-white">{name.slice(0, 1)}</span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{name}</span>
-                        <span className="block truncate text-sm text-slate-700">{t(`roles.${item.role}`)}</span>
+                        <span className="block truncate text-sm text-slate-700">{item.districtId ? `${districtLabel(item.districtId, locale)} · ` : ''}{t(`roles.${item.role}`)}</span>
                       </span>
                     </button>
                   </li>

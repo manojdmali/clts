@@ -16,7 +16,7 @@ export function FieldApp() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-start">
-      <FieldPhone framed onOpenFull={(id) => navigate(`/app/cases/${id}`)} />
+      <FieldPhone key={user.id} framed onOpenFull={(id) => navigate(`/app/cases/${id}`)} />
 
       <div className="grid content-start gap-4">
         <aside className="grid content-start gap-3 rounded-2xl border border-slate-200 bg-white p-4">

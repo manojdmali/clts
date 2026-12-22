@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CircleCheck, ExternalLink, LogOut, RotateCcw, TriangleAlert, X } from 'lucide-react'
+import { Check, CircleCheck, ExternalLink, LogOut, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import mobileConfig from '../data/mobile-app.json'
+import { districtLabel } from '../components/caseUi.tsx'
+import { DEMO_MODE, switchAccounts } from '../lib/demo.ts'
 import { pickText } from '../lib/format.ts'
 import { useStore } from '../store/Store.tsx'
 import { FieldPhone, mobileFeatures } from '../features/field/FieldPhone.tsx'
@@ -11,9 +13,9 @@ import { LanguageSwitch, MobileLogin } from './MobileLogin.tsx'
 import { BrandLogo } from '../components/Brand.tsx'
 import { publicUrl } from '../lib/publicUrl.ts'
 
-/** Case pages belong to the web portal; on a phone they open in a new tab. */
+/** Case pages belong to the web portal; they open in the portal's own tab. */
 function openInPortal(caseId: string) {
-  window.open(publicUrl(`/app/cases/${caseId}`), '_blank', 'noopener')
+  window.open(publicUrl(`/app/cases/${caseId}`), 'clts-portal')
 }
 
 export function MobileApp() {
@@ -31,14 +33,14 @@ export function MobileApp() {
   }, [user])
 
   return (
-    <div className="min-h-[100dvh] lg:grid lg:grid-cols-[minmax(360px,420px)_minmax(0,520px)] lg:items-center lg:justify-center lg:gap-10 lg:p-8">
-      <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-slate-50 lg:h-[min(860px,calc(100dvh-4rem))] lg:rounded-[2.4rem] lg:border-[10px] lg:border-slate-900 lg:shadow-2xl">
+    <div className="min-h-[100dvh] lg:grid lg:grid-cols-[minmax(360px,420px)_minmax(0,520px)] lg:items-start lg:justify-center lg:gap-10 lg:p-8">
+      <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-slate-50 lg:sticky lg:top-8 lg:h-[min(860px,calc(100dvh-4rem))] lg:rounded-[2.4rem] lg:border-[10px] lg:border-slate-900 lg:shadow-2xl">
         {!user ? (
           <MobileLogin />
         ) : !enabled ? (
           <NotOnMobile />
         ) : (
-          <FieldPhone framed={false} onOpenFull={openInPortal} onAccount={() => setSheet(true)} />
+          <FieldPhone key={user.id} framed={false} onOpenFull={openInPortal} onAccount={() => setSheet(true)} />
         )}
 
         {flash ? (
@@ -66,7 +68,10 @@ export function MobileApp() {
 
 function AccountSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const { user, locale, logout, resetDemo } = useStore()
+  const { user, users, locale, loginAs, logout, resetDemo } = useStore()
+  // Demo only: change officer without signing out and in again.
+  const short = switchAccounts(users, user)
+  const others = DEMO_MODE ? [...short.journey, ...short.others].filter((item) => mobileFeatures(item.role).length > 0) : []
   const [confirmReset, setConfirmReset] = useState(false)
   if (!user) return null
   return (
@@ -98,11 +103,39 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
           <LanguageSwitch />
         </div>
 
+        {others.length > 1 ? (
+          <section aria-labelledby="switch-title">
+            <h3 id="switch-title" className="mb-1 font-semibold">{t('mobile.switchTitle')}</h3>
+            <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+              {others.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-current={item.id === user.id ? 'true' : undefined}
+                    onClick={() => {
+                      if (item.id !== user.id) loginAs(item.id)
+                      onClose()
+                    }}
+                    className={`flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left ${item.id === user.id ? 'bg-brand-50' : 'active:bg-slate-100'}`}
+                  >
+                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800">{pickText(locale, item.name, item.nameHi).slice(0, 1)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold leading-tight">{pickText(locale, item.name, item.nameHi)}</span>
+                      <span className="block truncate text-sm text-slate-600">{t(`roles.${item.role}`)}{item.districtId ? ` · ${districtLabel(item.districtId, locale)}` : ''}</span>
+                    </span>
+                    {item.id === user.id ? <Check aria-hidden size={18} className="shrink-0 text-brand-700" /> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <NotificationCard />
 
         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{t('mobile.sharedData')}</p>
 
-        <a href={publicUrl(mobileConfig.app.portalPath)} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-4 font-semibold text-brand-800">
+        <a href={publicUrl(mobileConfig.app.portalPath)} target="clts-portal" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-4 font-semibold text-brand-800">
           <ExternalLink aria-hidden size={18} />
           {t('mobile.openPortal')}
         </a>

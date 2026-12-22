@@ -1,78 +1,72 @@
-import { useEffect, useState } from 'react'
+import { Fragment, startTransition, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Bell,
   ChevronDown,
   BarChart3,
-  BookUser,
+  BookOpen,
+  ClipboardList,
   Database,
   FolderOpen,
   LayoutDashboard,
   LogOut,
+  MapPinned,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
   ScrollText,
   Search,
-  Shield,
+  Settings,
   Smartphone,
-  UserPlus,
   UserRound,
+  Users,
   X,
 } from 'lucide-react'
 import { useStore } from '../store/Store.tsx'
-import { SCREEN_ACCESS, canSeeReport, screenForPath } from './access.ts'
+import { ADMIN_MENU, canOpen, canSeeReport, homeLabel, menuFor, screenForPath } from './access.ts'
 import { REPORT_GROUPS } from '../features/reports/ReportsPage.tsx'
 import type { RoleId } from '../store/types.ts'
-import { deriveAlerts } from '../store/alerts.ts'
-import { canViewCase } from '../store/workflow.ts'
+import { alertsFor } from '../store/alerts.ts'
+import { canViewCase, isLate } from '../store/workflow.ts'
+import { DEMO_MODE } from '../lib/demo.ts'
 import { pickText } from '../lib/format.ts'
 import { Button } from '../components/ui.tsx'
+import { OfficerOptions } from '../components/OfficerOptions.tsx'
 import { FontSize } from '../components/PublicBar.tsx'
 import { SessionTimeout } from '../components/SessionTimeout.tsx'
 import { BrandLogo, LOGO_SRC } from '../components/Brand.tsx'
 
 const href: Record<string, string> = {
   home: '/app',
+  tracking: '/app/tracking',
+  officers: '/app/officers',
   cases: '/app/cases',
-  register: '/app/cases/new',
-  field: '/app/field',
-  search: '/app/search',
-  reports: '/app/reports',
   alerts: '/app/alerts',
-  audit: '/app/audit',
   registers: '/app/registers',
+  reports: '/app/reports',
+  audit: '/app/audit',
   masters: '/app/masters',
-  access: '/app/access',
-  profile: '/app/profile',
+  users: '/app/users',
+  settings: '/app/settings',
 }
 
 const navIcon = {
   home: LayoutDashboard,
-  field: Smartphone,
+  tracking: MapPinned,
+  officers: ClipboardList,
   cases: FolderOpen,
-  register: UserPlus,
-  search: Search,
-  reports: BarChart3,
   alerts: Bell,
+  registers: BookOpen,
+  reports: BarChart3,
   audit: ScrollText,
-  registers: BookUser,
   masters: Database,
-  access: Shield,
-  profile: UserRound,
+  users: Users,
+  settings: Settings,
 } as const
 
-/** Menu groups, in order; each role sees only the links it has. */
-const navGroups: Array<{ key: string; items: string[] }> = [
-  { key: 'work', items: ['home', 'field', 'cases', 'register', 'search'] },
-  { key: 'insight', items: ['reports', 'registers', 'alerts'] },
-  { key: 'admin', items: ['audit', 'masters', 'access'] },
-  { key: 'account', items: ['profile'] },
-]
-
-/** Sub-menus shown under a menu link: report groups and the three registers. */
+/** Report groups shown under Reports. */
 function subnavFor(key: string, role: RoleId): Array<{ id: string; to: string; label: string }> {
   if (key === 'reports')
     return REPORT_GROUPS.filter((group) => group.ids.some((id) => canSeeReport(role, id))).map((group) => ({
@@ -80,7 +74,6 @@ function subnavFor(key: string, role: RoleId): Array<{ id: string; to: string; l
       to: `/app/reports?group=${group.key}`,
       label: `reports.groups.${group.key}`,
     }))
-  if (key === 'registers') return ['middlemen', 'ngos', 'mukhias'].map((tab) => ({ id: tab, to: `/app/registers?tab=${tab}`, label: `registers.tabs.${tab}` }))
   return []
 }
 
@@ -90,9 +83,10 @@ export function Shell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, users, locale, setLocale, loginAs, logout, resetDemo, flash, cases, seenAlerts, logSection } = useStore()
+  const { user, locale, setLocale, loginAs, logout, resetDemo, flash, cases, settings, seenAlerts, logSection } = useStore()
   const [query, setQuery] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [openSub, setOpenSub] = useState<Record<string, boolean>>({})
   const [collapsed, setCollapsed] = useState(() => {
@@ -115,24 +109,40 @@ export function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0)
     setMenuOpen(false)
+    setProfileOpen(false)
   }, [location.pathname])
+
+  // The phone app opens in a tab of its own; this name lets it lead back to this tab.
+  useEffect(() => {
+    window.name = 'clts-portal'
+  }, [])
+
+  // When the officer changes, here or in another tab, the new one starts on their own first screen.
+  // Until that screen is ready nothing of the officer before is shown.
+  const userId = user?.id
+  const [seat, setSeat] = useState(userId)
+  useEffect(() => {
+    if (!userId || userId === seat) return
+    startTransition(() => {
+      navigate('/app', { replace: true })
+      setSeat(userId)
+    })
+  }, [navigate, seat, userId])
 
   // Activity log: one line each time an officer opens a section.
   const section = screenForPath(location.pathname)
-  const userId = user?.id
   useEffect(() => {
-    if (userId && section) logSection(section)
+    if (userId && userId === seat && section && !document.hidden) logSection(section)
     // logSection changes identity with every store update; the visit is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, userId])
+  }, [section, seat, userId])
 
   if (!user) return null
 
-  const alerts = deriveAlerts(cases).filter((item) => {
-    const childCase = cases.find((row) => row.id === item.caseId)
-    return childCase ? canViewCase(user, childCase) : false
-  })
+  const alerts = alertsFor(user, cases, settings)
   const unseen = alerts.filter((item) => !seenAlerts.includes(item.id)).length
+  // Those who watch over the work see in the menu how many cases are past their limit.
+  const lateCases = ['admin', 'dm', 'lc', 'scps'].includes(user.role) ? cases.filter((item) => canViewCase(user, item) && isLate(item, settings)).length : 0
   const name = pickText(locale, user.name, user.nameHi)
 
   const initials = name
@@ -142,11 +152,14 @@ export function Shell() {
     .join('')
   // On a phone the drawer always shows full labels; the icon rail is a desktop choice.
   const rail = collapsed && !menuOpen
-  const mine: string[] = SCREEN_ACCESS[user.role]
+  const menu = menuFor(user.role)
+  // Screens without a menu link of their own light up the link they are reached from.
+  const screen = screenForPath(location.pathname)
+  const activeKey = screen === 'register' ? 'cases' : (screen === 'registers' && !menu.includes('registers')) || (screen === 'audit' && !menu.includes('audit')) ? 'reports' : screen === 'district' ? 'home' : screen
 
   const side = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-[#0e2340] via-ink to-[#0a1a30] text-white">
-      <div className={`flex items-center border-b border-white/10 ${rail ? 'justify-center px-2 py-4' : 'justify-between gap-2 px-4 py-4'}`}>
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-ink">
+      <div className={`flex items-center border-b border-slate-200 ${rail ? 'justify-center px-2 py-4' : 'justify-between gap-2 px-4 py-4'}`}>
         <NavLink to="/app" end aria-label={t('nav.home')} className="inline-flex min-w-0">
           {rail ? (
             <span className="flex h-11 w-11 overflow-hidden rounded-xl bg-white p-1 shadow-sm">
@@ -158,61 +171,57 @@ export function Shell() {
         </NavLink>
         <button
           type="button"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 lg:hidden"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"
           aria-label={t('common.close')}
           onClick={() => setMenuOpen(false)}
         >
           <X aria-hidden size={18} />
         </button>
       </div>
-      {rail ? null : <p className="px-5 pt-3 text-[11px] font-semibold uppercase tracking-[.16em] text-amber-300/90">{t('app.gov')}</p>}
+      {rail ? null : <p className="px-5 pt-3 text-[11px] font-semibold uppercase tracking-[.16em] text-slate-600">{t('app.gov')}</p>}
       <nav className={`grid flex-1 content-start gap-4 overflow-y-auto py-3 ${rail ? 'px-2' : 'px-3'}`} aria-label={t('nav.home')}>
-        {navGroups.map((group) => {
-          const items = group.items.filter((key) => mine.includes(key))
-          if (items.length === 0) return null
-          return (
-            <div key={group.key} className="grid gap-1">
-              {rail ? (
-                <span className="mx-auto mb-1 h-px w-8 bg-white/15" aria-hidden="true" />
-              ) : (
-                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.18em] text-white/45">{t(`nav.group_${group.key}`)}</p>
-              )}
-              {items.map((key) => {
+          <div className="grid gap-1">
+              {menu.map((key) => {
+                // The administrator has many screens, so the menu is divided under short headings.
+                const group = user.role === 'admin' ? ADMIN_MENU.find((item) => item.screens[0] === key) : undefined
+                const heading = group ? (
+                  rail ? (group.key === 'work' ? null : <span className="mx-2 my-1.5 border-t border-slate-200" aria-hidden="true" />)
+                  : <p className={`px-3 pb-1 text-xs font-semibold text-slate-600 ${group.key === 'work' ? '' : 'pt-3'}`}>{t(`nav.group_${group.key}`)}</p>
+                ) : null
                 const Icon = navIcon[key as keyof typeof navIcon] ?? LayoutDashboard
-                const label = t(`nav.${key}`)
-                const badge = key === 'alerts' && unseen > 0 ? unseen : 0
+                const label = t(key === 'home' ? homeLabel(user.role) : `nav.${key}`)
+                const isActive = activeKey === key
                 const sub = rail ? [] : subnavFor(key, user.role)
-                const here = location.pathname.startsWith(href[key] ?? '/app')
+                const here = isActive
                 const expanded = sub.length > 0 && (openSub[key] ?? here)
                 const link = (
-                  <NavLink
+                  <Link
                     key={key}
                     to={href[key] ?? '/app'}
-                    end={key === 'home' || key === 'cases'}
+                    aria-current={isActive ? 'page' : undefined}
                     title={rail ? label : undefined}
                     aria-label={rail ? label : undefined}
-                    className={({ isActive }) =>
+                    className={
                       `group relative flex min-h-10 items-center rounded-xl text-sm font-semibold transition ${rail ? 'justify-center' : 'gap-3 px-3'} ${
-                        isActive ? 'bg-white text-ink shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                        isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-100 hover:text-ink'
                       }`
                     }
                   >
-                    {({ isActive }) => (
-                      <>
                         {isActive ? <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-amber-400" aria-hidden="true" /> : null}
-                        <Icon aria-hidden size={18} className={isActive ? 'text-brand-700' : 'text-white/70 group-hover:text-white'} />
+                        <Icon aria-hidden size={18} className={isActive ? 'text-brand-700' : 'text-slate-500 group-hover:text-ink'} />
                         {rail ? null : <span className="min-w-0 flex-1 truncate">{label}</span>}
-                        {badge ? (
-                          <span className={`rounded-full bg-red-600 text-[10px] font-bold text-white ${rail ? 'absolute right-1 top-1 h-4 min-w-4 px-1 leading-4' : 'px-1.5 py-0.5'}`}>{badge}</span>
+                        {key === 'cases' && lateCases > 0 ? (
+                          <span title={t('sla.lateMenu', { count: lateCases })} className={`rounded-full bg-red-700 text-[11px] font-bold leading-5 text-white tabular-nums ${rail ? 'absolute -right-0.5 -top-0.5 px-1' : 'px-2'}`}>
+                            {lateCases}<span className="sr-only"> {t('sla.lateMenu', { count: lateCases })}</span>
+                          </span>
                         ) : null}
-                      </>
-                    )}
-                  </NavLink>
+                  </Link>
                 )
-                if (!sub.length) return link
+                if (!sub.length) return heading ? <Fragment key={key}>{heading}{link}</Fragment> : link
                 const current = new URLSearchParams(location.search).get(key === 'reports' ? 'group' : 'tab')
                 return (
                   <div key={key} className="grid gap-0.5">
+                    {heading}
                     <div className="relative">
                       {link}
                       <button
@@ -220,20 +229,20 @@ export function Shell() {
                         aria-expanded={expanded}
                         aria-label={t(expanded ? 'nav.collapseSub' : 'nav.expandSub', { name: label })}
                         onClick={() => setOpenSub({ ...openSub, [key]: !expanded })}
-                        className={`absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg ${here ? 'text-slate-500 hover:bg-slate-100' : 'text-white/60 hover:bg-white/10'}`}
+                        className={`absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70`}
                       >
                         <ChevronDown aria-hidden size={15} className={`transition ${expanded ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                     {expanded ? (
-                      <ul className="ml-5 grid gap-0.5 border-l border-white/15 py-1 pl-3">
+                      <ul className="ml-5 grid gap-0.5 border-l border-slate-200 py-1 pl-3">
                         {sub.map((item) => {
                           const active = here && current === item.id
                           return (
                             <li key={item.id}>
                               <Link
                                 to={item.to}
-                                className={`relative block truncate rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${active ? 'bg-white/15 text-white' : 'text-white/65 hover:bg-white/10 hover:text-white'}`}
+                                className={`relative block truncate rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${active ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}
                               >
                                 {active ? <span className="absolute -left-[13px] top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-amber-400" aria-hidden="true" /> : null}
                                 {t(item.label)}
@@ -246,45 +255,43 @@ export function Shell() {
                   </div>
                 )
               })}
-            </div>
-          )
-        })}
+          </div>
       </nav>
-      <div className={`border-t border-white/10 ${rail ? 'px-2 py-3' : 'px-3 py-3'}`}>
+      <div className={`border-t border-slate-200 ${rail ? 'px-2 py-3' : 'px-3 py-3'}`}>
         {rail ? null : <div className="mb-3 flex justify-center rounded-xl bg-white px-2 py-1.5 text-ink xl:hidden"><FontSize /></div>}
-        <div className={`flex items-center gap-3 rounded-xl ${rail ? 'justify-center' : 'bg-white/5 p-2.5 ring-1 ring-white/10'}`} title={rail ? `${name} · ${t(`roles.${user.role}`)}` : undefined}>
+        <div className={`flex items-center gap-3 rounded-xl ${rail ? 'justify-center' : 'bg-slate-50 p-2.5 ring-1 ring-slate-200'}`} title={rail ? `${name} · ${t(`roles.${user.role}`)}` : undefined}>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-bold text-ink">{initials}</span>
           {rail ? null : (
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold">{name}</span>
-              <span className="block truncate text-[11px] text-white/70">{t(`roles.${user.role}`)}</span>
-              <span className="block truncate text-[11px] text-white/50">{pickText(locale, user.posting, user.postingHi)}</span>
+              <span className="block truncate text-[11px] text-slate-600">{t(`roles.${user.role}`)}</span>
+              <span className="block truncate text-[11px] text-slate-600">{pickText(locale, user.posting, user.postingHi)}</span>
             </span>
           )}
         </div>
         <div className={`mt-2 grid gap-1 ${rail ? '' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>
-          <button
+          {DEMO_MODE ? <button
             type="button"
             title={rail ? t('common.reset') : undefined}
             aria-label={rail ? t('common.reset') : undefined}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg text-xs font-semibold text-white/75 hover:bg-white/10 ${rail ? 'justify-center' : 'px-2'}`}
+            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 ${rail ? 'justify-center' : 'px-2'}`}
             onClick={() => setConfirmReset(true)}
           >
             <RotateCcw aria-hidden size={15} />
             {rail ? null : <span className="truncate">{t('common.reset')}</span>}
-          </button>
+          </button> : null}
           <button
             type="button"
             title={rail ? t('common.signOut') : undefined}
             aria-label={rail ? t('common.signOut') : undefined}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg text-xs font-semibold text-white hover:bg-red-500/20 ${rail ? 'justify-center' : 'px-2'}`}
+            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg text-xs font-semibold text-red-800 hover:bg-red-50 ${rail ? 'justify-center' : 'px-2'}`}
             onClick={() => logout()}
           >
             <LogOut aria-hidden size={15} />
             {rail ? null : <span className="truncate">{t('common.signOut')}</span>}
           </button>
         </div>
-        {rail ? null : <p className="mt-2 px-1 text-[10px] leading-snug text-white/40">{t('banner')}</p>}
+        {rail ? null : <p className="mt-2 px-1 text-[10px] leading-snug text-slate-500">{t('banner')}</p>}
       </div>
     </div>
   )
@@ -330,7 +337,8 @@ export function Shell() {
               role="search"
               onSubmit={(event) => {
                 event.preventDefault()
-                navigate(`/app/search?q=${encodeURIComponent(query)}`)
+                navigate(`/app/cases?q=${encodeURIComponent(query.trim())}`)
+                setQuery('')
               }}
             >
               <label className="sr-only" htmlFor="global-search">
@@ -342,7 +350,7 @@ export function Shell() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('search.query')}
+                placeholder={t('search.find')}
                 className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm focus:bg-white"
               />
             </form>
@@ -362,36 +370,62 @@ export function Shell() {
                 <Bell aria-hidden size={17} />
                 {unseen > 0 ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">{unseen}</span> : null}
               </NavLink>
-              <label className="relative hidden items-center gap-2 rounded-lg border border-slate-200 py-0.5 pl-1 pr-1 md:flex" title={t('nav.demoRole')}>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-400 text-[11px] font-bold text-ink">{initials}</span>
-                <span className="sr-only">{t('nav.demoRole')}</span>
+              {DEMO_MODE ? <label className="relative hidden items-center gap-2 rounded-lg border border-slate-200 py-0.5 pl-1 pr-1 md:flex" title={t('nav.demoRole')}>
+                <span className="pl-1 text-[11px] font-semibold text-slate-500">{t('nav.demo')}</span>
                 <select
                   className="h-8 max-w-44 cursor-pointer border-0 bg-transparent pr-1 text-xs font-semibold text-ink xl:max-w-60"
                   value={user.id}
                   aria-label={t('nav.demoRole')}
                   onChange={(event) => loginAs(event.target.value)}
                 >
-                  {users.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {pickText(locale, item.name, item.nameHi)} · {t(`roles.${item.role}`)}
-                    </option>
-                  ))}
+                  <OfficerOptions />
                 </select>
-              </label>
+              </label> : null}
+              <div
+                className="relative"
+                onKeyDown={(event) => event.key === 'Escape' && setProfileOpen(false)}
+                onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setProfileOpen(false)}
+              >
+                <button
+                  type="button"
+                  aria-expanded={profileOpen}
+                  aria-label={`${name} · ${t('nav.profile')}`}
+                  onClick={() => setProfileOpen(!profileOpen)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-1 hover:bg-slate-50"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-400 text-[11px] font-bold text-ink">{initials}</span>
+                  <ChevronDown aria-hidden size={14} />
+                </button>
+                {profileOpen ? (
+                  <div className="absolute right-0 top-11 z-40 grid w-60 gap-0.5 rounded-xl border border-slate-200 bg-white p-2 text-sm font-semibold shadow-xl">
+                    <p className="border-b border-slate-100 px-2 pb-2">
+                      {name}
+                      <span className="block text-xs font-normal text-slate-600">{pickText(locale, user.posting, user.postingHi)}</span>
+                    </p>
+                    <Link to="/app/profile" onClick={() => setProfileOpen(false)} className="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                      <UserRound aria-hidden size={16} /> {t('nav.profile')}
+                    </Link>
+                    {canOpen(user.role, 'field') ? (
+                      <Link to="/app/field" onClick={() => setProfileOpen(false)} className="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                        <Smartphone aria-hidden size={16} /> {t('nav.field')}
+                      </Link>
+                    ) : null}
+                    <button type="button" onClick={() => logout()} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-left hover:bg-red-50">
+                      <LogOut aria-hidden size={16} /> {t('common.signOut')}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
-          <div className="border-t border-slate-100 px-3 py-1.5 md:hidden">
+          {DEMO_MODE ? <div className="border-t border-slate-100 px-3 py-1.5 md:hidden">
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
               {t('nav.demoRole')}
               <select className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1 text-xs" value={user.id} onChange={(event) => loginAs(event.target.value)}>
-                {users.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {pickText(locale, item.name, item.nameHi)} · {t(`roles.${item.role}`)}
-                  </option>
-                ))}
+                <OfficerOptions />
               </select>
             </label>
-          </div>
+          </div> : null}
         </header>
         <main id="main" className="mx-auto w-full max-w-[100rem] px-3 py-5 sm:px-4 lg:px-6 lg:py-6">
           {flash ? (
@@ -399,15 +433,10 @@ export function Shell() {
               {t(flash.key)}
             </p>
           ) : null}
-          {user.role === 'leo' && location.pathname !== '/app/field' ? (
-          <p className="no-print mb-5 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-            {t('offline')}{' '}
-            <NavLink className="font-semibold text-brand-800 underline" to="/app/field">
-              {t('field.openApp')}
-            </NavLink>
-          </p>
-        ) : null}
-          <Outlet />
+          {/* A new officer starts with clean screens: no filters, open forms or drafts of the one before. */}
+          <Fragment key={user.id}>
+            {seat === user.id ? <Outlet /> : null}
+          </Fragment>
         </main>
       </div>
       <SessionTimeout />

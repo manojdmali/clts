@@ -5,9 +5,10 @@ import { ArrowRight, MapPin, Maximize2, Minimize2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { districts } from '../../data/masters.ts'
 import mapJson from '../../data/bihar-map.json'
-import { pickText } from '../../lib/format.ts'
+import { formatNumber, pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
 import type { District } from '../../store/types.ts'
+import type { DistrictCount } from '../../store/workflow.ts'
 
 /** Map geometry: the 38 districts projected to a 1000 × 722 box (scripts/build_bihar_map.py). */
 const MAP = mapJson as { width: number; height: number; districts: Array<{ id: string; d: string; cx: number; cy: number; area: number }> }
@@ -15,19 +16,10 @@ const MAP = mapJson as { width: number; height: number; districts: Array<{ id: s
 export const RAMP = ['#1d3559', '#33506f', '#6e5c3a', '#a77d31', '#e3a42c']
 const HQ = 'patna'
 
-export type MapMetric = 'pending' | 'rescues' | 'live' | 'rehab'
-export const MAP_METRICS: MapMetric[] = ['pending', 'rescues', 'live', 'rehab']
-
-export function metricValue(metric: MapMetric, district: District, live: Record<string, number>) {
-  if (metric === 'pending') return district.samplePendingCwc
-  if (metric === 'rescues') return district.sampleRescues
-  if (metric === 'live') return live[district.id] ?? 0
-  return district.sampleRehabRate
-}
-
-export function formatMetric(metric: MapMetric, value: number, locale: string) {
-  return metric === 'rehab' ? `${value}%` : value.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')
-}
+/** Every measure is counted from the children's records the officer may see. */
+export type MapMetric = keyof DistrictCount
+export const MAP_METRICS: MapMetric[] = ['pending', 'stuck', 'live', 'rehab']
+export type DistrictCounts = Record<string, DistrictCount | undefined>
 
 const VIEW_W = MAP.width + 24
 const VIEW_H = MAP.height + 24
@@ -51,7 +43,7 @@ export function BiharMap({
   onMetric,
   selected,
   onSelect,
-  liveCounts,
+  counts,
   size = 'compact',
   onFullscreen,
 }: {
@@ -59,7 +51,7 @@ export function BiharMap({
   onMetric: (metric: MapMetric) => void
   selected: string
   onSelect: (id: string) => void
-  liveCounts: Record<string, number>
+  counts: DistrictCounts
   size?: 'compact' | 'full'
   onFullscreen?: () => void
 }) {
@@ -73,9 +65,10 @@ export function BiharMap({
   const width = VIEW_W * scale
   const byId = useMemo(() => Object.fromEntries(districts.map((item) => [item.id, item])), [])
 
-  const values = useMemo(() => Object.fromEntries(districts.map((item) => [item.id, metricValue(metric, item, liveCounts)])), [metric, liveCounts])
+  const values = useMemo(() => Object.fromEntries(districts.map((item) => [item.id, counts[item.id]?.[metric]])), [metric, counts])
   const [min, max] = useMemo(() => {
-    const list = Object.values(values)
+    const list = Object.values(values).filter((value) => value !== undefined)
+    if (!list.length) return [0, 0]
     return [Math.min(...list), Math.max(...list)]
   }, [values])
   const step = (value: number) => (max === min ? (value > 0 ? 4 : 0) : Math.min(4, Math.floor(((value - min) / (max - min)) * 5)))
@@ -86,6 +79,7 @@ export function BiharMap({
   const nameFont = 11 * k
   const badgeFont = (width < 560 ? 9.5 : 10.5) * k
   const hovered = hover ? byId[hover.id] : null
+  const hoveredCounts = hover ? counts[hover.id] : undefined
   const name = (district: District) => pickText(locale, district.name, district.nameHi)
 
   return (
@@ -154,13 +148,14 @@ export function BiharMap({
             {MAP.districts.map((shape) => {
               const district = byId[shape.id]
               if (!district) return null
+              const value = values[shape.id]
               const isSel = selected === shape.id
               const dim = selected !== '' && !isSel
               return (
                 <path
                   key={shape.id}
                   d={shape.d}
-                  fill={RAMP[step(values[shape.id])]}
+                  fill={value === undefined ? RAMP[0] : RAMP[step(value)]}
                   stroke={isSel ? '#fde68a' : 'rgba(253,230,138,.55)'}
                   strokeWidth={isSel ? 3.2 : 1.1}
                   strokeDasharray={isSel ? undefined : '4 3'}
@@ -170,7 +165,7 @@ export function BiharMap({
                   tabIndex={0}
                   role="button"
                   aria-pressed={isSel}
-                  aria-label={`${name(district)}: ${t(`dash.metric_${metric}`)} ${formatMetric(metric, values[shape.id], locale)}`}
+                  aria-label={`${name(district)}: ${t(`dash.metric_${metric}`)} ${value === undefined ? t('dash.mapNotYours') : formatNumber(value, locale)}`}
                   onMouseMove={(event) => {
                     const box = hostRef.current?.getBoundingClientRect()
                     if (box) setHover({ id: shape.id, x: event.clientX - box.left, y: event.clientY - box.top })
@@ -202,11 +197,11 @@ export function BiharMap({
               const screenArea = shape.area / (k * k)
               const isSel = selected === shape.id
               const showName = isSel || screenArea > 2400
-              const showBadge = showBadges && (isSel || screenArea > 650)
-              const text = formatMetric(metric, values[shape.id], locale)
+              const value = values[shape.id]
+              const showBadge = showBadges && Boolean(value)
+              const text = formatNumber(value ?? 0, locale)
               const bw = (text.length * 6.4 + 12) * k * (badgeFont / (10.5 * k))
               const bh = badgeFont * 1.7
-              const live = (liveCounts[shape.id] ?? 0) > 0
               return (
                 <g key={shape.id}>
                   {showBadge ? (
@@ -218,7 +213,7 @@ export function BiharMap({
                         height={bh}
                         rx={bh / 2}
                         fill={isSel ? '#fbbf24' : 'rgba(7,18,38,.82)'}
-                        stroke={live ? '#fbbf24' : 'rgba(253,230,138,.45)'}
+                        stroke="#fbbf24"
                         strokeWidth={1.2 * k}
                       />
                       <text x={shape.cx} y={shape.cy + badgeFont * 0.36} textAnchor="middle" fontSize={badgeFont} fontWeight={800} fill={isSel ? '#0b1a33' : '#fff7e0'}>
@@ -268,14 +263,18 @@ export function BiharMap({
           >
             <p className="text-sm font-bold text-ink">{name(hovered)}</p>
             <p className="text-[11px] text-slate-500">{t('dash.division')}: {pickText(locale, hovered.division, hovered.divisionHi)}</p>
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
-              {MAP_METRICS.map((item) => (
-                <div key={item} className={item === metric ? 'font-bold text-amber-700' : ''}>
-                  <dt className="truncate text-[10px] uppercase tracking-wide text-slate-500">{t(`dash.metric_${item}`)}</dt>
-                  <dd className="tabular-nums">{formatMetric(item, metricValue(item, hovered, liveCounts), locale)}</dd>
-                </div>
-              ))}
-            </dl>
+            {hoveredCounts ? (
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                {MAP_METRICS.map((item) => (
+                  <div key={item} className={item === metric ? 'font-bold text-amber-700' : ''}>
+                    <dt className="truncate text-[10px] uppercase tracking-wide text-slate-500">{t(`dash.metric_${item}`)}</dt>
+                    <dd className="tabular-nums">{formatNumber(hoveredCounts[item], locale)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-2">{t('dash.mapNotYours')}</p>
+            )}
           </div>
         ) : null}
       </div>
@@ -283,16 +282,15 @@ export function BiharMap({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[11px] text-slate-300">
         <span className="inline-flex items-center gap-2">
           <span className="font-semibold text-slate-200">{t(`dash.metric_${metric}`)}</span>
-          {formatMetric(metric, min, locale)}
+          {formatNumber(min, locale)}
           <span className="flex gap-0.5" aria-hidden="true">
             {RAMP.map((color) => (
               <span key={color} className="h-2.5 w-6 rounded-sm ring-1 ring-amber-200/40" style={{ background: color }} />
             ))}
           </span>
-          {formatMetric(metric, max, locale)}
+          {formatNumber(max, locale)}
         </span>
         <span className="inline-flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-amber-400" />{t('dash.mapLiveRing')}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />{t('dash.mapHq')}</span>
         </span>
       </div>
@@ -304,21 +302,23 @@ export function BiharMap({
 export function DistrictFocusCard({
   selected,
   metric,
-  liveCounts,
+  counts,
   onSelect,
 }: {
   selected: string
   metric: MapMetric
-  liveCounts: Record<string, number>
+  counts: DistrictCounts
   onSelect: (id: string) => void
 }) {
   const { t } = useTranslation()
   const { locale } = useStore()
   const district = districts.find((item) => item.id === selected)
+  const own = counts[selected]
   const top = [...districts]
-    .sort((a, b) => metricValue(metric, b, liveCounts) - metricValue(metric, a, liveCounts))
+    .filter((item) => counts[item.id]?.[metric])
+    .sort((a, b) => (counts[b.id]?.[metric] ?? 0) - (counts[a.id]?.[metric] ?? 0))
     .slice(0, 5)
-  const topMax = Math.max(1, ...top.map((item) => metricValue(metric, item, liveCounts)))
+  const topMax = Math.max(1, ...top.map((item) => counts[item.id]?.[metric] ?? 0))
   const stat = (label: string, value: string, tone: string) => (
     <div className="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/70">
       <dt className="truncate text-[11px] font-semibold text-slate-500" title={label}>{label}</dt>
@@ -339,23 +339,26 @@ export function DistrictFocusCard({
                 {pickText(locale, district.name, district.nameHi)}
               </h2>
             </div>
-            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${(liveCounts[district.id] ?? 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
-              {(liveCounts[district.id] ?? 0) > 0 ? t('dash.mapHasLive') : t('dash.mapNoLive')}
-            </span>
+            {own ? (
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${own.live > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                {own.live > 0 ? t('dash.mapHasLive') : t('dash.mapNoLive')}
+              </span>
+            ) : null}
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2">
-            {stat(t('dash.metric_rescues'), formatMetric('rescues', district.sampleRescues, locale), 'text-sky-900')}
-            {stat(t('dash.metric_pending'), formatMetric('pending', district.samplePendingCwc, locale), 'text-amber-800')}
-            {stat(t('dash.metric_rehab'), `${district.sampleRehabRate}%`, 'text-brand-800')}
-            {stat(t('dash.metric_live'), formatMetric('live', liveCounts[district.id] ?? 0, locale), 'text-violet-900')}
-          </dl>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-            <div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-emerald-400" style={{ width: `${district.sampleRehabRate}%` }} />
-          </div>
+          {own ? (
+            <dl className="mt-3 grid grid-cols-2 gap-2">
+              {stat(t('dash.metric_live'), formatNumber(own.live, locale), 'text-violet-900')}
+              {stat(t('dash.metric_stuck'), formatNumber(own.stuck, locale), 'text-red-800')}
+              {stat(t('dash.metric_pending'), formatNumber(own.pending, locale), 'text-amber-800')}
+              {stat(t('dash.metric_rehab'), formatNumber(own.rehab, locale), 'text-brand-800')}
+            </dl>
+          ) : (
+            <p className="mt-3 text-sm text-slate-600">{t('dash.mapNotYours')}</p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link to={`/app/district/${district.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800">
+            {own ? <Link to={`/app/district/${district.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800">
               {t('dash.openDistrict')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            </Link> : null}
             <button type="button" onClick={() => onSelect('')} className="min-h-9 rounded-full px-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50">
               {t('dash.mapShowAll')}
             </button>
@@ -365,9 +368,10 @@ export function DistrictFocusCard({
         <>
           <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">{t('dash.mapTopTitle')}</p>
           <h2 className="mt-0.5 text-lg font-bold text-ink">{t(`dash.metric_${metric}`)}</h2>
+          {top.length ? null : <p className="mt-3 text-sm text-slate-600">{t('dash.mapNone')}</p>}
           <ol className="mt-3 grid gap-2">
             {top.map((item, index) => {
-              const value = metricValue(metric, item, liveCounts)
+              const value = counts[item.id]?.[metric] ?? 0
               return (
                 <li key={item.id}>
                   <button type="button" onClick={() => onSelect(item.id)} className="group grid w-full gap-1 text-left">
@@ -376,7 +380,7 @@ export function DistrictFocusCard({
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">{index + 1}</span>
                         <span className="truncate font-semibold text-ink group-hover:text-brand-800">{pickText(locale, item.name, item.nameHi)}</span>
                       </span>
-                      <span className="font-bold tabular-nums">{formatMetric(metric, value, locale)}</span>
+                      <span className="font-bold tabular-nums">{formatNumber(value, locale)}</span>
                     </span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                       <span className="block h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300" style={{ width: `${(value / topMax) * 100}%` }} />
@@ -401,7 +405,7 @@ export function MapFullscreen({
   onMetric,
   selected,
   onSelect,
-  liveCounts,
+  counts,
 }: {
   open: boolean
   onClose: () => void
@@ -409,7 +413,7 @@ export function MapFullscreen({
   onMetric: (metric: MapMetric) => void
   selected: string
   onSelect: (id: string) => void
-  liveCounts: Record<string, number>
+  counts: DistrictCounts
 }) {
   const { t } = useTranslation()
   useEffect(() => {
@@ -437,10 +441,10 @@ export function MapFullscreen({
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
-          <BiharMap size="full" metric={metric} onMetric={onMetric} selected={selected} onSelect={onSelect} liveCounts={liveCounts} onFullscreen={onClose} />
+          <BiharMap size="full" metric={metric} onMetric={onMetric} selected={selected} onSelect={onSelect} counts={counts} onFullscreen={onClose} />
         </section>
         <div className="grid content-start gap-4">
-          <DistrictFocusCard selected={selected} metric={metric} liveCounts={liveCounts} onSelect={onSelect} />
+          <DistrictFocusCard selected={selected} metric={metric} counts={counts} onSelect={onSelect} />
         </div>
       </div>
     </div>,

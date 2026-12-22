@@ -1,12 +1,12 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Clock, FileText, IdCard, Printer, QrCode, Ruler, ShieldCheck } from 'lucide-react'
-import { actById, blockById, stationById } from '../../data/masters.ts'
+import { actById, blockById, stationById, departmentLabel, institutionLabel } from '../../data/masters.ts'
 import type { ChildCase } from '../../store/types.ts'
 import { IdCardBack, IdCardFront } from './ChildIdCard.tsx'
 import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../../store/Store.tsx'
-import { canViewCase, isStateRole } from '../../store/workflow.ts'
+import { canViewCase, isStateRole, rescueDistrictId } from '../../store/workflow.ts'
 import { formatDate, formatMoney, pickText } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import { schemeById } from '../../lib/schemes.ts'
@@ -27,7 +27,7 @@ export function CardPage() {
   if (!user || !childCase || !canViewCase(user, childCase)) return <Notice tone="warn">{t('case.notFound')}</Notice>
   const issued = Boolean(childCase.cwc?.cardApproved)
   const url = `${window.location.origin}${publicUrl(`/verify/${childCase.childId}`)}`
-  const demo = !childCase.photoDataUrl ? demoPortrait(childCase.gender) : ''
+  const demo = !childCase.photoDataUrl ? demoPortrait(childCase) : ''
   const photo = childCase.photoDataUrl || demo || publicUrl('/child-placeholder.svg')
   const tabs: Array<{ key: CardView; icon: typeof IdCard; title: string; body: string }> = [
     { key: 'id', icon: IdCard, title: t('idcard.tabChild'), body: t('idcard.tabChildBody') },
@@ -131,7 +131,7 @@ function AdminRecord({ childCase, photo, demoPhoto, url, issued }: { childCase: 
       rows: [
         [t('case.rescueDate'), `${date(childCase.rescueDate)}${p.rescueTime ? ` · ${p.rescueTime}` : ''}`],
         [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi) || none],
-        [t('case.district'), districtLabel(childCase.districtId, locale)],
+        [t('case.district'), districtLabel(rescueDistrictId(childCase), locale)],
         [t('case.block'), (() => { const b = blockById(childCase.blockId); return b ? pickText(locale, b.name, b.nameHi) : none })()],
         [t('case.station'), (() => { const s = stationById(childCase.stationId); return s ? pickText(locale, s.name, s.nameHi) : none })()],
         [t('case.employer'), childCase.employerName || none],
@@ -158,10 +158,10 @@ function AdminRecord({ childCase, photo, demoPhoto, url, issued }: { childCase: 
         [t('case.status'), t(`status.${childCase.status}`)],
         [t('case.produced'), date(childCase.producedOn)],
         [t('cwc.orderOn'), date(childCase.cwc?.orderDate)],
-        [t('cwc.placement'), childCase.cwc ? t(`placement.${childCase.cwc.placement}`) : none],
+        [t('cwc.placement'), childCase.cwc ? [t(`placement.${childCase.cwc.placement}`), institutionLabel(childCase.cwc.institutionId, locale)].filter(Boolean).join(' — ') : none],
         [t('finalOrder.title'), childCase.cwc?.finalOrderType ? t(`finalOrder.${childCase.cwc.finalOrderType}`) : none],
         [t('card.stamp'), issued ? date(childCase.cwc?.cardDate || childCase.cwc?.orderDate) : t('card.noStamp')],
-        [t('case.compensation'), `${formatMoney(childCase.compensation, locale)} · ${t(`compStatus.${childCase.compensationStatus}`)}`],
+        [t('case.compensation'), `${childCase.compensation ? formatMoney(childCase.compensation, locale) : t('common.notRecorded')} · ${t(`compStatus.${childCase.compensationStatus}`)}`],
       ],
     },
   ]
@@ -254,7 +254,7 @@ function AdminRecord({ childCase, photo, demoPhoto, url, issued }: { childCase: 
               return (
                 <tr key={entry.schemeId} className="border-t border-slate-100">
                   <td className="px-5 py-1.5 font-semibold">{pickText(locale, scheme.name, scheme.nameHi)}</td>
-                  <td className="px-3 py-1.5">{t(`dept.${scheme.department}`)}</td>
+                  <td className="px-3 py-1.5">{departmentLabel(scheme.department, locale)}</td>
                   <td className="whitespace-nowrap px-3 py-1.5">{entry.enrolled ? t('rehab.enrolled') : t('card.notEnrolled')}</td>
                   <td className="whitespace-nowrap px-3 py-1.5">{t(`dbt.${entry.dbtStatus}`)}</td>
                 </tr>

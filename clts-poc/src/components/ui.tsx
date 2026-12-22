@@ -12,17 +12,20 @@ const inputClass =
 export function Field({
   label,
   hint,
+  error,
   children,
 }: {
   label: string
   hint?: string
+  error?: string
   children: ReactNode
 }) {
   return (
-    <label className="block">
+    <label className="block" data-invalid={error ? '' : undefined}>
       <span className="mb-1 block text-xs font-semibold tracking-wide text-slate-700">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-slate-700">{hint}</span> : null}
+      {error ? <span className="mt-1 block text-sm font-semibold text-red-800">{error}</span> : null}
+      {hint ? <span className="mt-1 block text-sm text-slate-600">{hint}</span> : null}
     </label>
   )
 }

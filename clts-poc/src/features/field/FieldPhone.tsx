@@ -9,7 +9,9 @@ import {
   Bell,
   Camera,
   ChevronLeft,
+  ChevronRight,
   CircleCheck,
+  Clock3,
   House,
   ImagePlus,
   Inbox,
@@ -18,26 +20,26 @@ import {
   Plus,
   RefreshCw,
   Signal,
+  TriangleAlert,
   Trash2,
   UserRound,
   Wifi,
   WifiOff,
 } from 'lucide-react'
 import mobileConfig from '../../data/mobile-app.json'
+import { districts } from '../../data/masters.ts'
 import { agencies } from '../../data/memoScan.ts'
 import { formatDate, formatDateTime, hoursSince, pickText, todayISO } from '../../lib/format.ts'
-import { schemeById } from '../../lib/schemes.ts'
+import { findEarlier } from '../../lib/repeat.ts'
 import { getPosition, watermarkPhoto, type Position } from '../../lib/fieldDevice.ts'
-import { deriveAlerts } from '../../store/alerts.ts'
-import { SIR_PARTS } from '../../store/records.ts'
+import { alertsFor } from '../../store/alerts.ts'
+import { CWC_OUTCOMES, sirProgress, finalOrderFor, type CwcOutcome } from '../../store/records.ts'
 import { useStore } from '../../store/Store.tsx'
-import { canApproveCard, canCwc, canVerify, canViewCase, nextStepKey, workQueue } from '../../store/workflow.ts'
-import type { ChildCase, DbtStatus, FinalOrderType, Gender, Placement, RehabEntry, RescueAgency } from '../../store/types.ts'
-import { STATUS_ORDER } from '../../store/types.ts'
-import { seatsForStage } from '../cases/hub.ts'
-import { StatusPill, childLabel, districtLabel } from '../../components/caseUi.tsx'
-import { HeadsUp, NotificationCard, useFieldNotifications } from './notifications.tsx'
-import { BrandMark } from '../../components/Brand.tsx'
+import { caseView, canApproveCard, canCwc, canVerify, canViewCase, daysAtStep, holderOf, isLate, stepLimit, nextStepKey, roleDuties, workQueue } from '../../store/workflow.ts'
+import type { ChildCase, Gender, RescueAgency } from '../../store/types.ts'
+import { PHASES, TransferNote, StatusPill, childLabel, demoPortrait, districtLabel, phaseState } from '../../components/caseUi.tsx'
+import { AnswerForm, BenefitsForm, CareForm, FollowUpForm, InstitutionSelect } from '../cases/DutyForms.tsx'
+import { HeadsUp, NotificationCard, notificationsSupported, useFieldNotifications } from './notifications.tsx'
 
 type Tab = 'home' | 'capture' | 'queue' | 'cases' | 'alerts'
 const SYNC_STEP_MS = mobileConfig.sync.stepMs
@@ -91,13 +93,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   const online = deviceOnline && !simOffline
   const canCapture = user ? mobileFeatures(user.role).includes('capture') : false
 
-  const alerts = useMemo(() => {
-    if (!user) return []
-    return deriveAlerts(cases).filter((item) => {
-      const row = cases.find((c) => c.id === item.caseId)
-      return row ? canViewCase(user, row) : false
-    })
-  }, [cases, user])
+  const alerts = useMemo(() => (user ? alertsFor(user, cases, store.settings) : []), [cases, store.settings, user])
 
   const queue = useMemo(() => (user ? workQueue(user, cases) : []), [cases, user])
   const { banners, push, dismiss } = useFieldNotifications({ user, queue, alerts, locale })
@@ -150,9 +146,15 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   }, [fieldQueue.length, online, startSync])
 
 
+  // Each screen starts at its top.
+  const screenRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    screenRef.current?.scrollTo(0, 0)
+  }, [tab, openCase])
+
   if (!user) return null
   const unseen = alerts.filter((item) => !seenAlerts.includes(item.id)).length
-  const selected = openCase ? cases.find((item) => item.id === openCase) : undefined
+  const selected = openCase ? cases.find((item) => item.id === openCase && canViewCase(user, item)) : undefined
 
   const go = (next: Tab) => {
     setOpenCase(null)
@@ -171,20 +173,26 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
     { id: 'alerts', icon: Bell, label: t('field.tabAlerts'), badge: unseen },
   ]
 
+  const title = selected
+    ? childLabel(selected, locale)
+    : tab === 'home'
+      ? t('field.hello', { name: pickText(locale, user.name, user.nameHi).split(/\s+/)[0] })
+      : t({ capture: 'field.tileCapture', queue: 'field.queueTitle', cases: 'field.casesTitle', alerts: 'alerts.title' }[tab])
+  const subtitle = `${t(`roles.${user.role}`)}${user.districtId ? ` · ${districtLabel(user.districtId, locale)}` : ''}`
+
   return (
       <div
         className={
           framed
             ? 'relative mx-auto flex h-[min(780px,calc(100vh-9rem))] min-h-[560px] w-full max-w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-slate-50 sm:rounded-[2.6rem] sm:border-[10px] sm:border-slate-900 sm:shadow-2xl'
-            : 'field-fullscreen relative flex h-full w-full flex-col overflow-hidden bg-slate-50'
+            : 'field-fullscreen relative flex h-full w-full flex-col overflow-hidden bg-[#f3f6f8]'
         }
         role="region"
         aria-label={t('field.deviceLabel')}
       >
         <HeadsUp banners={banners} onOpen={(id) => setOpenCase(id)} onDismiss={dismiss} />
-        {/* status bar: drawn only in the portal's phone frame; a real phone has its own */}
-        {framed ? (
-        <div className="flex items-center justify-between bg-slate-900 px-5 py-1.5 text-xs font-semibold text-white">
+        {/* status bar: drawn only where the phone itself is drawn (the portal, a wide screen); a real phone has its own */}
+        <div className={`items-center justify-between bg-brand-700 px-6 pb-0.5 pt-2 text-xs font-semibold text-white ${framed ? 'flex' : 'hidden lg:flex'}`}>
           <span className="tabular-nums">
             {clock.toLocaleTimeString(locale === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit' })}
           </span>
@@ -194,33 +202,29 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
             <BatteryFull aria-hidden size={15} />
           </span>
         </div>
-        ) : null}
         {/* app bar */}
-        <div className="field-appbar flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <div className="field-appbar flex items-center gap-2 bg-brand-700 px-3 py-2.5 text-white">
           {selected ? (
             <button
               type="button"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-slate-100"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-white/15"
               onClick={() => setOpenCase(null)}
               aria-label={t('common.back')}
             >
               <ChevronLeft aria-hidden size={22} />
             </button>
           ) : null}
-          {!selected ? <BrandMark className="h-8 w-auto max-w-28 shrink-0" /> : null}
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold leading-tight text-brand-800">{t('field.appName')}</p>
-            <p className="truncate text-xs text-slate-600">
-              {t(`roles.${user.role}`)} · {pickText(locale, user.name, user.nameHi)}
-            </p>
+          <div className="min-w-0 flex-1 pl-1">
+            <p className="truncate text-lg font-bold leading-tight">{title}</p>
+            <p className="truncate text-xs text-white/85">{selected ? selected.childId : subtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => setSimOffline((value) => !value)}
             aria-pressed={!online}
             title={t('field.toggleHint')}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold ${
-              online ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-600' : 'bg-amber-100 text-amber-950 ring-1 ring-amber-500'
+            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold ${
+              online ? 'bg-white/15 text-white' : 'bg-amber-300 text-amber-950'
             }`}
           >
             {online ? <Wifi aria-hidden size={14} /> : <WifiOff aria-hidden size={14} />}
@@ -231,7 +235,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
               type="button"
               onClick={onAccount}
               aria-label={t('mobile.account')}
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-sm font-bold text-white"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-sm font-bold text-brand-800"
             >
               {pickText(locale, user.name, user.nameHi).slice(0, 1) || <UserRound aria-hidden size={18} />}
             </button>
@@ -264,18 +268,19 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
         ) : null}
 
         {/* screen */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div ref={screenRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {selected ? (
             <CaseView childCase={selected} onOpenFull={onOpenFull} />
           ) : tab === 'home' ? (
             <HomeScreen
               canCapture={canCapture}
               queueCount={fieldQueue.length}
-              caseCount={queue.length}
+              rows={queue}
               alertCount={unseen}
               online={online}
               onGo={go}
               onSync={startSync}
+              onOpen={(id) => setOpenCase(id)}
             />
           ) : tab === 'capture' && canCapture ? (
             <CaptureScreen
@@ -296,7 +301,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
         </div>
 
         {/* tab bar */}
-        <nav className="field-tabbar grid border-t border-slate-200 bg-white" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }} aria-label={t('field.appName')}>
+        <nav className="field-tabbar grid border-t border-slate-200 bg-white pt-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }} aria-label={t('field.appName')}>
           {tabs.map(({ id, icon: Icon, label, badge }) => {
             const active = !selected && tab === id
             return (
@@ -305,17 +310,19 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
                 type="button"
                 onClick={() => go(id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                  active ? 'text-brand-800' : 'text-slate-600'
-                }`}
+                className={`flex min-h-15 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? 'text-brand-800' : 'text-slate-600'}`}
               >
-                <Icon aria-hidden size={20} />
-                <span className="truncate">{label}</span>
-                {badge ? (
-                  <span className="absolute right-[22%] top-1.5 min-w-5 rounded-full bg-red-700 px-1 text-center text-[10px] leading-5 text-white">
-                    {badge}
-                  </span>
-                ) : null}
+                <span
+                  className={`relative flex items-center justify-center rounded-full ${
+                    id === 'capture' ? 'h-8 w-14 bg-brand-700 text-white' : `h-8 w-14 ${active ? 'bg-brand-100' : ''}`
+                  }`}
+                >
+                  <Icon aria-hidden size={id === 'capture' ? 24 : 21} />
+                  {badge ? (
+                    <span className="absolute -top-1 left-[56%] min-w-5 rounded-full border-2 border-white bg-red-700 px-1 text-center text-[11px] leading-4 text-white">{badge}</span>
+                  ) : null}
+                </span>
+                <span className="max-w-full truncate px-0.5">{label}</span>
               </button>
             )
           })}
@@ -324,71 +331,149 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   )
 }
 
+/** The child's photograph, or the first letter of the name. */
+function Face({ childCase, className = 'h-12 w-12 text-lg' }: { childCase: ChildCase; className?: string }) {
+  const { locale } = useStore()
+  const photo = childCase.photoDataUrl || demoPortrait(childCase)
+  return photo ? (
+    <img src={photo} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />
+  ) : (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800 ${className}`}>
+      {childLabel(childCase, locale).slice(0, 1)}
+    </span>
+  )
+}
+
+/** One child in a list: who, which stage, and whether the case is late. */
+function CaseRow({ childCase, onOpen }: { childCase: ChildCase; onOpen: (id: string) => void }) {
+  const { t } = useTranslation()
+  const { locale, settings } = useStore()
+  return (
+    <button type="button" onClick={() => onOpen(childCase.id)} className="flex min-h-20 w-full cursor-pointer items-center gap-3 px-3 py-3 text-left active:bg-slate-100">
+      <Face childCase={childCase} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold leading-snug">{childLabel(childCase, locale)}</span>
+        <span className="block truncate text-sm text-slate-600">
+          {t('case.years', { age: childCase.age })} · {districtLabel(childCase.districtId, locale)}
+        </span>
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs [&>span:first-child]:min-h-6 [&>span:first-child]:px-2">
+          <StatusPill status={childCase.status} />
+          {isLate(childCase, settings) ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-red-700">
+              <Clock3 aria-hidden size={13} />
+              {t('work.late', { count: daysAtStep(childCase), limit: stepLimit(childCase, settings) })}
+            </span>
+          ) : null}
+        </span>
+      </span>
+      <ChevronRight aria-hidden size={20} className="shrink-0 text-slate-400" />
+    </button>
+  )
+}
+
+const listBox = 'divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white'
+
 function HomeScreen({
   canCapture,
   queueCount,
-  caseCount,
+  rows,
   alertCount,
   online,
   onGo,
   onSync,
+  onOpen,
 }: {
   canCapture: boolean
   queueCount: number
-  caseCount: number
+  rows: ChildCase[]
   alertCount: number
   online: boolean
   onGo: (tab: Tab) => void
   onSync: () => void
+  onOpen: (id: string) => void
 }) {
   const { t } = useTranslation()
-  const tiles: { tab: Tab; icon: typeof House; title: string; value?: string; tone: string }[] = [
-    ...(canCapture
-      ? [
-          { tab: 'capture' as Tab, icon: Camera, title: t('field.tileCapture'), tone: 'bg-brand-700 text-white' },
-          {
-            tab: 'queue' as Tab,
-            icon: Inbox,
-            title: t('field.tileQueue'),
-            value: String(queueCount),
-            tone: queueCount ? 'bg-amber-100 text-amber-950' : 'bg-white',
-          },
-        ]
-      : []),
-    { tab: 'cases', icon: ListChecks, title: t('field.tileCases'), value: String(caseCount), tone: 'bg-white' },
-    { tab: 'alerts', icon: Bell, title: t('field.tileAlerts'), value: String(alertCount), tone: alertCount ? 'bg-red-50 text-red-950' : 'bg-white' },
-  ]
+  const { settings } = useStore()
+  // The late ones first; otherwise the order of the work list.
+  const first = [...rows].sort((a, b) => Number(isLate(b, settings)) - Number(isLate(a, settings))).slice(0, 3)
+  const canAsk = notificationsSupported() && Notification.permission === 'default'
   return (
-    <div className="grid gap-3">
-      <div className="grid grid-cols-2 gap-3">
-        {tiles.map(({ tab, icon: Icon, title, value, tone }) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => onGo(tab)}
-            className={`flex min-h-28 cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 p-3 text-left shadow-sm ${tone}`}
-          >
-            <Icon aria-hidden size={24} />
-            <span>
-              {value !== undefined ? <span className="block text-2xl font-bold">{value}</span> : null}
-              <span className="block font-semibold leading-tight">{title}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {canCapture && queueCount > 0 ? (
-        <button
-          type="button"
-          disabled={!online}
-          onClick={onSync}
-          className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-700"
-        >
-          <RefreshCw aria-hidden size={18} />
-          {online ? t('field.syncNow', { count: queueCount }) : t('field.waitingNetwork')}
+    <div className="grid gap-4">
+      {canCapture ? (
+        <button type="button" onClick={() => onGo('capture')} className="flex min-h-24 cursor-pointer items-center gap-4 rounded-2xl bg-brand-700 p-4 text-left text-white active:bg-brand-800">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15">
+            <Camera aria-hidden size={28} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-bold leading-tight">{t('field.tileCapture')}</span>
+            <span className="block text-sm text-white/90">{t('field.captureHint')}</span>
+          </span>
+          <ChevronRight aria-hidden size={22} className="shrink-0" />
         </button>
       ) : null}
-      <p className="rounded-xl bg-white p-3 text-sm text-slate-700">{online ? t('field.homeOnline') : t('field.homeOffline')}</p>
-      <NotificationCard />
+
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => onGo('cases')} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left active:bg-slate-100">
+          <ListChecks aria-hidden size={24} className="shrink-0 text-brand-700" />
+          <span className="min-w-0">
+            <span className="block text-2xl font-bold leading-none tabular-nums">{rows.length}</span>
+            <span className="mt-1 block text-sm leading-tight">{t('field.tileCases')}</span>
+          </span>
+        </button>
+        <button type="button" onClick={() => onGo('alerts')} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left active:bg-slate-100">
+          <Bell aria-hidden size={24} className={`shrink-0 ${alertCount ? 'text-red-700' : 'text-brand-700'}`} />
+          <span className="min-w-0">
+            <span className="block text-2xl font-bold leading-none tabular-nums">{alertCount}</span>
+            <span className="mt-1 block text-sm leading-tight">{t('field.newAlerts')}</span>
+          </span>
+        </button>
+      </div>
+
+      {canCapture && queueCount > 0 ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+          <button type="button" onClick={() => onGo('queue')} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
+            <Inbox aria-hidden size={22} className="shrink-0 text-amber-800" />
+            <span className="text-sm font-semibold leading-snug">{online ? t('field.waiting', { count: queueCount }) : t('field.waitingOffline', { count: queueCount })}</span>
+          </button>
+          {online ? (
+            <button type="button" onClick={onSync} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-ink px-4 text-sm font-bold text-white">
+              <RefreshCw aria-hidden size={16} />
+              {t('field.send')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <section className="grid gap-2" aria-labelledby="phone-first">
+        <div className="flex items-center justify-between">
+          <h2 id="phone-first" className="text-lg font-bold">{t('field.doFirst')}</h2>
+          {rows.length > first.length ? (
+            <button type="button" onClick={() => onGo('cases')} className="min-h-11 cursor-pointer px-1 text-sm font-semibold text-brand-800">
+              {t('field.seeAll', { count: rows.length })}
+            </button>
+          ) : null}
+        </div>
+        {first.length ? (
+          <ul className={listBox}>
+            {first.map((row) => (
+              <li key={row.id}><CaseRow childCase={row} onOpen={onOpen} /></li>
+            ))}
+          </ul>
+        ) : (
+          <Nothing text={t('field.allDone')} />
+        )}
+      </section>
+
+      {canAsk ? <NotificationCard /> : null}
+    </div>
+  )
+}
+
+function Nothing({ text }: { text: string }) {
+  return (
+    <div className="grid justify-items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center text-slate-700">
+      <CircleCheck aria-hidden size={32} className="text-brand-700" />
+      <p>{text}</p>
     </div>
   )
 }
@@ -397,11 +482,11 @@ interface CaptureForm {
   name: string
   dob: string
   age: string
-  gender: Gender
+  gender: Gender | ''
   rescuePlace: string
   employerName: string
   natureOfWork: string
-  rescueAgency: RescueAgency
+  rescueAgency: RescueAgency | ''
   guardianName: string
   guardianPhone: string
   note: string
@@ -411,15 +496,18 @@ const emptyCapture: CaptureForm = {
   name: '',
   dob: '',
   age: '',
-  gender: 'female',
+  gender: '',
   rescuePlace: '',
   employerName: '',
   natureOfWork: '',
-  rescueAgency: 'flying_squad',
+  rescueAgency: '',
   guardianName: '',
   guardianPhone: '',
   note: '',
 }
+
+/** Fields whose message is filed under a shorter name. */
+const ERROR_KEY: Partial<Record<keyof CaptureForm, string>> = { employerName: 'employer', natureOfWork: 'work', rescueAgency: 'agency', guardianName: 'guardian' }
 
 function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: string) => void }) {
   const { t } = useTranslation()
@@ -444,14 +532,19 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     locate()
   }, [locate])
 
-  const set = <K extends keyof CaptureForm>(key: K, value: CaptureForm[K]) => setForm((f) => ({ ...f, [key]: value }))
-  const duplicates = useMemo(() => {
-    const name = form.name.trim().toLowerCase()
-    if (!user?.districtId || name.length < 2 || !form.dob) return []
-    return cases.filter(
-      (item) => item.districtId === user.districtId && item.dob === form.dob && item.name.trim().toLowerCase() === name,
-    )
-  }, [cases, form.dob, form.name, user?.districtId])
+  const set = <K extends keyof CaptureForm>(key: K, value: CaptureForm[K]) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    // The message under a field goes away once the officer fills it in.
+    setErrors((list) => list.filter((item) => item !== (ERROR_KEY[key] ?? key)))
+  }
+  const duplicates = useMemo(
+    () =>
+      findEarlier(
+        { ...form, age: Number(form.age) || 0, rescueDate: todayISO(), districtId: user?.districtId ?? '', aadhaarLast4: '', profile: { fatherName: '', motherName: '' } },
+        cases,
+      ),
+    [cases, form, user?.districtId],
+  )
 
   async function takePhoto(source: File | string) {
     setPhotoBusy(true)
@@ -478,13 +571,15 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     const missing = [
       !form.name.trim() && 'name',
       !(age > 0 && age < 18) && 'age',
+      !form.gender && 'gender',
+      !form.rescueAgency && 'agency',
       !form.rescuePlace.trim() && 'rescuePlace',
       !form.employerName.trim() && 'employer',
       !form.natureOfWork.trim() && 'work',
       !form.guardianName.trim() && 'guardian',
     ].filter(Boolean) as string[]
     setErrors(missing)
-    if (missing.length) return
+    if (missing.length || !form.gender || !form.rescueAgency) return
     const pos = position ?? { lat: 24.796, lng: 84.991, accuracy: 0, source: 'sample' as const }
     queueRescue({
       name: form.name.trim(),
@@ -519,11 +614,12 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     const age = Number(form.age)
     const missing = (
       step === 0
-        ? [!form.name.trim() && 'name', !(age > 0 && age < 18) && 'age']
+        ? [!form.name.trim() && 'name', !(age > 0 && age < 18) && 'age', !form.gender && 'gender']
         : [
             !form.rescuePlace.trim() && 'rescuePlace',
             !form.employerName.trim() && 'employer',
             !form.natureOfWork.trim() && 'work',
+            !form.rescueAgency && 'agency',
             !form.guardianName.trim() && 'guardian',
           ]
     ).filter(Boolean) as string[]
@@ -533,9 +629,17 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
 
   return (
     <div className="grid gap-3">
-      <h2 className="text-lg font-bold">{t('field.captureTitle')}</h2>
-      <p className="text-sm font-semibold text-brand-800">{t('field.stepOf', { step: step + 1 })} · {[t('field.stepChild'), t('field.stepRescue'), t('field.stepPhoto')][step]}</p>
-      <p className="text-sm text-slate-700">{online ? t('field.captureOnline') : t('field.captureOffline')}</p>
+      <div>
+        <div className="flex gap-1.5" aria-hidden="true">
+          {[0, 1, 2].map((item) => (
+            <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? 'bg-brand-700' : 'bg-slate-300'}`} />
+          ))}
+        </div>
+        <h2 className="mt-3 text-xl font-bold leading-tight">{[t('field.stepChild'), t('field.stepRescue'), t('field.stepPhoto')][step]}</h2>
+        <p className="mt-0.5 text-sm text-slate-600">
+          {t('field.stepOf', { step: step + 1 })} · {online ? t('field.captureOnline') : t('field.captureOffline')}
+        </p>
+      </div>
 
       {step === 2 ? (
       <>
@@ -606,7 +710,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
         {step === 0 ? (
         <>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.name')}</span>
+          <span className="mb-1 block font-semibold">{t('case.name')} *</span>
           <input className={fieldInput} value={form.name} onChange={(e) => set('name', e.target.value)} autoComplete="off" />
           {err('name')}
         </label>
@@ -617,51 +721,55 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
         {duplicates[0] ? <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-950">{t('form.duplicate', { id: duplicates[0].childId })}</p> : null}
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block font-semibold">{t('case.age')}</span>
+            <span className="mb-1 block font-semibold">{t('case.age')} *</span>
             <input className={fieldInput} inputMode="numeric" value={form.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 2))} />
             {err('age')}
           </label>
           <label className="block">
-            <span className="mb-1 block font-semibold">{t('case.gender')}</span>
+            <span className="mb-1 block font-semibold">{t('case.gender')} *</span>
             <select className={fieldInput} value={form.gender} onChange={(e) => set('gender', e.target.value as Gender)}>
+              <option value="">{t('common.select')}</option>
               {(['female', 'male', 'other'] as Gender[]).map((g) => (
                 <option key={g} value={g}>
                   {t(`gender.${g}`)}
                 </option>
               ))}
             </select>
+            {err('gender')}
           </label>
         </div>
         </>
         ) : (
         <>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.place')}</span>
+          <span className="mb-1 block font-semibold">{t('case.place')} *</span>
           <input className={fieldInput} value={form.rescuePlace} onChange={(e) => set('rescuePlace', e.target.value)} />
           {err('rescuePlace')}
         </label>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.employer')}</span>
+          <span className="mb-1 block font-semibold">{t('case.employer')} *</span>
           <input className={fieldInput} value={form.employerName} onChange={(e) => set('employerName', e.target.value)} />
           {err('employer')}
         </label>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.work')}</span>
+          <span className="mb-1 block font-semibold">{t('case.work')} *</span>
           <input className={fieldInput} value={form.natureOfWork} onChange={(e) => set('natureOfWork', e.target.value)} />
           {err('work')}
         </label>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.agency')}</span>
+          <span className="mb-1 block font-semibold">{t('case.agency')} *</span>
           <select className={fieldInput} value={form.rescueAgency} onChange={(e) => set('rescueAgency', e.target.value as RescueAgency)}>
+            <option value="">{t('common.select')}</option>
             {agencies.map((a) => (
               <option key={a} value={a}>
                 {t(`agency.${a}`)}
               </option>
             ))}
           </select>
+          {err('agency')}
         </label>
         <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.guardian')}</span>
+          <span className="mb-1 block font-semibold">{t('case.guardian')} *</span>
           <input className={fieldInput} value={form.guardianName} onChange={(e) => set('guardianName', e.target.value)} />
           {err('guardian')}
         </label>
@@ -678,12 +786,12 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
       </section>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`sticky -bottom-4 -mx-4 grid gap-2 border-t border-slate-200 bg-white px-4 py-3 ${step > 0 ? 'grid-cols-[1fr_2fr]' : ''}`}>
         {step > 0 ? (
           <button type="button" onClick={() => setStep((current) => current - 1)} className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-lg font-bold">
             {t('field.back')}
           </button>
-        ) : <span />}
+        ) : null}
         {step < 2 ? (
           <button type="button" onClick={next} className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-brand-700 px-4 text-lg font-bold text-white">
             {t('field.next')}
@@ -712,7 +820,6 @@ function QueueScreen({ online, busy, onSync, onCapture }: { online: boolean; bus
   const [confirm, setConfirm] = useState<string | null>(null)
   return (
     <div className="grid gap-3">
-      <h2 className="text-lg font-bold">{t('field.queueTitle')}</h2>
       <p className="text-sm text-slate-700">{t('field.queueLede')}</p>
       {fieldQueue.length === 0 ? (
         <div className="grid gap-2 rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-center">
@@ -783,46 +890,33 @@ function QueueScreen({ online, busy, onSync, onCapture }: { online: boolean; bus
 
 function CasesScreen({ rows, onOpen }: { rows: ChildCase[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
-  const { locale } = useStore()
+  if (rows.length === 0) return <Nothing text={t('field.allDone')} />
   return (
-    <div className="grid gap-3">
-      <h2 className="text-lg font-bold">{t('field.casesTitle')}</h2>
-      {rows.length === 0 ? <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">{t('queue.empty')}</p> : null}
-      <ul className="grid gap-2">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(row.id)}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-brand-600"
-            >
-              {row.photoDataUrl ? <img src={row.photoDataUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : null}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{childLabel(row, locale)}</span>
-                <span className="block truncate font-mono text-xs text-slate-600">
-                  {row.childId} · {districtLabel(row.districtId, locale)}
-                </span>
-                <span className="mt-1 block">
-                  <StatusPill status={row.status} />
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className={listBox}>
+      {rows.map((row) => (
+        <li key={row.id}><CaseRow childCase={row} onOpen={onOpen} /></li>
+      ))}
+    </ul>
   )
 }
 
-function AlertsScreen({ alerts, onOpen }: { alerts: ReturnType<typeof deriveAlerts>; onOpen: (id: string) => void }) {
+const ALERT_LOOK = {
+  danger: { icon: TriangleAlert, box: 'bg-red-50 text-red-700' },
+  warn: { icon: Clock3, box: 'bg-amber-50 text-amber-800' },
+  info: { icon: Bell, box: 'bg-sky-50 text-sky-800' },
+} as const
+
+function AlertsScreen({ alerts, onOpen }: { alerts: ReturnType<typeof alertsFor>; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
-  const { markAlertSeen, seenAlerts } = useStore()
+  const { cases, locale, markAlertSeen, seenAlerts } = useStore()
+  if (alerts.length === 0) return <Nothing text={t('alerts.empty')} />
   return (
-    <div className="grid gap-3">
-      <h2 className="text-lg font-bold">{t('alerts.title')}</h2>
-      {alerts.length === 0 ? <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">{t('alerts.empty')}</p> : null}
-      <ul className="grid gap-2">
-        {alerts.map((item) => (
+    <ul className={listBox}>
+      {alerts.map((item) => {
+        const look = ALERT_LOOK[item.tone]
+        const childCase = cases.find((row) => row.id === item.caseId)
+        const seen = seenAlerts.includes(item.id)
+        return (
           <li key={item.id}>
             <button
               type="button"
@@ -830,36 +924,39 @@ function AlertsScreen({ alerts, onOpen }: { alerts: ReturnType<typeof deriveAler
                 markAlertSeen(item.id)
                 onOpen(item.caseId)
               }}
-              className={`w-full cursor-pointer rounded-2xl border p-3 text-left ${
-                item.tone === 'danger' ? 'border-red-300 bg-red-50' : item.tone === 'warn' ? 'border-amber-300 bg-amber-50' : 'border-sky-200 bg-sky-50'
-              } ${seenAlerts.includes(item.id) ? 'opacity-70' : ''}`}
+              className="flex min-h-20 w-full cursor-pointer items-center gap-3 px-3 py-3 text-left active:bg-slate-100"
             >
-              <span className="block font-semibold">{t(`alerts.${item.kind}`, { id: item.childId })}</span>
-              <span className="block font-mono text-xs">{item.childId}</span>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${look.box}`}>
+                <look.icon aria-hidden size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block leading-snug ${seen ? '' : 'font-bold'}`}>{t(`alerts.${item.kind}`, { id: item.childId })}</span>
+                <span className="block truncate text-sm text-slate-600">
+                  {childCase ? childLabel(childCase, locale) : item.childId} · {formatDate(item.at, locale)}
+                </span>
+              </span>
+              {seen ? null : <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-700"><span className="sr-only">{t('table.dtNew')}</span></span>}
+              <ChevronRight aria-hidden size={20} className="shrink-0 text-slate-400" />
             </button>
           </li>
-        ))}
-      </ul>
-    </div>
+        )
+      })}
+    </ul>
   )
 }
 
 function PhoneOrder({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { locale, passCwcOrder } = useStore()
+  const { locale, passCwcOrder, saveRecord, transferCase } = useStore()
+  const [producedOn, setProducedOn] = useState(childCase.referral.date)
   const [note, setNote] = useState('')
-  const [outcome, setOutcome] = useState<'family' | 'cci' | 'fit' | 'transfer'>('family')
+  const [outcome, setOutcome] = useState<CwcOutcome>('family')
+  const [transferTo, setTransferTo] = useState('')
   const [fit, setFit] = useState('')
+  const [institution, setInstitution] = useState('')
   const [orderDate, setOrderDate] = useState(todayISO())
-  const [missing, setMissing] = useState(false)
-  const outcomes = {
-    family: { placement: 'parent' as Placement, order: 'restored_family' as FinalOrderType },
-    cci: { placement: 'cci' as Placement, order: 'institutional' as FinalOrderType },
-    fit: { placement: 'fit_person' as Placement, order: 'kinship' as FinalOrderType },
-    transfer: { placement: 'parent' as Placement, order: 'transferred' as FinalOrderType },
-  }
+  const [problem, setProblem] = useState('')
   const producedHours = childCase.producedOn ? Math.round(hoursSince(childCase.rescueDate) - hoursSince(childCase.producedOn)) : null
-  const sirDone = SIR_PARTS.filter((key) => (key === 'education' ? Boolean(childCase.sir.schoolStatus) : Boolean(childCase.sir[key]))).length
   return (
     <div className="grid gap-2 rounded-2xl border-2 border-brand-600 bg-white p-3">
       <p className="font-semibold">{t('cwc.summary')}</p>
@@ -870,134 +967,111 @@ function PhoneOrder({ childCase }: { childCase: ChildCase }) {
       <p className="text-sm">
         {producedHours === null ? t('cwc.notProduced') : producedHours <= 24 ? t('cwc.within24') : t('cwc.late24', { hours: producedHours })}
       </p>
-      <p className="text-sm">{t('sir.progress', { done: sirDone, total: SIR_PARTS.length })}</p>
+      <p className="text-sm">{t('sir.progress', sirProgress(childCase.sir))}</p>
+      {!childCase.producedOn && outcome !== 'transfer' ? (
+        <label className="block">
+          <span className="mb-1 block font-semibold">{t('case.produced')}</span>
+          <input className={fieldInput} type="date" value={producedOn} onChange={(event) => setProducedOn(event.target.value)} />
+        </label>
+      ) : null}
       <label className="block">
         <span className="mb-1 block font-semibold">{t('cwc.note')}</span>
         <textarea className={`${fieldInput} min-h-20 py-2`} value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
       <fieldset className="grid gap-2">
         <legend className="font-semibold">{t('cwc.four')}</legend>
-        {(
-          [
-            ['family', 'cwc.outFamily'],
-            ['cci', 'cwc.outCci'],
-            ['fit', 'cwc.outFit'],
-            ['transfer', 'cwc.outTransfer'],
-          ] as const
-        ).map(([key, label]) => (
+        {(Object.keys(CWC_OUTCOMES) as CwcOutcome[]).map((key) => (
           <label key={key} className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${outcome === key ? 'border-brand-700 bg-brand-50' : 'border-slate-300'}`}>
             <input type="radio" name={`outcome-${childCase.id}`} checked={outcome === key} onChange={() => setOutcome(key)} />
-            {t(label)}
+            {t(CWC_OUTCOMES[key].label)}
           </label>
         ))}
       </fieldset>
+      {outcome === 'cci' ? (
+        <label className="block">
+          <span className="mb-1 block font-semibold">{t('cwc.institution')}</span>
+          <InstitutionSelect className="min-h-12 rounded-xl text-base" districtId={childCase.districtId} value={institution} onChange={setInstitution} />
+        </label>
+      ) : null}
       {outcome === 'fit' ? (
         <label className="block">
           <span className="mb-1 block font-semibold">{t('cwc.fit')}</span>
           <input className={fieldInput} value={fit} onChange={(event) => setFit(event.target.value)} />
         </label>
       ) : null}
+      {outcome === 'transfer' ? (
+        <label className="block">
+          <span className="mb-1 block font-semibold">{t('cwc.transferTo')}</span>
+          <select className={fieldInput} value={transferTo} onChange={(event) => setTransferTo(event.target.value)}>
+            <option value="">{t('common.select')}</option>
+            {districts.filter((item) => item.id !== childCase.districtId).map((item) => (
+              <option key={item.id} value={item.id}>
+                {pickText(locale, item.name, item.nameHi)}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-sm text-slate-600">{t('cwc.transferHelp')}</span>
+        </label>
+      ) : null}
       <label className="block">
         <span className="mb-1 block font-semibold">{t('cwc.orderDate')}</span>
         <input className={fieldInput} type="date" value={orderDate} onChange={(event) => setOrderDate(event.target.value)} />
       </label>
-      {missing ? <p className="text-sm text-red-800">{t('common.required')}</p> : null}
+      {problem ? <p className="text-sm text-red-800">{t(problem)}</p> : null}
       <button
         type="button"
         onClick={() => {
-          if (!note.trim()) {
-            setMissing(true)
+          if (!note.trim()) return setProblem('cwc.needNote')
+          if (outcome === 'cci' && !institution) return setProblem('cwc.needInstitution')
+          if (outcome === 'fit' && !fit.trim()) return setProblem('cwc.needFit')
+          if (outcome === 'transfer' && !transferTo) return setProblem('cwc.needTransfer')
+          if (!orderDate) return setProblem('cwc.needOrderDate')
+          setProblem('')
+          if (outcome === 'transfer') {
+            transferCase(childCase.id, { toDistrictId: transferTo, date: orderDate, note: note.trim(), noteHi: note.trim() })
             return
           }
-          setMissing(false)
+          if (!childCase.producedOn) {
+            if (!producedOn) return setProblem('cwc.needProduced')
+            saveRecord(childCase.id, 'production', childCase.production, producedOn)
+          }
           passCwcOrder(childCase.id, {
             inquiryNote: note.trim(),
             inquiryNoteHi: note.trim(),
-            sirFileName: childCase.cwc?.sirFileName ?? '',
-            placement: outcomes[outcome].placement,
+            placement: CWC_OUTCOMES[outcome].placement,
             fitPersonName: outcome === 'fit' ? fit.trim() : '',
+            ...(outcome === 'cci' ? { institutionId: institution } : {}),
             orderDate,
-            finalOrderType: outcomes[outcome].order,
+            finalOrderType: finalOrderFor(CWC_OUTCOMES[outcome].placement),
           })
         }}
         className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-brand-700 text-lg font-bold text-white"
       >
-        {t('cwc.pass')}
+        {t(outcome === 'transfer' ? 'cwc.passTransfer' : 'cwc.pass')}
       </button>
     </div>
   )
 }
 
-function PhoneBenefit({ childCase }: { childCase: ChildCase }) {
+/** The same forms as the portal's "Next step", for the work an officer does away from the desk. */
+function PhoneDuties({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { user, locale, saveRehab } = useStore()
-  const [drafts, setDrafts] = useState<Record<string, RehabEntry>>({})
+  const { user } = useStore()
   if (!user) return null
-  const department = user.role === 'nodal_education' ? 'education' : user.role === 'nodal_health' ? 'health' : user.role === 'nodal_social' ? 'social_welfare' : ''
-  if (!department) return null
-  const mine = childCase.rehab.filter((item) => item.recommended && schemeById(item.schemeId)?.department === department)
-  if (mine.length === 0) return null
-  const entry = (schemeId: string) => drafts[schemeId] ?? childCase.rehab.find((item) => item.schemeId === schemeId)
-  return (
-    <div className="grid gap-2">
-      <p className="font-semibold">{t('converge.title')}</p>
-      {mine.map((item) => {
-        const scheme = schemeById(item.schemeId)
-        const row = entry(item.schemeId)
-        if (!scheme || !row) return null
-        return (
-          <div key={item.schemeId} className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-            <p className="font-semibold">{pickText(locale, scheme.name, scheme.nameHi)}</p>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-              <input
-                type="checkbox"
-                className="h-4 w-4"
-                checked={row.enrolled}
-                onChange={(event) => setDrafts((all) => ({ ...all, [item.schemeId]: { ...row, enrolled: event.target.checked } }))}
-              />
-              {t('rehab.enrolled')}
-            </label>
-            <label className="block">
-              <span className="mb-1 block font-semibold">{t('converge.orderNo')}</span>
-              <input
-                className={fieldInput}
-                value={row.sanctionNote}
-                onChange={(event) => setDrafts((all) => ({ ...all, [item.schemeId]: { ...row, sanctionNote: event.target.value } }))}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block font-semibold">{t('rehab.dbt')}</span>
-              <select
-                className={fieldInput}
-                value={row.dbtStatus}
-                onChange={(event) => setDrafts((all) => ({ ...all, [item.schemeId]: { ...row, dbtStatus: event.target.value as DbtStatus } }))}
-              >
-                {(['pending', 'processing', 'credited'] as DbtStatus[]).map((status) => (
-                  <option key={status} value={status}>{t(`dbt.${status}`)}</option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                const next = childCase.rehab.map((saved) => (saved.schemeId === item.schemeId ? row : saved))
-                if (saveRehab(childCase.id, next)) {
-                  setDrafts((all) => {
-                    const copy = { ...all }
-                    delete copy[item.schemeId]
-                    return copy
-                  })
-                }
-              }}
-              className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-brand-700 font-bold text-white"
-            >
-              {t('converge.save')}
-            </button>
-          </div>
-        )
-      })}
-    </div>
-  )
+  const kinds = roleDuties(user, childCase).map((duty) => duty.kind)
+  const seat = `${childCase.id}-${user.id}`
+  const forms = [
+    { kind: 'answer', form: <AnswerForm childCase={childCase} /> },
+    { kind: 'schemes', form: <BenefitsForm childCase={childCase} /> },
+    { kind: 'care', form: <CareForm childCase={childCase} /> },
+    { kind: 'followup', form: <FollowUpForm childCase={childCase} /> },
+  ].filter((item) => kinds.some((kind) => kind === item.kind) && !(item.kind === 'schemes' && user.role === 'ls'))
+  return forms.map((item) => (
+    <section key={`${seat}-${item.kind}`} className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+      <h3 className="font-semibold">{t(`step.do.${item.kind}`)}</h3>
+      {item.form}
+    </section>
+  ))
 }
 
 function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull: (caseId: string) => void }) {
@@ -1005,19 +1079,25 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
   const store = useStore()
   const { user, locale } = store
   if (!user) return null
-  const current = STATUS_ORDER.indexOf(childCase.status)
+  const holder = holderOf(childCase)
   const verify = canVerify(user, childCase)
   const approve = canApproveCard(user, childCase)
   const order = canCwc(user, childCase)
   return (
     <div className="grid gap-3">
       <div className="rounded-2xl border border-slate-200 bg-white p-3">
-        {childCase.photoDataUrl ? <img src={childCase.photoDataUrl} alt={t('field.photoAlt')} className="mb-2 w-full rounded-xl" /> : null}
-        <p className="text-lg font-bold">{childLabel(childCase, locale)}</p>
-        <p className="font-mono text-xs text-slate-600">{childCase.childId}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <StatusPill status={childCase.status} />
-          <span className="text-sm">{districtLabel(childCase.districtId, locale)}</span>
+        <div className="flex items-center gap-3">
+          <Face childCase={childCase} className="h-16 w-16 text-2xl" />
+          <div className="min-w-0 text-sm">
+            <StatusPill status={childCase.status} />
+            <p className="mt-1 text-slate-700">{districtLabel(childCase.districtId, locale)}</p>
+          </div>
+        </div>
+        <div className="mt-4 flex gap-1.5" aria-hidden="true">
+          {PHASES.map((phase, index) => {
+            const state = phaseState(index, childCase.status)
+            return <span key={phase[0]} className={`h-1.5 flex-1 rounded-full ${state === 'done' ? 'bg-brand-600' : state === 'now' ? 'bg-amber-500' : 'bg-slate-200'}`} />
+          })}
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
           <div>
@@ -1033,6 +1113,7 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
             <dd className="font-semibold">{childCase.employerName}</dd>
           </div>
         </dl>
+        {childCase.photoDataUrl ? <img src={childCase.photoDataUrl} alt={t('field.photoAlt')} className="mt-3 w-full rounded-xl" /> : null}
         {childCase.capturedAt ? (
           <p className="mt-2 text-sm text-slate-700">
             {formatDateTime(childCase.capturedAt, locale)}
@@ -1040,9 +1121,10 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
           </p>
         ) : null}
       </div>
+      {caseView(user).order ? <TransferNote childCase={childCase} locale={locale} /> : null}
 
       {order ? <PhoneOrder childCase={childCase} /> : null}
-      <PhoneBenefit childCase={childCase} />
+      <PhoneDuties key={childCase.id} childCase={childCase} />
 
       {verify || approve ? (
         <div className="grid gap-2 rounded-2xl border-2 border-brand-600 bg-brand-50 p-3">
@@ -1069,31 +1151,24 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
           ) : null}
         </div>
       ) : (
-        <p className="rounded-2xl bg-white p-3 text-sm">{t(nextStepKey(childCase.status))}</p>
+        <p className="rounded-2xl border border-slate-200 bg-white p-3 text-sm">{t(nextStepKey(childCase.status))}</p>
       )}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3">
-        <p className="mb-2 font-semibold">{t('case.lifecycle')}</p>
+        <p className="mb-2 font-semibold">{t('step.phases')}</p>
         <ol className="grid gap-1.5">
-          {STATUS_ORDER.map((status, index) => (
-            <li key={status} className="flex items-center gap-2 text-sm" aria-current={index === current ? 'step' : undefined}>
-              <span
-                className={`h-3 w-3 shrink-0 rounded-full ${
-                  index < current ? 'bg-brand-600' : index === current ? 'bg-brand-700 ring-4 ring-brand-100' : 'bg-slate-200'
-                }`}
-              />
-              <span className={index === current ? 'font-bold' : index < current ? '' : 'text-slate-500'}>
-                {t(`status.${status}`)}
-                {index === current ? (
-                  <span className="mt-0.5 block text-xs font-semibold text-slate-600">
-                    {seatsForStage(status).length > 2
-                      ? t('hub.withMany')
-                      : t('hub.with', { name: seatsForStage(status).map((seat) => t(`hub.seat.${seat}`)).join(', ') })}
-                  </span>
-                ) : null}
-              </span>
-            </li>
-          ))}
+          {PHASES.map((phase, index) => {
+            const state = phaseState(index, childCase.status)
+            return (
+              <li key={phase[0]} className="flex items-start gap-2 text-sm" aria-current={state === 'now' ? 'step' : undefined}>
+                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${state === 'done' ? 'bg-brand-600' : state === 'now' ? 'bg-brand-700 ring-4 ring-brand-100' : 'bg-slate-200'}`} />
+                <span className={state === 'now' ? 'font-bold' : state === 'done' ? '' : 'text-slate-600'}>
+                  {index + 1}. {t(`step.phase.${index + 1}`)}
+                  {state === 'now' && holder ? <span className="block text-xs font-semibold text-slate-600">{t('step.whoOnly', { who: t(`step.who.${holder}`) })}</span> : null}
+                </span>
+              </li>
+            )
+          })}
         </ol>
       </div>
 

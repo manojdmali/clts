@@ -86,11 +86,11 @@ export const layers: ArchLayer[] = [
     title: t('Layer 4 · Application services', 'परत 4 · एप्लिकेशन सेवाएँ'),
     detail: t(
       'Stateless Python FastAPI (or NestJS) services behind the load balancer keep peak response under 4 seconds (RFP §12). The workflow engine enforces the lifecycle from rescue to closure and locks the record once it is forwarded. Value-adds: document OCR and a scheme-eligibility engine.',
-      'लोड बैलेंसर के पीछे स्टेटलेस Python FastAPI (या NestJS) सेवाएँ व्यस्त समय में भी 4 सेकंड से कम प्रतिक्रिया रखती हैं (RFP §12)। वर्कफ़्लो इंजन बचाव से बंद होने तक जीवनचक्र लागू करता है और आगे भेजते ही रिकॉर्ड लॉक करता है। अतिरिक्त: दस्तावेज़ OCR और योजना-पात्रता इंजन।',
+      'लोड बैलेंसर के पीछे स्टेटलेस Python FastAPI (या NestJS) सेवाएँ व्यस्त समय में भी 4 सेकंड से कम प्रतिक्रिया रखती हैं (RFP §12)। वर्कफ़्लो इंजन बचाव से बंद होने तक जीवनचक्र लागू करता है और आगे भेजते ही अभिलेख लॉक करता है। अतिरिक्त: दस्तावेज़ OCR और योजना-पात्रता इंजन।',
     ),
     chips: [
       { label: t('Child registration and ID', 'बाल पंजीकरण और पहचान संख्या'), demo: true },
-      { label: t('Workflow state machine and record lock', 'वर्कफ़्लो स्टेट मशीन और रिकॉर्ड लॉक'), demo: true },
+      { label: t('Workflow state machine and record lock', 'वर्कफ़्लो स्टेट मशीन और अभिलेख लॉक'), demo: true },
       { label: t('CWC inquiry and orders', 'बाल कल्याण समिति जाँच और आदेश'), demo: true },
       { label: t('Legal, FIR and prosecution tracker', 'कानूनी, प्राथमिकी और अभियोजन ट्रैकर'), demo: true },
       { label: t('Rehabilitation and department convergence', 'पुनर्वास और विभागीय अभिसरण'), demo: true },
@@ -121,7 +121,7 @@ export const layers: ArchLayer[] = [
     title: t('Layer 6 · Data, cache and document storage', 'परत 6 · डेटा, कैश और दस्तावेज़ भंडारण'),
     detail: t(
       'PostgreSQL 16 with streaming replication (one primary, read replicas) and PgBouncer; dashboards and MIS read from replicas. PostGIS for district and block maps. MinIO object storage with AES-256 encryption for rescue memos, FIRs, SIRs and photos. Aadhaar stored masked or in a reference vault; child, legal and health fields encrypted.',
-      'स्ट्रीमिंग रेप्लिकेशन (एक प्राथमिक, पठन प्रतिकृतियाँ) और PgBouncer के साथ PostgreSQL 16; डैशबोर्ड और एमआईएस प्रतिकृतियों से पढ़ते हैं। ज़िला और प्रखंड मानचित्र के लिए PostGIS। बचाव ज्ञापन, प्राथमिकी, SIR और फ़ोटो के लिए AES-256 एन्क्रिप्शन वाला MinIO भंडारण। आधार छिपाकर या संदर्भ वॉल्ट में; बच्चे, कानूनी और स्वास्थ्य फ़ील्ड एन्क्रिप्टेड।',
+      'स्ट्रीमिंग रेप्लिकेशन (एक प्राथमिक, पठन प्रतिकृतियाँ) और PgBouncer के साथ PostgreSQL 16; डैशबोर्ड और एमआईएस प्रतिकृतियों से पढ़ते हैं। जिला और प्रखंड मानचित्र के लिए PostGIS। बचाव ज्ञापन, प्राथमिकी, SIR और फ़ोटो के लिए AES-256 एन्क्रिप्शन वाला MinIO भंडारण। आधार छिपाकर या संदर्भ वॉल्ट में; बच्चे, कानूनी और स्वास्थ्य फ़ील्ड एन्क्रिप्टेड।',
     ),
     chips: [
       { label: t('PostgreSQL cluster (primary + replicas)', 'PostgreSQL क्लस्टर (प्राथमिक + प्रतिकृतियाँ)') },
@@ -158,7 +158,7 @@ export const stack: { tier: Text; tools: string; benefit: Text }[] = [
   {
     tier: t('Web frontend', 'वेब फ़्रंटएंड'),
     tools: 'React, TypeScript, Tailwind CSS, Leaflet',
-    benefit: t('Responsive on desktop and tablet; Hindi and English; 38-district Bihar map.', 'डेस्कटॉप और टैबलेट पर रिस्पॉन्सिव; हिन्दी और अंग्रेज़ी; 38 ज़िलों का बिहार मानचित्र।'),
+    benefit: t('Responsive on desktop and tablet; Hindi and English; 38-district Bihar map.', 'डेस्कटॉप और टैबलेट पर रिस्पॉन्सिव; हिन्दी और अंग्रेज़ी; 38 जिलों का बिहार मानचित्र।'),
   },
   {
     tier: t('Backend API', 'बैकएंड API'),
@@ -173,7 +173,7 @@ export const stack: { tier: Text; tools: string; benefit: Text }[] = [
   {
     tier: t('Database and storage', 'डेटाबेस और भंडारण'),
     tools: 'PostgreSQL 16 + PostGIS, PgBouncer, Redis, MinIO',
-    benefit: t('Read scaling, partitioning by year and district, encrypted documents, point-in-time recovery.', 'पठन विस्तार, वर्ष और ज़िले के अनुसार विभाजन, एन्क्रिप्टेड दस्तावेज़, समय-बिंदु पुनर्प्राप्ति।'),
+    benefit: t('Read scaling, partitioning by year and district, encrypted documents, point-in-time recovery.', 'पठन विस्तार, वर्ष और जिले के अनुसार विभाजन, एन्क्रिप्टेड दस्तावेज़, समय-बिंदु पुनर्प्राप्ति।'),
   },
   {
     tier: t('Security and operations', 'सुरक्षा और संचालन'),
@@ -185,13 +185,13 @@ export const stack: { tier: Text; tools: string; benefit: Text }[] = [
 export const enforcement: { role: Text; scope: Text; can: Text }[] = [
   {
     role: t('LEO / flying squad', 'LEO / फ़्लाइंग स्क्वाड'),
-    scope: t('Block / district', 'प्रखंड / ज़िला'),
-    can: t('Register the child, record rescue and FIR, upload evidence, forward to LS (locks the record).', 'बच्चे का पंजीकरण, बचाव और प्राथमिकी दर्ज, साक्ष्य अपलोड, LS को भेजना (रिकॉर्ड लॉक)।'),
+    scope: t('Block / district', 'प्रखंड / जिला'),
+    can: t('Register the child, record rescue and FIR, upload evidence, forward to LS (locks the record).', 'बच्चे का पंजीकरण, बचाव और प्राथमिकी दर्ज, साक्ष्य अपलोड, LS को भेजना (अभिलेख लॉक)।'),
   },
   {
     role: t('Labour Superintendent', 'श्रम अधीक्षक'),
-    scope: t('District', 'ज़िला'),
-    can: t('Verify or send back, watch district pendency, track compensation and prosecution.', 'सत्यापित करना या लौटाना, ज़िले की लंबितता देखना, मुआवज़ा और अभियोजन ट्रैक करना।'),
+    scope: t('District', 'जिला'),
+    can: t('Verify or send back, watch district pendency, track compensation and prosecution.', 'सत्यापित करना या लौटाना, जिले की लंबितता देखना, मुआवज़ा और अभियोजन ट्रैक करना।'),
   },
   {
     role: t('Child Welfare Committee', 'बाल कल्याण समिति'),
@@ -200,7 +200,7 @@ export const enforcement: { role: Text; scope: Text; can: Text }[] = [
   },
   {
     role: t('CCI and DCPU', 'CCI और DCPU'),
-    scope: t('Institution / district', 'संस्था / ज़िला'),
+    scope: t('Institution / district', 'संस्था / जिला'),
     can: t('CCI logs health, education and behaviour; DCPU coordinates convergence and follow-up.', 'CCI स्वास्थ्य, शिक्षा और व्यवहार दर्ज करती है; DCPU अभिसरण और अनुवर्तन समन्वय करती है।'),
   },
   {
@@ -210,7 +210,7 @@ export const enforcement: { role: Text; scope: Text; can: Text }[] = [
   },
   {
     role: t('DM, LC, SCPS, CID', 'DM, LC, SCPS, CID'),
-    scope: t('District / state', 'ज़िला / राज्य'),
+    scope: t('District / state', 'जिला / राज्य'),
     can: t('Read-only dashboards, maps and MIS exports; CID updates FIR, charge-sheet and prosecution.', 'केवल-पठन डैशबोर्ड, मानचित्र और एमआईएस निर्यात; CID प्राथमिकी, आरोप-पत्र और अभियोजन अद्यतन करता है।'),
   },
   {

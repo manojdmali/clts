@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Eye, EyeOff, ShieldCheck } from 'lucide-react'
-import { users } from '../../data/masters.ts'
+import { DEMO_MODE, demoAccounts } from '../../lib/demo.ts'
+import { districtLabel } from '../../components/caseUi.tsx'
 import type { RoleId, User } from '../../store/types.ts'
 import { useStore } from '../../store/Store.tsx'
 import { pickText } from '../../lib/format.ts'
@@ -34,13 +35,13 @@ export function LoginPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { user, locale, setLocale, login, checkCredentials } = useStore()
+  const { user, locale, setLocale, login, logout, checkCredentials, users } = useStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [picked, setPicked] = useState('')
   const [accountsOpen, setAccountsOpen] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'' | 'wrong' | 'off'>('')
   const [pending, setPending] = useState<User | null>(null)
   const [code, setCode] = useState('')
   const [entered, setEntered] = useState('')
@@ -59,6 +60,8 @@ export function LoginPage() {
     return () => window.clearTimeout(timer)
   }, [resendIn])
 
+  const listed = demoAccounts(users)
+
   function startOtp(account: User) {
     setPending(account)
     setCode(newCode())
@@ -71,15 +74,15 @@ export function LoginPage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     const found = checkCredentials(username, password)
-    setFailed(!found)
-    if (found) startOtp(found)
+    setFailed(!found ? 'wrong' : found.active ? '' : 'off')
+    if (found?.active) startOtp(found)
   }
 
   function enter(account: User) {
     setUsername(account.username)
     setPassword(account.password)
     setPicked(account.id)
-    setFailed(false)
+    setFailed('')
     setPending(null)
     setAccountsOpen(false)
   }
@@ -191,10 +194,14 @@ export function LoginPage() {
                   {timedOut && !user ? <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200">{t('session.ended')}</p> : null}
                   {user ? (
                     <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-950 ring-1 ring-emerald-200">
-                      {t('login.already')}{' '}
+                      {t('login.already', { name: pickText(locale, user.name, user.nameHi) })}{' '}
                       <Link className="font-semibold underline" to="/app">
                         {t('common.continue')}
                       </Link>
+                      {' · '}
+                      <button type="button" className="cursor-pointer font-semibold underline" onClick={() => logout()}>
+                        {t('common.signOut')}
+                      </button>
                     </p>
                   ) : null}
                   <form className="mt-5 grid gap-4" onSubmit={submit}>
@@ -224,7 +231,7 @@ export function LoginPage() {
                       </span>
                       <span className="mt-1.5 block text-sm text-slate-600">{t('login.hint')}</span>
                     </label>
-                    {failed ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">{t('login.failed')}</p> : null}
+                    {failed ? <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">{t(failed === 'off' ? 'login.off' : 'login.failed')}</p> : null}
                     <button type="submit" className="min-h-12 cursor-pointer rounded-xl bg-[#F59E0B] text-base font-bold text-[#0B1F3A] hover:bg-[#D97706]">
                       {t('login.submit')}
                     </button>
@@ -232,7 +239,7 @@ export function LoginPage() {
                 </>
               )}
 
-              {pending ? null : (
+              {pending || !DEMO_MODE ? null : (
                 <div className="mt-5 border-t border-slate-200 pt-4">
                   <button
                     type="button"
@@ -247,11 +254,11 @@ export function LoginPage() {
                     <>
                       <p className="mt-1 text-sm text-slate-600">{t('login.pick')}</p>
                       <div className="mt-3 grid max-h-64 content-start gap-3 overflow-y-auto pr-1">
-                        {groups.map((group) => (
+                        {groups.filter((group) => listed.some((item) => group.roles.includes(item.role))).map((group) => (
                           <div key={group.key}>
                             <h3 className="text-xs font-bold uppercase tracking-wide text-[#0B1F3A]">{t(group.key)}</h3>
                             <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-                              {users
+                              {listed
                                 .filter((item) => group.roles.includes(item.role))
                                 .map((item) => {
                                   const name = pickText(locale, item.name, item.nameHi)
@@ -268,7 +275,7 @@ export function LoginPage() {
                                         </span>
                                         <span className="min-w-0">
                                           <span className="block truncate text-sm font-semibold leading-tight">{name}</span>
-                                          <span className="block truncate text-xs text-slate-600">{t(`roles.${item.role}`)}</span>
+                                          <span className="block truncate text-xs text-slate-600">{item.districtId ? `${districtLabel(item.districtId, locale)} · ` : ''}{t(`roles.${item.role}`)}</span>
                                         </span>
                                       </button>
                                     </li>

@@ -35,19 +35,14 @@ export function RegistersPage() {
   const [viewing, setViewing] = useState<{ tab: Tab; id: string } | null>(null)
 
   if (!user) return null
-  const caseLink = (caseId: string) => {
-    const row = cases.find((item) => item.id === caseId)
-    if (!row) return null
-    return canViewCase(user, row) ? (
-      <Link key={caseId} className="font-mono text-xs font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${row.id}`}>
+  /** Linked cases this officer may open; children of other districts are not named. */
+  const linkedCases = (caseIds: string[]) => cases.filter((row) => caseIds.includes(row.id) && canViewCase(user, row))
+  const caseLinks = (caseIds: string[]) =>
+    linkedCases(caseIds).map((row) => (
+      <Link key={row.id} className="font-mono text-xs font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${row.id}`}>
         {row.childId}
       </Link>
-    ) : (
-      <span key={caseId} className="font-mono text-xs text-slate-600">
-        {row.childId}
-      </span>
-    )
-  }
+    ))
   const districtFilter = <T extends { district: string }>(items: T[]) => ({
     key: 'district',
     label: t('case.district'),
@@ -69,7 +64,7 @@ export function RegistersPage() {
         [t('registers.route'), pickText(locale, item.route, item.routeHi)],
         [t('registers.modus'), pickText(locale, item.modus, item.modusHi)],
         [t('registers.statusLabel'), t(`registers.status.${item.status}`)],
-        [t('registers.linked'), item.caseIds.map((caseId) => cases.find((row) => row.id === caseId)?.childId ?? '').filter(Boolean).join(', ') || '—'],
+        [t('registers.linked'), linkedCases(item.caseIds).map((row) => row.childId).join(', ') || '—'],
       ]
     }
     if (kind === 'ngos') {
@@ -196,8 +191,8 @@ export function RegistersPage() {
             {
               key: 'linked',
               header: t('registers.linked'),
-              sort: (item) => item.caseIds.length,
-              cell: (item) => <span className="flex flex-wrap gap-1.5">{item.caseIds.length ? item.caseIds.map(caseLink) : <span className="text-slate-400">{t('common.none')}</span>}</span>,
+              sort: (item) => linkedCases(item.caseIds).length,
+              cell: (item) => <span className="flex flex-wrap gap-1.5">{linkedCases(item.caseIds).length ? caseLinks(item.caseIds) : <span className="text-slate-400">{t('common.none')}</span>}</span>,
             },
             { key: 'view', header: '', cell: (item) => viewButton('middlemen', item.id) },
           ]}
@@ -275,7 +270,7 @@ export function RegistersPage() {
               <div>
                 <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{t('registers.linked')}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {(registers.middlemen.find((row) => row.id === viewing.id)?.caseIds ?? []).map(caseLink)}
+                  {caseLinks(registers.middlemen.find((row) => row.id === viewing.id)?.caseIds ?? [])}
                 </div>
               </div>
             ) : null}

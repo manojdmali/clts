@@ -27,12 +27,9 @@ export const memoScan = {
   ifsc: 'PUNB0012345',
   firNo: '',
   acts: ['clpra'],
-  producedOn: '2026-12-03',
-  geoLabel: 'Manpur, Gaya (sample GPS)',
-  geoLabelHi: 'मानपुर, गया (नमूना जीपीएस)',
-  lat: 24.81,
-  lng: 85.02,
-  compensation: 20000,
+  referredOn: '2026-12-03',
+  village: 'Manpur, Bunkar Tola',
+  homeDistrict: 'Gaya',
   source: 'memo_scan' as const,
 }
 

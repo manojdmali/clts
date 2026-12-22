@@ -1,8 +1,8 @@
 import casesJson from '../data/cases.json'
-import type { ChildCase, CompensationStatus, ProsecutionStage, RehabEntry } from './types.ts'
+import type { ChildCase, CompensationStatus, FollowUpVisit, ProsecutionStage, RehabEntry } from './types.ts'
 import { schemeGate } from '../lib/eligibility.ts'
 import { schemes } from '../lib/schemes.ts'
-import { finalOrderFor, withRecords } from './records.ts'
+import { COMPENSATION_SCHEME, finalOrderFor, withRecords } from './records.ts'
 
 function blankRehab(schemeId: string, recommended: boolean): RehabEntry {
   return {
@@ -13,6 +13,8 @@ function blankRehab(schemeId: string, recommended: boolean): RehabEntry {
     sanctionNoteHi: '',
     sanctionFile: '',
     dbtStatus: 'pending',
+    completed: false,
+    completedOn: '',
   }
 }
 
@@ -32,32 +34,84 @@ export function hydrateCase(input: ChildCase): ChildCase {
     firNo: input.firNo ?? '',
     prosecutionStage: input.prosecutionStage ?? defaultProsecution(input),
     compensationStatus: input.compensationStatus ?? defaultCompensation(input),
+    compensationNotice: input.compensationNotice ?? { no: '', date: noticeDate(input) },
+    statusSince: input.statusSince ?? input.updatedAt,
     closure: input.closure ?? null,
-    reintegration: input.reintegration ?? '',
-    reintegrationHi: input.reintegrationHi ?? '',
+    followUps: input.followUps ?? earlierNote(input),
+    recommendations: input.recommendations ?? [],
     rescuePlaceHi: input.rescuePlaceHi ?? '',
     natureOfWorkHi: input.natureOfWorkHi ?? '',
     geoLabelHi: input.geoLabelHi ?? '',
     nameHi: input.nameHi ?? '',
     producedOn: input.producedOn ?? '',
+    // Earlier records kept only the production date, which was also the day the child was referred.
+    referral: input.referral ?? { districtId: input.transfers?.[0]?.fromDistrictId ?? input.districtId, date: input.producedOn ?? '' },
+    // These were once kept with the labour department's funds and wages.
+    lawSections: input.lawSections ?? (input.relief as { ipcSections?: string } | undefined)?.ipcSections ?? '',
+    otherLaws: input.otherLaws ?? (input.relief as { otherLaws?: string } | undefined)?.otherLaws ?? '',
     cwc: input.cwc ?? null,
     demoLead: Boolean(input.demoLead),
     source: input.source ?? 'manual',
     ...withRecords(input),
   }
+  // A photograph, or the reason there is none, was not asked before.
+  if (childCase.status !== 'draft' && !childCase.photoDataUrl && !childCase.photoFileName && input.profile?.photoReason === undefined) {
+    childCase.profile = { ...childCase.profile, photoReason: 'older' }
+  }
   if (childCase.cwc && !childCase.cwc.finalOrderType) {
     childCase.cwc = { ...childCase.cwc, finalOrderType: finalOrderFor(childCase.cwc.placement) }
+  }
+
+  // Transfers used to be stored as "with parents".
+  if (childCase.cwc?.finalOrderType === 'transferred' && childCase.cwc.placement === 'parent') {
+    childCase.cwc = { ...childCase.cwc, placement: 'transfer' }
+  }
+
+  // Orders did not name the institution before; the district's children's home stands in.
+  if (childCase.cwc?.placement === 'cci' && !childCase.cwc.institutionId) {
+    childCase.cwc = { ...childCase.cwc, institutionId: `cci-${childCase.districtId}` }
+  }
+
+  // The report used to be a file on the order, or on a transfer.
+  if (!childCase.sir.fileName) {
+    const old = [input.cwc, ...(input.transfers ?? [])] as Array<{ sirFileName?: string } | null>
+    childCase.sir = { ...childCase.sir, fileName: old.map((item) => item?.sirFileName).filter(Boolean).at(-1) ?? '' }
   }
 
   childCase.rehab = schemes.map((scheme) => {
     const previous = childCase.rehab.find((entry) => entry.schemeId === scheme.id)
     const recommended = schemeGate(scheme, childCase).open
     if (!previous) return blankRehab(scheme.id, recommended)
-    return { ...blankRehab(scheme.id, recommended), ...previous, recommended }
+    // Before benefits had a completed status, money in the child's account was the end of the matter.
+    return { ...blankRehab(scheme.id, recommended), ...previous, completed: previous.completed ?? (previous.enrolled && previous.dbtStatus === 'credited'), recommended }
   })
+  // The old text now lives in the list of visits.
+  delete (childCase as { reintegration?: string }).reintegration
+  delete (childCase as { reintegrationHi?: string }).reintegrationHi
+  // The compensation scheme is not filled separately: it always repeats the compensation record.
+  childCase.rehab = childCase.rehab.map((entry) =>
+    entry.schemeId === COMPENSATION_SCHEME
+      ? {
+          ...entry,
+          enrolled: childCase.compensationStatus !== 'not_due',
+          dbtStatus: childCase.compensationStatus === 'paid' ? 'credited' : childCase.compensationStatus === 'recovered' ? 'processing' : 'pending',
+          completed: childCase.compensationStatus === 'paid',
+          sanctionNote: childCase.compensationNotice.no || entry.sanctionNote,
+          sanctionNoteHi: childCase.compensationNotice.no || entry.sanctionNoteHi,
+        }
+      : entry,
+  )
 
   childCase.locked = childCase.status !== 'draft' && childCase.status !== 'registered'
   return childCase
+}
+
+/** Follow-up was one text box that each new note replaced. What it held becomes the first entry. */
+function earlierNote(input: ChildCase): FollowUpVisit[] {
+  const old = input as { reintegration?: string; reintegrationHi?: string }
+  if (!old.reintegration?.trim()) return []
+  const date = (input.closure?.date || input.updatedAt || '').slice(0, 10)
+  return [{ id: `visit-earlier-${input.id}`, date, kind: 'earlier', livingWith: '', note: old.reintegration, noteHi: old.reintegrationHi ?? '', nextDate: '', byUserId: '' }]
 }
 
 function defaultProsecution(input: ChildCase): ProsecutionStage {
@@ -69,6 +123,10 @@ function defaultProsecution(input: ChildCase): ProsecutionStage {
 function defaultCompensation(input: ChildCase): CompensationStatus {
   const titles = (input.legalEvents ?? []).map((event) => event.title.toLowerCase())
   return titles.some((title) => title.includes('compensation')) ? 'notice_issued' : 'not_due'
+}
+
+function noticeDate(input: ChildCase) {
+  return (input.legalEvents ?? []).find((event) => event.title.toLowerCase().includes('compensation'))?.date ?? ''
 }
 
 export function freshCases() {

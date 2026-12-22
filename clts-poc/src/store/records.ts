@@ -11,6 +11,7 @@ import type {
   LrdRelief,
   MaritalStatus,
   Placement,
+  PhotoReason,
   ProducedBy,
   ProductionOrder,
   SchoolStatus,
@@ -19,6 +20,7 @@ import type {
 
 export const EDUCATION_LEVELS: EducationLevel[] = ['illiterate', 'class_1_5', 'class_6_7', 'class_8_10', 'above_10', 'not_specified']
 export const MARITAL_STATUSES: MaritalStatus[] = ['unmarried', 'married', 'not_specified']
+export const PHOTO_REASONS: PhotoReason[] = ['refused', 'unwell', 'no_camera']
 export const FINAL_ORDER_TYPES: FinalOrderType[] = [
   'transferred',
   'restored_family',
@@ -36,7 +38,7 @@ export const SIR_PARTS = ['education', 'health', 'family', 'economy', 'reasons',
 export type SirPart = (typeof SIR_PARTS)[number]
 
 /** Relief amounts of the State Action Plan (revised 2017). */
-export const RELIEF = { packageLow: 1800, packageHigh: 3000, dcrwa: 5000, employerFund: 20000, cmrf: 25000 } as const
+export const RELIEF = { packageLow: 1800, packageHigh: 3000, dcrwa: 5000, cmrf: 25000 } as const
 
 export const HOME_STATE = 'Bihar'
 
@@ -56,6 +58,8 @@ export function blankProfile(): ChildProfile {
     homeState: HOME_STATE,
     legacyId: '',
     previousChildId: '',
+    noPhone: false,
+    photoReason: '',
   }
 }
 
@@ -82,12 +86,8 @@ export function blankRelief(): LrdRelief {
     packageMode: '',
     dcrwaDeposited: false,
     dcrwaReason: '',
-    employerFundBenefited: false,
-    employerFundReason: '',
     wagesClaimed: 0,
     wagesCollected: 0,
-    ipcSections: '',
-    otherLaws: '',
     cmrf: blankCmrf(),
   }
 }
@@ -108,6 +108,7 @@ export function blankSir(): SirRecord {
     status: '',
     habits: '',
     social: '',
+    fileName: '',
     updatedOn: '',
   }
 }
@@ -124,8 +125,18 @@ export function withRecords(input: Partial<Pick<ChildCase, 'profile' | 'relief' 
   }
 }
 
+/** The four outcomes a committee can choose, shared by the portal and the mobile app. */
+export const CWC_OUTCOMES = {
+  family: { placement: 'parent', label: 'cwc.outFamily' },
+  cci: { placement: 'cci', label: 'cwc.outCci' },
+  fit: { placement: 'fit_person', label: 'cwc.outFit' },
+  transfer: { placement: 'transfer', label: 'cwc.outTransfer' },
+} as const satisfies Record<string, { placement: Placement; label: string }>
+export type CwcOutcome = keyof typeof CWC_OUTCOMES
+
 /** The final order that matches a placement, used when a committee has not picked one. */
 export function finalOrderFor(placement: Placement): FinalOrderType {
+  if (placement === 'transfer') return 'transferred'
   if (placement === 'cci') return 'institutional'
   if (placement === 'fit_person') return 'kinship'
   return 'restored_family'
@@ -139,4 +150,16 @@ export function ageBand(age: number): 'below10' | 'from10to14' | 'from15to18' {
 
 export function isOutsideState(childCase: ChildCase) {
   return Boolean(childCase.profile.homeState) && childCase.profile.homeState !== HOME_STATE
+}
+
+/** The labour department's scheme that mirrors the compensation record. */
+export const COMPENSATION_SCHEME = 'compensation'
+
+/** The money has been recovered from the employer. */
+export function compensationReceived(childCase: Pick<ChildCase, 'compensationStatus'>) {
+  return childCase.compensationStatus === 'recovered' || childCase.compensationStatus === 'paid'
+}
+
+export function sirProgress(sir: SirRecord) {
+  return { done: SIR_PARTS.filter((key) => (key === 'education' ? Boolean(sir.schoolStatus) : Boolean(sir[key]))).length, total: SIR_PARTS.length }
 }

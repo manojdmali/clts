@@ -1,7 +1,10 @@
-import type { ChildCase } from './types.ts'
+import type { ChildCase, RoleId, Settings, User } from './types.ts'
 import { hoursSince } from '../lib/format.ts'
+import { schemeById } from '../lib/schemes.ts'
+import { slaGroup, slaOf } from './sla.ts'
+import { DEPARTMENT_OF, canViewCase, careNoteDue, isLate, nextVisitOn, schemeWaiting, toAnswer, visitDue, waitingRoles, workQueue } from './workflow.ts'
 
-export type AlertKind = 'cwc_overdue' | 'cwc_due' | 'inquiry_pending' | 'rehab_pending' | 'dbt_pending'
+export type AlertKind = 'cwc_overdue' | 'cwc_due' | 'inquiry_pending' | 'rehab_pending' | 'dbt_pending' | 'step_late' | 'visit_due' | 'care_due' | 'recommendation'
 
 export interface AlertItem {
   id: string
@@ -12,7 +15,16 @@ export interface AlertItem {
   at: string
 }
 
-export function deriveAlerts(cases: ChildCase[], now = new Date()): AlertItem[] {
+/** long and recent: past the time allowed. now: something to do now. track: under way and within time. */
+export const ALERT_GROUPS = ['long', 'recent', 'now', 'track'] as const
+export type AlertGroup = (typeof ALERT_GROUPS)[number]
+
+export function alertGroup(alert: AlertItem, childCase: ChildCase | undefined, settings: Settings): AlertGroup {
+  if (alert.tone === 'danger') return childCase && slaGroup(slaOf(childCase, settings)) === 'long' ? 'long' : 'recent'
+  return ['inquiry_pending', 'rehab_pending', 'dbt_pending'].includes(alert.kind) ? 'track' : 'now'
+}
+
+function deriveAlerts(user: User, cases: ChildCase[], settings: Settings, now = new Date()): AlertItem[] {
   const alerts: AlertItem[] = []
   for (const childCase of cases) {
     const hours = hoursSince(childCase.rescueDate, now)
@@ -27,7 +39,16 @@ export function deriveAlerts(cases: ChildCase[], now = new Date()): AlertItem[] 
         at: childCase.rescueDate,
       })
     }
-    if (childCase.status === 'ls_verified') {
+    // Past the administrator's limit for this step. Before the committee, the 24-hour rule above already says it.
+    const late = ['ls_verified', 'cwc_ordered', 'rehab_in_progress'].includes(childCase.status) && isLate(childCase, settings)
+    const add = (kind: AlertKind, tone: AlertItem['tone'], at: string, key = kind as string) =>
+      alerts.push({ id: `${childCase.id}:${key}`, caseId: childCase.id, childId: childCase.childId, kind, tone, at })
+    if (late) add('step_late', 'danger', childCase.statusSince, `step_late:${childCase.status}`)
+    if (visitDue(childCase)) add('visit_due', 'warn', nextVisitOn(childCase) || childCase.statusSince, `visit_due:${nextVisitOn(childCase) || 'first'}`)
+    if (careNoteDue(childCase, settings)) add('care_due', 'warn', childCase.cwc?.orderDate ?? childCase.updatedAt, `care_due:${childCase.cciNotes.length}`)
+    const unanswered = user.role === 'admin' && childCase.status !== 'closed' ? childCase.recommendations.filter((item) => !item.answer) : toAnswer(user, childCase)
+    for (const item of unanswered) add('recommendation', 'warn', item.date, item.id)
+    if (childCase.status === 'ls_verified' && !late) {
       alerts.push({
         id: `${childCase.id}:inquiry_pending`,
         caseId: childCase.id,
@@ -38,7 +59,7 @@ export function deriveAlerts(cases: ChildCase[], now = new Date()): AlertItem[] 
       })
     }
     const rehabOpen = ['cwc_ordered', 'rehab_in_progress'].includes(childCase.status)
-    if (rehabOpen && childCase.rehab.some((entry) => entry.recommended && !entry.enrolled)) {
+    if (rehabOpen && !late && childCase.rehab.some((entry) => entry.recommended && !entry.enrolled)) {
       alerts.push({
         id: `${childCase.id}:rehab_pending`,
         caseId: childCase.id,
@@ -49,7 +70,7 @@ export function deriveAlerts(cases: ChildCase[], now = new Date()): AlertItem[] 
       })
     }
     const dbtOpen = ['rehab_in_progress', 'card_issued', 'monitoring'].includes(childCase.status)
-    if (dbtOpen && childCase.rehab.some((entry) => entry.enrolled && entry.dbtStatus === 'pending')) {
+    if (dbtOpen && childCase.rehab.some((entry) => entry.enrolled && !entry.completed && entry.dbtStatus === 'pending')) {
       alerts.push({
         id: `${childCase.id}:dbt_pending`,
         caseId: childCase.id,
@@ -61,4 +82,106 @@ export function deriveAlerts(cases: ChildCase[], now = new Date()): AlertItem[] 
     }
   }
   return alerts.sort((a, b) => (a.tone === 'danger' ? -1 : 1) - (b.tone === 'danger' ? -1 : 1))
+}
+
+/** Whether this role is the one that can act on the alert. Supervisors get only what is already late; the administrator watches all of them. */
+function concerns(user: Pick<User, 'role'>, alert: AlertItem, childCase: ChildCase) {
+  if (user.role === 'admin') return true
+  const department = DEPARTMENT_OF[user.role]
+  switch (alert.kind) {
+    case 'cwc_overdue':
+      if (['dm', 'lc', 'scps'].includes(user.role)) return true
+      return user.role === (childCase.status === 'registered' ? 'leo' : 'ls')
+    case 'cwc_due':
+      return user.role === (childCase.status === 'registered' ? 'leo' : 'ls')
+    case 'inquiry_pending':
+      return user.role === 'cwc'
+    case 'rehab_pending':
+      return user.role === 'dcpu' || Boolean(department && schemeWaiting(childCase, department))
+    case 'step_late':
+      if (['dm', 'lc', 'scps'].includes(user.role)) return true
+      if (childCase.status === 'ls_verified') return user.role === 'cwc'
+      return user.role === 'dcpu' || (user.role === 'cwc' && !childCase.cwc?.cardApproved) || Boolean(department && schemeWaiting(childCase, department))
+    case 'visit_due':
+      return user.role === 'dcpu'
+    case 'care_due':
+      return user.role === 'cci'
+    case 'recommendation':
+      return true // only made for the officer who has to answer
+    case 'dbt_pending':
+      return (
+        user.role === 'dcpu' ||
+        childCase.rehab.some((entry) => entry.enrolled && !entry.completed && entry.dbtStatus === 'pending' && department && schemeById(entry.schemeId)?.department === department)
+      )
+  }
+}
+
+/** The alerts this officer can act on, in the cases they may see. Used by the portal and the phone. */
+export function alertsFor(user: User, cases: ChildCase[], settings: Settings): AlertItem[] {
+  const visible = new Map(cases.filter((item) => canViewCase(user, item)).map((item) => [item.id, item]))
+  return deriveAlerts(user, [...visible.values()], settings).filter((alert) => {
+    const childCase = visible.get(alert.caseId)
+    return childCase ? concerns(user, alert, childCase) : false
+  })
+}
+
+/** The roles that do the daily work on a child. The others watch over it. */
+export const DOERS: RoleId[] = ['leo', 'ls', 'cwc', 'cci', 'dcpu', 'nodal_education', 'nodal_health', 'nodal_social', 'cid']
+
+/** Who has to act on an alert, shown to those who watch over the work. */
+export function alertOwners(alert: AlertItem, childCase: ChildCase): RoleId[] {
+  if (alert.kind === 'recommendation') {
+    const item = childCase.recommendations.find((entry) => alert.id === `${childCase.id}:${entry.id}`)
+    return item?.to === 'labour' ? ['ls'] : ['dcpu']
+  }
+  return DOERS.filter((role) => concerns({ role }, alert, childCase))
+}
+
+export interface OfficerLoad {
+  officer: User
+  /** Children waiting for this officer to do something. */
+  work: number
+  alerts: number
+  /** Children with an alert that is already past its time. */
+  late: number
+}
+
+/** The work and alerts of every active officer the viewer may watch, the most delayed first. */
+export function officerLoads(viewer: User, users: User[], cases: ChildCase[], settings: Settings): OfficerLoad[] {
+  return users
+    .filter((item) => item.active && DOERS.includes(item.role) && (!viewer.districtId || item.districtId === viewer.districtId))
+    .map((officer) => {
+      const alerts = alertsFor(officer, cases, settings)
+      return {
+        officer,
+        work: workQueue(officer, cases).length,
+        alerts: alerts.length,
+        late: new Set(alerts.filter((item) => item.tone === 'danger').map((item) => item.caseId)).size,
+      }
+    })
+    .sort((a, b) => b.late - a.late || b.alerts - a.alerts || b.work - a.work || a.officer.name.localeCompare(b.officer.name))
+}
+
+export interface DistrictGap {
+  districtId: string
+  children: number
+  roles: RoleId[]
+}
+
+/** Districts where children wait for an officer who has no active account. */
+export function districtGaps(viewer: User, users: User[], cases: ChildCase[]): DistrictGap[] {
+  const staffed = new Set(users.filter((item) => item.active).map((item) => `${item.role}:${item.districtId}`))
+  const gaps = new Map<string, { children: number; roles: Set<RoleId> }>()
+  for (const childCase of cases) {
+    if (!canViewCase(viewer, childCase)) continue
+    const missing = waitingRoles(childCase).filter((role) => !staffed.has(`${role}:${childCase.districtId}`))
+    if (missing.length === 0) continue
+    const entry = gaps.get(childCase.districtId) ?? { children: 0, roles: new Set<RoleId>() }
+    entry.children += 1
+    missing.forEach((role) => entry.roles.add(role))
+    gaps.set(childCase.districtId, entry)
+  }
+  return [...gaps]
+    .map(([districtId, entry]) => ({ districtId, children: entry.children, roles: DOERS.filter((role) => entry.roles.has(role)) }))
+    .sort((a, b) => b.children - a.children || a.districtId.localeCompare(b.districtId))
 }

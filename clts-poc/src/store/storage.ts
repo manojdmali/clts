@@ -1,12 +1,22 @@
 import auditSeedJson from '../data/audit-seed.json'
 import mobileConfig from '../data/mobile-app.json'
-import type { AuditEntry, Channel, Locale, Persisted, QueuedRescue } from './types.ts'
+import type { AuditEntry, Channel, Locale, Persisted, QueuedRescue, User } from './types.ts'
 import { freshCases } from './hydrate.ts'
+import { SCREEN_ACCESS } from '../app/access.ts'
+import { readSettings } from './settings.ts'
+import { seedUsers } from '../data/masters.ts'
 
 /** Cases, audit, alerts and the field outbox: shared by the web portal and the mobile app. */
 export const STORAGE_KEY = mobileConfig.storage.sharedKey
 /** The mobile app signs in separately, so the phone and the portal can hold different users. */
 export const MOBILE_SESSION_KEY = mobileConfig.storage.sessionKey
+/**
+ * Who is signed in to the portal. Kept apart from the records: every open tab saves the records, and a tab
+ * holding an older copy must never bring back the officer who was signed in before.
+ */
+export const PORTAL_SESSION_KEY = mobileConfig.storage.portalSessionKey
+
+export const sessionKeyOf = (channel: Channel) => (channel === 'mobile' ? MOBILE_SESSION_KEY : PORTAL_SESSION_KEY)
 
 type Session = Persisted['session']
 
@@ -17,9 +27,21 @@ export function freshState(locale: Locale = 'hi'): Persisted {
     audit: structuredClone(auditSeedJson) as unknown as AuditEntry[],
     seenAlerts: [],
     fieldQueue: structuredClone(mobileConfig.seedOutbox) as QueuedRescue[],
+    users: structuredClone(seedUsers),
+    settings: readSettings(null),
     locale,
     session: null,
   }
+}
+
+/** Records saved before accounts could be edited have no list of their own: they get the starting accounts. */
+function readUsers(raw: unknown): User[] {
+  const rows = Array.isArray(raw) ? (raw as User[]).filter((item) => item && typeof item.id === 'string' && typeof item.username === 'string' && item.role in SCREEN_ACCESS) : []
+  if (rows.length === 0) return structuredClone(seedUsers)
+  // Browsers used before the sample officers existed get them too, but never beside an account that already has the post.
+  const known = new Set(rows.flatMap((item) => [item.id, item.username.toLowerCase(), `${item.role}:${item.districtId}`]))
+  const extra = seedUsers.filter((item) => item.sample && !known.has(item.id) && !known.has(item.username) && !known.has(`${item.role}:${item.districtId}`))
+  return extra.length > 0 ? [...rows, ...structuredClone(extra)] : rows
 }
 
 /** Parses the shared record; returns null when it is missing or from another version. */
@@ -34,6 +56,8 @@ export function parsePersisted(raw: string | null): Persisted | null {
       audit: Array.isArray(parsed.audit) ? parsed.audit : [],
       seenAlerts: Array.isArray(parsed.seenAlerts) ? parsed.seenAlerts : [],
       fieldQueue: Array.isArray(parsed.fieldQueue) ? parsed.fieldQueue : [],
+      users: readUsers(parsed.users),
+      settings: readSettings(parsed.settings),
       locale: parsed.locale === 'en' ? 'en' : 'hi',
       session: parsed.session ?? null,
     }
@@ -60,13 +84,15 @@ function read(key: string) {
   }
 }
 
+/** Returns false when the browser refused to save (storage full of photographs, or blocked). */
 function write(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key)
     // Writing an unchanged value is skipped, so two open tabs never echo each other.
     else if (localStorage.getItem(key) !== value) localStorage.setItem(key, value)
+    return true
   } catch {
-    // Storage full (photos) or blocked: keep working in memory for this session.
+    return false
   }
 }
 
@@ -83,11 +109,35 @@ function mergeSeed(state: Persisted): Persisted {
   }
 }
 
-export function loadState(channel: Channel = 'web'): Persisted {
-  const shared = mergeSeed(parsePersisted(read(STORAGE_KEY)) ?? freshState(readLocaleFallback()))
-  if (channel === 'mobile') return { ...shared, session: parseSession(read(MOBILE_SESSION_KEY)) }
-  return shared
+/** Sign-ins saved with the records by an earlier version move to their own key, once. */
+function moveOldSession() {
+  const old = parsePersisted(read(STORAGE_KEY))?.session
+  if (old && read(PORTAL_SESSION_KEY) === null) saveSession('web', old)
 }
+
+export function loadState(channel: Channel = 'web'): Persisted {
+  moveOldSession()
+  const shared = mergeSeed(parsePersisted(read(STORAGE_KEY)) ?? freshState(readLocaleFallback()))
+  return { ...shared, session: readSession(channel) }
+}
+
+/** The officer signed in at this moment, straight from storage. */
+export function readSession(channel: Channel): Session {
+  return parseSession(read(sessionKeyOf(channel)))
+}
+
+/** Saves a sign-in, or a sign-out (null), at once. */
+export function saveSession(channel: Channel, session: Session) {
+  const key = sessionKeyOf(channel)
+  const value = session ? JSON.stringify(session) : null
+  if (write(key, value)) return
+  // Storage is full: give up the old sign-in first. A wrong officer must not be left behind.
+  write(key, null)
+  write(key, value)
+}
+
+/** The saved records as text, to notice whether another tab has changed them. */
+export const readRaw = () => read(STORAGE_KEY)
 
 export function readLocaleFallback(): Locale {
   try {
@@ -100,13 +150,8 @@ export function readLocaleFallback(): Locale {
   }
 }
 
-export function saveState(state: Persisted, channel: Channel = 'web') {
-  if (channel === 'mobile') {
-    // Keep the phone's sign-in on its own key and leave the portal's sign-in untouched.
-    write(MOBILE_SESSION_KEY, state.session ? JSON.stringify(state.session) : null)
-    const portalSession = parsePersisted(read(STORAGE_KEY))?.session ?? null
-    write(STORAGE_KEY, JSON.stringify({ ...state, session: portalSession }))
-    return
-  }
-  write(STORAGE_KEY, JSON.stringify(state))
+/** Saves the records, without the sign-in. Returns the text saved, or null when the browser refused. */
+export function saveState(state: Persisted): string | null {
+  const raw = JSON.stringify({ ...state, session: null })
+  return write(STORAGE_KEY, raw) ? raw : null
 }

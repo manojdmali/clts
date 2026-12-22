@@ -4,24 +4,42 @@
 import type { AuditEntry, RoleId } from '../store/types.ts'
 import { STATE_ROLES } from '../store/types.ts'
 
-export const SCREENS = ['home', 'field', 'cases', 'register', 'search', 'reports', 'registers', 'alerts', 'audit', 'masters', 'access', 'profile'] as const
+export const SCREENS = ['home', 'tracking', 'officers', 'field', 'cases', 'register', 'reports', 'registers', 'alerts', 'audit', 'users', 'masters', 'settings', 'profile'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** Screens each role can open. The super administrator sees every screen, for showcasing. */
 export const SCREEN_ACCESS: Record<RoleId, Screen[]> = {
-  leo: ['home', 'field', 'cases', 'register', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  ls: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cwc: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cci: ['home', 'field', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  dcpu: ['home', 'field', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  nodal_education: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  nodal_health: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  nodal_social: ['home', 'cases', 'search', 'reports', 'alerts', 'profile'],
-  dm: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  lc: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'audit', 'profile'],
-  scps: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
-  cid: ['home', 'cases', 'search', 'reports', 'registers', 'alerts', 'profile'],
+  leo: ['home', 'field', 'cases', 'register', 'reports', 'registers', 'alerts', 'profile'],
+  ls: ['home', 'field', 'cases', 'reports', 'registers', 'alerts', 'profile'],
+  cwc: ['home', 'field', 'cases', 'reports', 'registers', 'alerts', 'profile'],
+  cci: ['home', 'field', 'cases', 'reports', 'alerts', 'profile'],
+  dcpu: ['home', 'field', 'cases', 'reports', 'registers', 'alerts', 'profile'],
+  nodal_education: ['home', 'cases', 'reports', 'alerts', 'profile'],
+  nodal_health: ['home', 'cases', 'reports', 'alerts', 'profile'],
+  nodal_social: ['home', 'cases', 'reports', 'alerts', 'profile'],
+  dm: ['home', 'officers', 'cases', 'reports', 'registers', 'alerts', 'profile'],
+  lc: ['home', 'tracking', 'officers', 'cases', 'reports', 'registers', 'alerts', 'audit', 'profile'],
+  scps: ['home', 'officers', 'cases', 'reports', 'registers', 'alerts', 'profile'],
+  cid: ['home', 'cases', 'reports', 'registers', 'alerts', 'profile'],
   admin: [...SCREENS],
+}
+
+/** The administrator's menu, in groups. It holds every main screen. */
+export const ADMIN_MENU: Array<{ key: string; screens: Screen[] }> = [
+  { key: 'work', screens: ['home', 'cases', 'alerts', 'officers', 'tracking'] },
+  { key: 'insight', screens: ['reports', 'registers'] },
+  { key: 'admin', screens: ['users', 'masters', 'audit', 'settings'] },
+]
+
+/** The menu of the other roles: only daily screens. Everything else a role may open is reached from these, the bell or the profile menu. */
+export function menuFor(role: RoleId): Screen[] {
+  if (role === 'admin') return ADMIN_MENU.flatMap((group) => group.screens)
+  return (['home', 'tracking', 'cases', 'officers', 'reports'] as Screen[]).filter((screen) => canOpen(role, screen))
+}
+
+/** Officers who act on cases get "My work"; those who watch or administer get "Overview". */
+export function homeLabel(role: RoleId) {
+  return ['dm', 'lc', 'scps', 'admin'].includes(role) ? 'nav.overview' : 'nav.myWork'
 }
 
 export function canOpen(role: RoleId, screen: Screen) {
@@ -37,6 +55,8 @@ export function dataScope(role: RoleId): 'state' | 'district' {
 export function canSeeReport(role: RoleId, reportId: string) {
   if (reportId === 'audit') return canOpen(role, 'audit')
   if (reportId === 'middlemen') return canOpen(role, 'registers')
+  if (reportId === 'visits') return ['dcpu', 'cwc', 'dm', 'lc', 'scps', 'admin'].includes(role)
+  if (reportId === 'recommendations') return ['ls', 'dcpu', 'dm', 'lc', 'scps', 'admin'].includes(role)
   return true
 }
 
@@ -59,12 +79,12 @@ export function sectionOf(entry: Pick<AuditEntry, 'action' | 'summaryParams' | '
   if (entry.action === 'navigate') {
     const screen = entry.summaryParams.section ?? ''
     if (screen === 'register' || screen === 'district') return screen === 'register' ? 'cases' : 'home'
-    if (screen === 'masters' || screen === 'access') return 'admin'
+    if (['masters', 'users', 'settings', 'access'].includes(screen)) return 'admin'
     return (LOG_SECTIONS as readonly string[]).includes(screen) ? (screen as LogSection) : 'home'
   }
   if (entry.action === 'login' || entry.action === 'logout' || entry.action === 'timeout') return 'session'
   if (entry.action === 'export') return 'reports'
   if (entry.action === 'sync' || entry.channel === 'mobile') return 'field'
-  if (entry.action === 'reset' || entry.action === 'master') return 'admin'
+  if (entry.action === 'reset' || ['master', 'user', 'settings'].includes(entry.action)) return 'admin'
   return 'cases'
 }

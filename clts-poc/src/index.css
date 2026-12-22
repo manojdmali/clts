@@ -142,6 +142,10 @@ html.hc .border-slate-300 {
   border-color: #000 !important;
 }
 
+[data-invalid] :is(input, select) {
+  border-color: #b91c1c;
+}
+
 @media print {
   .app-frame {
     display: block !important;
@@ -155,8 +159,7 @@ html.hc .border-slate-300 {
     background: white !important;
   }
 
-  .print-card,
-  .reg-sheet {
+  .print-card {
     box-shadow: none !important;
     border: 1px solid #10243f !important;
   }
@@ -182,32 +185,6 @@ html.hc .border-slate-300 {
 /* Grid items may shrink below their content width, so wide tables scroll inside their own box instead of widening the page on phones. */
 .grid > * {
   min-width: 0;
-}
-
-/* Case hub: the child sits in the middle, departments on every side. */
-.case-hub {
-  display: grid;
-  gap: 0.5rem;
-}
-
-@media (min-width: 640px) {
-  .case-hub {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-areas:
-      "labour committee education"
-      "health child social"
-      "police care district";
-  }
-
-  .case-hub > [data-seat="labour"] { grid-area: labour; }
-  .case-hub > [data-seat="committee"] { grid-area: committee; }
-  .case-hub > [data-seat="education"] { grid-area: education; }
-  .case-hub > [data-seat="health"] { grid-area: health; }
-  .case-hub > [data-seat="child"] { grid-area: child; }
-  .case-hub > [data-seat="social"] { grid-area: social; }
-  .case-hub > [data-seat="police"] { grid-area: police; }
-  .case-hub > [data-seat="care"] { grid-area: care; }
-  .case-hub > [data-seat="district"] { grid-area: district; }
 }
 
 /* ---------- CLTS Field mobile web app (/mobile/) ---------- */

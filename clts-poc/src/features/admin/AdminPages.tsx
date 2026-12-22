@@ -1,80 +1,45 @@
 import { DataTable } from '../../components/DataTable.tsx'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { districts, users } from '../../data/masters.ts'
-import { deriveAlerts } from '../../store/alerts.ts'
+import { committeeLabel, districts, institutionLabel } from '../../data/masters.ts'
+import { DEMO_MODE } from '../../lib/demo.ts'
+import { alertsFor } from '../../store/alerts.ts'
 import { useStore } from '../../store/Store.tsx'
 import type { AuditAction, RoleId } from '../../store/types.ts'
-import { workQueue } from '../../store/workflow.ts'
+import { canViewCase, workQueue } from '../../store/workflow.ts'
 import { formatDateTime, pickText } from '../../lib/format.ts'
-import { Button, DetailGrid, PageHeading, ScreenBar, Section, SelectInput, Stat } from '../../components/ui.tsx'
-import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
+import { Button, DetailGrid, Field, Notice, ScreenBar, Section, SelectInput, Stat, TextInput } from '../../components/ui.tsx'
 import { Check, LayoutGrid, MapPinned, Minus, ShieldCheck, Workflow } from 'lucide-react'
 import { SCREENS, canOpen, dataScope } from '../../app/access.ts'
 import { auditText } from '../audit/AuditPage.tsx'
 
-const perms = ['register', 'forward', 'verify', 'cwc', 'rehab', 'card', 'care', 'district', 'state', 'audit', 'masters'] as const
+const perms = ['register', 'forward', 'verify', 'cwc', 'rehab', 'card', 'care', 'followup', 'district', 'state', 'recommend', 'audit', 'masters'] as const
 
 const matrix: Record<RoleId, (typeof perms)[number][]> = {
   leo: ['register', 'forward'],
   ls: ['verify', 'rehab'],
   cwc: ['cwc', 'card'],
   cci: ['care'],
-  dcpu: ['district'],
+  dcpu: ['followup', 'district'],
   nodal_education: ['rehab'],
   nodal_health: ['rehab'],
   nodal_social: ['rehab'],
   dm: ['district'],
-  lc: ['state', 'audit'],
+  lc: ['state', 'recommend', 'audit'],
   scps: ['state'],
   cid: ['state'],
   admin: ['state', 'audit', 'masters'],
 }
 
-export function AdminHome() {
+/** What each role may open and do. Read-only: it shows the rules the system applies. */
+export function AccessTables() {
   const { t } = useTranslation()
-  const { cases, audit, locale } = useStore()
-  const latest = audit[0]
-  return (
-    <div className="grid gap-5">
-      <PageHeading title={t('queue.adminTitle')} lede={t('queue.adminLede')} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Section title={t('admin.users')}>
-          <p className="text-3xl font-bold">{users.length}</p>
-        </Section>
-        <Section title={t('admin.cases')}>
-          <p className="text-3xl font-bold">{cases.length}</p>
-        </Section>
-        <Section title={t('admin.lastAudit')}>
-          <p>{latest ? t(latest.summaryKey, latest.summaryParams) : t('audit.empty')}</p>
-          {latest ? <p>{formatDateTime(latest.at, locale)}</p> : null}
-        </Section>
-      </div>
-      <Section title={t('admin.settings')}>
-        <ul className="grid gap-2">
-          <li className="flex flex-wrap items-center gap-3">
-            {t('admin.timeout')}
-            <Button variant="secondary" onClick={() => window.dispatchEvent(new Event(PREVIEW_EVENT))}>
-              {t('session.preview')}
-            </Button>
-          </li>
-          <li>{t('admin.single')}</li>
-          <li>{t('admin.backup')}</li>
-          <li>{t('admin.security')}</li>
-        </ul>
-      </Section>
-    </div>
-  )
-}
-
-export function AccessPage() {
-  const { t } = useTranslation()
-  const { user, loginAs } = useStore()
+  const { user, users, loginAs } = useStore()
   if (!user) return null
   const roleIds = Object.keys(matrix) as RoleId[]
   const yes = <Check aria-label={t('common.yes')} className="mx-auto h-4 w-4 text-brand-700" />
   const no = <Minus aria-label={t('common.none')} className="mx-auto h-4 w-4 text-slate-300" />
-  const tryRole = (role: RoleId) => users.find((item) => item.role === role)
+  const tryRole = (role: RoleId) => users.find((item) => item.role === role && item.active)
   const rules = [
     { icon: LayoutGrid, title: t('access.ruleScreensTitle'), body: t('access.ruleScreensBody') },
     { icon: MapPinned, title: t('access.ruleDataTitle'), body: t('access.ruleDataBody') },
@@ -83,7 +48,6 @@ export function AccessPage() {
   ]
   return (
     <div className="grid gap-4">
-      <PageHeading title={t('admin.accessTitle')} lede={t('access.lede')} />
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {rules.map((rule, index) => (
           <li key={rule.title} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -108,7 +72,7 @@ export function AccessPage() {
                 {SCREENS.map((screen) => (
                   <th key={screen} className="px-2 py-2 text-center">{t(`nav.${screen}`)}</th>
                 ))}
-                <th className="px-2 py-2 text-center">{t('access.tryIt')}</th>
+                {DEMO_MODE ? <th className="px-2 py-2 text-center">{t('access.tryIt')}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -129,13 +93,15 @@ export function AccessPage() {
                     {SCREENS.map((screen) => (
                       <td key={screen} className="px-2 py-2 text-center">{canOpen(role, screen) ? yes : no}</td>
                     ))}
-                    <td className="px-2 py-2 text-center">
-                      {sample && !current ? (
-                        <button type="button" onClick={() => loginAs(sample.id)} className="whitespace-nowrap rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold hover:bg-slate-50">
-                          {t('access.tryIt')}
-                        </button>
-                      ) : null}
-                    </td>
+                    {DEMO_MODE ? (
+                      <td className="px-2 py-2 text-center">
+                        {sample && !current ? (
+                          <button type="button" onClick={() => loginAs(sample.id)} className="whitespace-nowrap rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold hover:bg-slate-50">
+                            {t('access.tryIt')}
+                          </button>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                 )
               })}
@@ -173,11 +139,64 @@ export function AccessPage() {
   )
 }
 
-const profileActions: AuditAction[] = ['login', 'navigate', 'view', 'create', 'edit', 'lock', 'verify', 'cwc', 'card', 'rehab', 'export']
+/** An officer keeps their own phone number and password. Name, role and posting are the administrator's to change. */
+function OwnDetails() {
+  const { t } = useTranslation()
+  const { user, savePhone, changePassword } = useStore()
+  const [phone, setPhone] = useState(user?.phone ?? '')
+  const [form, setForm] = useState({ present: '', next: '', again: '' })
+  const [problem, setProblem] = useState('')
+  if (!user) return null
+  const validPhone = /^[6-9]\d{9}$/.test(phone)
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (form.next.length < 8) return setProblem('profile.tooShort')
+    if (form.next !== form.again) return setProblem('profile.notSame')
+    if (form.next === form.present) return setProblem('profile.sameAsOld')
+    if (!changePassword(form.present, form.next)) return setProblem('profile.wrongPassword')
+    setProblem('')
+    setForm({ present: '', next: '', again: '' })
+  }
+  const secret = (key: keyof typeof form, label: string, autoComplete: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      <TextInput type="password" autoComplete={autoComplete} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
+    </Field>
+  )
+  return (
+    <div className="grid items-start gap-3 lg:grid-cols-2">
+      <Section title={t('profile.phone')}>
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (validPhone) savePhone(phone)
+          }}
+        >
+          <Field label={t('profile.phone')} hint={t('users.phoneHint')} error={phone && !validPhone ? t('users.needPhone') : undefined}>
+            <TextInput inputMode="numeric" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ''))} />
+          </Field>
+          <Button type="submit" className="justify-self-start" disabled={!validPhone || phone === user.phone}>{t('profile.savePhone')}</Button>
+        </form>
+      </Section>
+      <Section title={t('profile.changePassword')}>
+        <form className="grid gap-3" onSubmit={submit}>
+          {user.tempPassword ? <Notice tone="warn">{t('profile.isTemp')}</Notice> : null}
+          {problem ? <div role="alert"><Notice tone="danger">{t(problem)}</Notice></div> : null}
+          {secret('present', t('profile.presentPassword'), 'current-password')}
+          {secret('next', t('profile.newPassword'), 'new-password', t('profile.passwordRule'))}
+          {secret('again', t('profile.againPassword'), 'new-password')}
+          <Button type="submit" className="justify-self-start" disabled={!form.present || !form.next || !form.again}>{t('profile.changePassword')}</Button>
+        </form>
+      </Section>
+    </div>
+  )
+}
+
+const profileActions: AuditAction[] = ['login', 'navigate', 'view', 'create', 'edit', 'lock', 'verify', 'cwc', 'transfer', 'card', 'rehab', 'export']
 
 export function ProfilePage() {
   const { t } = useTranslation()
-  const { user, locale, cases, audit } = useStore()
+  const { user, locale, cases, audit, settings } = useStore()
   const [scope, setScope] = useState<'all' | 'mine'>('all')
   const [action, setAction] = useState('')
   const rows = useMemo(() => {
@@ -190,7 +209,8 @@ export function ProfilePage() {
   if (!user) return null
   const district = districts.find((item) => item.id === user.districtId)
   const waiting = workQueue(user, cases).length
-  const alertCount = deriveAlerts(cases).length
+  const myCases = cases.filter((item) => canViewCase(user, item))
+  const alertCount = alertsFor(user, cases, settings).length
   return (
     <div className="grid gap-3">
       <ScreenBar title={pickText(locale, user.name, user.nameHi)} note={`${t(`roles.${user.role}`)} · ${t('profile.historyLine')}`}>
@@ -210,21 +230,24 @@ export function ProfilePage() {
         </SelectInput>
       </ScreenBar>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label={t('profile.waiting')} value={String(waiting)} valueClass="text-amber-700" />
+        {/* Roles that only watch have no work of their own waiting. */}
+        {['admin', 'dm', 'lc', 'scps'].includes(user.role) ? null : <Stat label={t('profile.waiting')} value={String(waiting)} valueClass="text-amber-700" />}
         <Stat label={t('profile.alertCount')} value={String(alertCount)} valueClass="text-red-700" />
-        <Stat label={t('profile.caseCount')} value={String(cases.length)} valueClass="text-brand-800" />
+        <Stat label={t('profile.caseCount')} value={String(myCases.length)} valueClass="text-brand-800" />
         <Stat label={t('profile.activity')} value={String(rows.length)} />
       </div>
       <DetailGrid
         rows={[
           [t('profile.posting'), pickText(locale, user.posting, user.postingHi)],
-          [t('profile.phone'), user.phone],
           ...(district ? ([[t('case.district'), pickText(locale, district.name, district.nameHi)]] as [string, string][]) : []),
-          [t('profile.password'), t('profile.passwordHelp')],
+          ...(user.role === 'cwc' && user.districtId ? ([[t('step.committee'), committeeLabel(user.districtId, locale)]] as [string, string][]) : []),
+          ...(user.institutionId ? ([[t('cwc.institution'), institutionLabel(user.institutionId, locale)]] as [string, string][]) : []),
+          [t('login.username'), user.username],
           [t('profile.otp'), t('profile.otpHelp')],
           [t('profile.dsc'), t('profile.dscHelp')],
         ]}
       />
+      <OwnDetails key={user.id} />
       <h2 className="text-base font-bold">{t('profile.activity')}</h2>
       <DataTable
         rows={rows}

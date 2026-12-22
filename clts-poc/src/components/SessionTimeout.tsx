@@ -5,8 +5,6 @@ import { Clock } from 'lucide-react'
 import { useStore } from '../store/Store.tsx'
 import { Button } from './ui.tsx'
 
-/** Idle time before the warning appears (RFP §8.2: idle-session timeout; shown as 30 minutes in settings). */
-export const IDLE_MS = 30 * 60 * 1000
 /** Countdown shown in the warning before the session ends. */
 export const WARN_SECONDS = 60
 /** Fired by the admin "preview" button so presenters can show the warning without waiting. */
@@ -31,20 +29,48 @@ export function clearTimeoutFlag() {
   }
 }
 
+/** When someone last used the portal in any tab. An idle tab must not sign out a person working in another. */
+const ACTIVE_KEY = 'clts-last-active'
+
+function readActive() {
+  try {
+    return Number(localStorage.getItem(ACTIVE_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+
+function markActive() {
+  try {
+    // Once in five seconds is enough.
+    if (Date.now() - readActive() > 5000) localStorage.setItem(ACTIVE_KEY, String(Date.now()))
+  } catch {
+    // storage unavailable: each tab counts on its own
+  }
+}
+
 const ACTIVITY = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'] as const
 
 export function SessionTimeout() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { logout } = useStore()
+  const { logout, settings } = useStore()
+  // RFP §8.2: idle-session timeout. The administrator sets the minutes under Settings.
+  const idleMs = settings.idleMinutes * 60 * 1000
   const [remaining, setRemaining] = useState<number | null>(null)
   const idleTimer = useRef<number | undefined>(undefined)
   const warning = remaining !== null
 
   const armIdle = useCallback(() => {
     window.clearTimeout(idleTimer.current)
-    idleTimer.current = window.setTimeout(() => setRemaining(WARN_SECONDS), IDLE_MS)
-  }, [])
+    const check = () => {
+      const left = readActive() + idleMs - Date.now()
+      // Someone is working in another tab: look again when their time is up.
+      if (left > 0) idleTimer.current = window.setTimeout(check, left)
+      else setRemaining(WARN_SECONDS)
+    }
+    idleTimer.current = window.setTimeout(check, idleMs)
+  }, [idleMs])
 
   const expire = useCallback(() => {
     setRemaining(null)
@@ -67,15 +93,23 @@ export function SessionTimeout() {
   useEffect(() => {
     armIdle()
     const onActivity = () => {
-      if (!warning) armIdle()
+      if (warning) return
+      markActive()
+      armIdle()
+    }
+    // Work in another tab closes the warning here.
+    const onOtherTab = (event: StorageEvent) => {
+      if (event.key === ACTIVE_KEY && event.newValue) setRemaining(null)
     }
     const onPreview = () => setRemaining(WARN_SECONDS)
     ACTIVITY.forEach((name) => window.addEventListener(name, onActivity, { passive: true }))
     window.addEventListener(PREVIEW_EVENT, onPreview)
+    window.addEventListener('storage', onOtherTab)
     return () => {
       window.clearTimeout(idleTimer.current)
       ACTIVITY.forEach((name) => window.removeEventListener(name, onActivity))
       window.removeEventListener(PREVIEW_EVENT, onPreview)
+      window.removeEventListener('storage', onOtherTab)
     }
   }, [armIdle, warning])
 
@@ -106,6 +140,7 @@ export function SessionTimeout() {
             autoFocus
             onClick={() => {
               setRemaining(null)
+              markActive()
               armIdle()
             }}
           >

@@ -52,7 +52,7 @@
       .screen > .mx-auto { width: 100%; }
       .hero-screen { min-height: calc(100vh - var(--hdr) - var(--top)); display: flex; flex-direction: column; }
       .hero-screen > .hero-inner { flex: 1; }
-      #dashboard .map-fit { height: min(calc(100vh - var(--hdr) - 19.5rem), 44rem); }
+      #dashboard .map-fit { height: min(calc(100vh - var(--hdr) - 16.6rem), 46rem); }
       #dashboard .map-fit > svg { width: 100%; height: 100%; }
     }
     /* readable secondary text on dark sections */
@@ -115,6 +115,73 @@
     #map3d canvas, #particles canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
     .tooltip { pointer-events: none; transition: opacity .15s ease; }
 
+    /* dashboard counts */
+    .stat { display: flex; flex-direction: column; min-width: 0; padding: 0 .8rem; border-left: 1px solid rgba(255,255,255,.12); }
+    .stat:first-child { padding-left: 0; border-left: 0; } .stat:last-child { padding-right: 0; }
+    .stat-n { font-size: 1.65rem; line-height: 1.1; letter-spacing: -.02em; }
+    .stat .bar { width: 1.9rem; height: 3px; margin: .4rem 0 .45rem; }
+    @media (min-width: 1280px) { .stat-n { font-size: 2rem; } }
+    @media (max-width: 639px) { #districtPanel { margin-top: .75rem; } }
+    @media (min-width: 640px) { #districtPanel { position: absolute; top: 0; right: 0; z-index: 20; width: 18rem; } #districtPanel.flip { right: auto; left: 0; } }
+    #mapStage.zoomed { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+    #districtPanel { background: #132d52; border: 1px solid rgba(245,158,11,.55); box-shadow: 0 20px 45px -12px rgba(0,0,0,.65); animation: pop .22s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-8px) } }
+
+    /* How a case moves: a wheel of four steps with a card beside each quarter */
+    .flow { display: grid; gap: 1rem; }
+    .flow-wheel { position: relative; width: min(100%, 25rem); aspect-ratio: 1; margin: 0 auto; }
+    .flow-wheel > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .flow-seg { transition: transform .3s cubic-bezier(.2,.7,.2,1), opacity .3s ease; transform-origin: 240px 240px; }
+    .flow-ico { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .1rem; transform: translate(-50%, -50%); color: #fff; pointer-events: none; }
+    .flow-core { position: absolute; inset: 27.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 50%; background: #fff; box-shadow: 0 12px 34px -10px rgba(11,31,58,.35); }
+    .flow-card { position: relative; border-top: 4px solid var(--c); transition: transform .3s ease, box-shadow .3s ease; }
+    .flow:has([data-step]:hover) .flow-seg { opacity: .35; }
+    .flow:has([data-step="0"]:hover) .seg-0, .flow:has([data-step="1"]:hover) .seg-1, .flow:has([data-step="2"]:hover) .seg-2, .flow:has([data-step="3"]:hover) .seg-3 { opacity: 1; transform: scale(1.045); }
+    .flow-card:hover, .flow:has(.seg-0:hover) [data-step="0"], .flow:has(.seg-1:hover) [data-step="1"], .flow:has(.seg-2:hover) [data-step="2"], .flow:has(.seg-3:hover) [data-step="3"] { transform: translateY(-4px); box-shadow: 0 20px 40px -16px rgba(11,31,58,.4); }
+    @media (min-width: 640px) { .flow { grid-template-columns: 1fr 1fr; } .flow-wheel { grid-column: 1 / -1; } }
+    @media (min-width: 1024px) {
+      .flow { grid-template-columns: minmax(0,1fr) 24rem minmax(0,1fr); grid-template-rows: 1fr 1fr; gap: 1.25rem 1.5rem; }
+      .flow-wheel { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; }
+      .flow-card[data-step="0"] { grid-area: 1 / 1; } .flow-card[data-step="1"] { grid-area: 1 / 3; }
+      .flow-card[data-step="2"] { grid-area: 2 / 3; } .flow-card[data-step="3"] { grid-area: 2 / 1; }
+    }
+    @media (min-width: 1280px) { .flow { grid-template-columns: minmax(0,1fr) 27rem minmax(0,1fr); } }
+
+    /* A child's day: seven stops in a ring on desktop (1em = 1/112 of the ring), a vertical timeline below that. */
+    .day-section { background: radial-gradient(60rem 34rem at 50% 50%, #fff, #f4f6fb); }
+    .day-tags { display: flex; align-items: center; justify-content: center; gap: .5rem .9rem; flex-wrap: wrap; font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #0F766E; }
+    html[lang="hi"] .day-tags { letter-spacing: .04em; font-size: .85rem; }
+    .day-tags > span + span::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: .9rem; border-radius: 50%; background: #F59E0B; vertical-align: middle; }
+    .day-wrap { container-type: inline-size; max-width: 70rem; margin: 0 auto; }
+    .day-path { display: none; }
+    .day-core { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 18.5rem; height: 18.5rem; margin: 1.75rem auto 2.5rem; padding: 1rem; text-align: center; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #f3fbf9, #d3eeea); border: .5rem solid #fff; box-shadow: 0 0 0 .35rem #8fd3ca, 0 18px 40px -14px rgba(15,118,110,.4); }
+    .day-list { position: relative; display: grid; gap: 1.5rem; max-width: 26rem; margin: 0 auto; }
+    .day-list::before { content: ''; position: absolute; left: 3.5rem; top: 3rem; bottom: 3rem; border-left: 3px dotted #3bb3a6; }
+    .day-stop { position: relative; display: grid; grid-template-columns: 7rem minmax(0,1fr); column-gap: 1.1rem; align-items: center; }
+    .day-pic { position: relative; display: block; grid-row: span 2; width: 7rem; height: 7rem; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 8px 22px -8px rgba(11,31,58,.35); overflow: hidden; background: #fff; transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease; }
+    .day-pic img { width: 100%; height: 100%; object-fit: cover; }
+    .day-pill { display: inline-flex; align-items: center; gap: .4rem; justify-self: start; align-self: end; margin-bottom: .35rem; padding: .22rem .75rem .22rem .5rem; border-radius: 99px; font-size: .9rem; font-weight: 700; line-height: 1.3; white-space: nowrap; background: #0F766E; color: #fff; }
+    .day-pill svg { width: 1rem; height: 1rem; }
+    .day-pill.sun { background: #fbc65a; color: #0B1F3A; }
+    .day-pill.deep { background: #0b5560; }
+    .day-text { align-self: start; text-wrap: balance; }
+    .day-title { font-size: 1.8rem; } .day-sub { font-size: .95rem; }
+    @media (min-width: 1024px) {
+      .day-section.screen { padding-top: 1.1rem !important; padding-bottom: 1.1rem !important; }
+      .day-ring { position: relative; font-size: calc(100cqw / 112); width: 112em; height: 64.5em; }
+      .day-path { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+      .day-core { position: absolute; left: 41em; top: 21.2em; width: 30em; height: 30em; margin: 0; border-width: .9em; padding: 1em; box-shadow: 0 1.6em 4em -1.4em rgba(15,118,110,.4); }
+      .day-list { position: absolute; inset: 0; display: block; max-width: none; }
+      .day-list::before { display: none; }
+      .day-stop { position: absolute; left: calc(var(--x) * 1em - 9em); top: calc(var(--y) * 1em - 6.6em); width: 18em; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .day-pic { width: 13.2em; height: 13.2em; border-width: .55em; }
+      .day-pill { position: absolute; top: -.9em; z-index: 1; align-self: center; margin: 0; }
+      .day-text { align-self: center; margin-top: .35rem; }
+      .day-stop:hover .day-pic { transform: scale(1.06); box-shadow: 0 16px 32px -10px rgba(15,118,110,.55); }
+      .day-title { font-size: min(1.8rem, 2.9em); } .day-sub { font-size: min(.95rem, 1.6em); }
+    }
+    @media (min-width: 1024px) and (max-width: 1199px) { .day-ring { margin-bottom: 1.25rem; } .day-note { display: none; } }
+
     /* cards */
     .lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .35s ease; }
     .lift:hover { transform: translateY(-6px); }
@@ -123,8 +190,6 @@
     .shine::after { content: ''; position: absolute; top: 0; left: -120%; width: 60%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); }
     .shine:hover::after { animation: shine .9s ease; }
     @keyframes shine { to { left: 140% } }
-    .step-fill { width: 0; transition: width 2.2s cubic-bezier(.6,.1,.2,1); }
-    .in .step-fill { width: 100%; }
     .pulse-btn::before { content: ''; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid #F59E0B; animation: ring 2.4s ease-out infinite; }
 
     .focus-ring:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
@@ -142,6 +207,8 @@
       .reveal, .stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
       .hero-bg img, .float, .float-slow, .ring, .flow-line, .pulse-btn::before, .seg.run > i { animation: none !important; }
       .draw path { stroke-dashoffset: 0 !important; animation: none !important; }
+      .day-pic, .flow-seg, .flow-card { transition: none; }
+      #districtPanel { animation: none; }
       .districts-fade .district { opacity: 1 !important; }
     }
     /* ---------- High contrast (GIGW / WCAG) ---------- */
@@ -155,6 +222,8 @@
     html.hc .district { fill: #000 !important; stroke: #ffff00 !important; stroke-dasharray: none !important; }
     html.hc .map-label { fill: #fff; stroke: #000; }
     html.hc .glass, html.hc .glass-white { backdrop-filter: none; }
+    html.hc .day-stop, html.hc .day-text { background: transparent !important; }
+    html.hc .day-pill { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
     html.hc canvas { display: none !important; }
   </style>
 </head>
@@ -311,19 +380,36 @@
     </section>
 
     <!-- ===================== 4. A child's day ===================== -->
-    <section class="screen bg-[#f4f6fb] py-20" aria-labelledby="dayTitle">
+    <section class="screen day-section py-16" aria-labelledby="dayTitle">
       <div class="mx-auto max-w-7xl px-4">
-        <div class="reveal flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="dayKicker">One day after rescue</p>
-            <h2 id="dayTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="dayTitle">After rescue, a child's day</h2>
+        <p class="day-tags reveal lg:mb-2" id="dayTagsTop"></p>
+        <div class="day-wrap">
+          <div class="day-ring">
+            <svg class="day-path" viewBox="0 0 1120 645" fill="none" aria-hidden="true">
+              <g stroke="#3bb3a6" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="0 9" id="dayPaths"></g>
+              <g fill="#2ba89b" id="dayArrows"></g>
+              <g transform="translate(0 10)"><circle cx="560" cy="352" r="161" stroke="#3bb3a6" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0 7" opacity=".7" />
+              <g stroke-width="7" stroke-linecap="round">
+                <path d="M492 215A153 153 0 0 1 648 227M713 352A153 153 0 0 1 560 505" stroke="#fbc65a" />
+                <path d="M648 227A153 153 0 0 1 713 352M560 505A153 153 0 0 1 492 215" stroke="#8fd3ca" />
+              </g></g>
+            </svg>
+            <div class="day-core reveal">
+              <svg viewBox="0 0 120 56" class="w-28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M32 27 60 5l28 22M78 18V8h7v16M38 25v26h12M82 25v26H70" stroke="#0F9384" stroke-width="2.6" />
+                <path d="M60 46C44 35 48 24 55 25c3 .3 5 3 5 5 0-2 2-4.7 5-5 7-1 11 10-5 21Z" stroke="#f0805a" stroke-width="2.4" />
+                <path d="M27 51C13 50 10 41 11 31c10 2 17 9 16 20Z" fill="#4fb8a8" /><path d="M93 51c14-1 17-10 16-20-10 2-17 9-16 20Z" fill="#fbc65a" />
+                <g fill="#0F9384"><circle cx="5" cy="46" r="2" /><circle cx="115" cy="47" r="2" /></g><g fill="#fbc65a"><circle cx="21" cy="21" r="2" /><circle cx="98" cy="20" r="2" /></g>
+              </svg>
+              <h2 id="dayTitle" class="mt-1 max-w-[15rem] [text-wrap:balance] font-display day-title font-bold leading-[1.12] text-navy-900" data-i18n="dayKicker">One day after rescue</h2>
+              <svg viewBox="0 0 160 10" class="mt-1.5 w-40" fill="none" aria-hidden="true"><path d="M3 8Q80-1 157 6" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" /></svg>
+              <p class="day-sub mt-1.5 leading-snug text-slate-700" data-i18n="dayTitle">A child's day, step by step.</p>
+              <p class="day-note mt-2 text-xs font-semibold text-teal-700" data-i18n="dayLede">From home to school and back</p>
+            </div>
+            <ol class="day-list stagger reveal" id="dayStrip"></ol>
           </div>
-          <p class="max-w-md text-slate-600" data-i18n="dayLede">The walk to school, a desk, a meal, a checkup, the schoolyard, a bag ready at home and the entitlement card.</p>
         </div>
-        <div class="relative mt-10">
-          <div class="absolute left-0 right-0 top-[18px] hidden h-px bg-gradient-to-r from-teal-500 via-saffron-500 to-navy-900 lg:block" aria-hidden="true"></div>
-          <div class="stagger reveal flex snap-x gap-4 overflow-x-auto pb-4 no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible" id="dayStrip"></div>
-        </div>
+        <p class="day-tags reveal mt-8 lg:mt-1" id="dayTagsEnd"></p>
       </div>
     </section>
 
@@ -337,31 +423,40 @@
           <div>
             <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-300" data-i18n="dashKicker">Live rescue dashboard</p>
             <h2 id="dashTitle" class="mt-2 font-display text-3xl font-bold leading-tight" data-i18n="dashTitle">Child protection across Bihar, at a glance</h2>
+            <p class="mt-1 text-[15px] text-slate-300" data-i18n="dashLede">Rescue figures published on the state child-protection portal, beside the records of this demonstration.</p>
           </div>
-          <p class="max-w-md text-[15px] text-slate-300" data-i18n="dashLede">Rescue figures published on the state child-protection portal, beside the records of this demonstration.</p>
+          <div class="w-full sm:w-72">
+            <label for="districtSelect" class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-saffron-300"><i data-lucide="map-pin" class="h-3.5 w-3.5"></i><span data-i18n="findDistrict">Find a district</span></label>
+            <select id="districtSelect" class="mt-1.5 min-h-11 w-full rounded-xl border border-saffron-500/60 bg-navy-950 px-3 text-[15px] font-semibold text-white"></select>
+          </div>
         </div>
 
-        <div class="mt-5 grid gap-5 xl:grid-cols-[21rem_minmax(0,1fr)_17rem]">
-          <div class="reveal">
-            <dl class="stagger reveal grid grid-cols-2 gap-2 sm:grid-cols-3" id="statGrid"></dl>
-            <p class="mt-3 flex gap-2 text-[11.5px] leading-relaxed text-slate-400"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i><span data-i18n="publishedNote">This public page follows the sections of the state portal: about the system, resources, notices, contact, and the published rescue figures. The live cases you open after sign-in are demonstration records in this browser, kept separate from those published figures.</span></p>
+        <div class="mt-4 grid gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[23.5rem_minmax(0,1fr)]">
+          <div class="reveal flex flex-col">
+            <div class="stagger reveal grid flex-1 gap-3" id="statGrid"></div>
+            <p class="mt-3 flex gap-2 text-xs leading-relaxed text-slate-400"><i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i><span data-i18n="publishedNote">This public page follows the sections of the state portal: about the system, resources, notices, contact, and the published rescue figures. The live cases you open after sign-in are demonstration records in this browser, kept separate from those published figures.</span></p>
           </div>
 
           <div class="reveal min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Map filter" id="chips"></div>
+              <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Map filter" id="chips"></div>
               <!--3D-START--><div class="flex overflow-hidden rounded-full border border-white/20 p-0.5 text-sm font-bold" role="group" aria-label="Map view">
               <button type="button" class="rounded-full px-4 py-1.5" data-view="2d" aria-pressed="true">2D</button>
               <button type="button" class="rounded-full px-4 py-1.5" data-view="3d" aria-pressed="false"><span class="inline-flex items-center gap-1"><i data-lucide="box" class="h-4 w-4"></i>3D</span></button>
             </div><!--3D-END-->
             </div>
-            <div id="mapStage" class="map-fit relative mt-2 overflow-hidden rounded-3xl">
+            <div class="relative mt-2">
+            <div id="mapStage" class="map-fit relative overflow-hidden rounded-3xl">
               <svg id="dashMap" class="map-svg" role="img" aria-labelledby="dashMapTitle"><title id="dashMapTitle">Map of the 38 districts of Bihar with case counts</title></svg>
               <div id="map3d" class="absolute inset-0 hidden" role="application" aria-label="3D map of Bihar districts"></div>
               <p id="threeHint" class="absolute bottom-2 left-2 hidden rounded-full glass px-3 py-1 text-xs text-slate-200" data-i18n="threeHint">Drag to rotate · scroll to zoom · tap a district</p>
               <div id="tip" class="tooltip absolute z-20 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-navy-900 opacity-0 shadow-2xl"></div>
             </div>
-            <div class="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              <article id="districtPanel" class="rounded-2xl p-4" aria-live="polite" hidden></article>
+              <p id="mapHint" class="pointer-events-none mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-saffron-300 sm:absolute sm:right-0 sm:top-2 sm:mt-0 sm:max-w-[11rem]"><i data-lucide="mouse-pointer-click" class="h-5 w-5 shrink-0"></i><span data-i18n="mapHint">Select a district to see its count</span></p>
+              <button type="button" id="mapReset" data-reset-map hidden class="absolute left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-navy-900 shadow-lg"><i data-lucide="zoom-out" class="h-4 w-4"></i><span data-i18n="mapReset">Whole state</span></button>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-300">
               <span class="inline-flex items-center gap-1.5"><span data-i18n="legendTitle">Children in this demonstration</span> <span data-i18n="legendLow">Low</span><span class="flex gap-0.5" id="rampLegend"></span><span data-i18n="legendHigh">High</span></span>
               <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full border-2 border-saffron-500"></span><span data-i18n="legendLiveDistrict">District with a live case</span></span>
               <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-saffron-500 shadow-[0_0_8px_#F59E0B]"></span><span data-i18n="legendHub">Patna · State headquarters</span></span>
@@ -369,14 +464,6 @@
             </div>
           </div>
 
-          <div class="reveal grid content-start gap-3 lg:grid-cols-2 xl:grid-cols-1">
-            <article id="districtPanel" class="rounded-2xl glass p-4" aria-live="polite"></article>
-            <div class="rounded-2xl glass p-4">
-              <label for="districtSelect" class="text-xs font-bold uppercase tracking-wider text-saffron-300" data-i18n="findDistrict">Find a district</label>
-              <select id="districtSelect" class="mt-2 w-full rounded-xl border border-white/20 bg-navy-950/60 px-3 py-2.5 text-sm text-white"></select>
-              <ul class="mt-3 grid gap-1 text-sm xl:hidden" id="topDistricts"></ul>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -402,14 +489,19 @@
     </section>
 
     <!-- ===================== 8. Workflow ===================== -->
-    <section class="screen relative isolate overflow-hidden bg-white py-20" aria-labelledby="flowTitle">
+    <section class="screen relative isolate overflow-hidden bg-gradient-to-b from-white to-[#eef6f5] py-20" aria-labelledby="flowTitle">
       <div class="absolute inset-0 -z-10 grid-bg-light" aria-hidden="true"></div>
       <div class="mx-auto max-w-7xl px-4">
-        <p class="kicker reveal text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="flowKicker">From rescue to follow-up</p>
-        <h2 id="flowTitle" class="reveal mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="flowTitle">How a case moves</h2>
-        <div class="reveal relative mt-12">
-          <div class="absolute left-8 right-8 top-8 hidden h-1 overflow-hidden rounded-full bg-slate-200 md:block" aria-hidden="true"><div class="step-fill h-full bg-gradient-to-r from-teal-500 via-saffron-500 to-orange-500"></div></div>
-          <ol class="stagger relative grid gap-5 md:grid-cols-4" id="steps"></ol>
+        <div class="reveal flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-saffron-700" data-i18n="flowKicker">From rescue to follow-up</p>
+            <h2 id="flowTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="flowTitle">How a case moves</h2>
+          </div>
+          <div class="flex max-w-sm items-center gap-3 rounded-2xl border border-saffron-300 bg-saffron-50 px-4 py-2.5 text-sm font-semibold leading-snug text-navy-900"><i data-lucide="alarm-clock" class="h-7 w-7 shrink-0 text-saffron-700"></i><span data-i18n="flowRule">The child is produced before the committee within 24 hours of rescue.</span></div>
+        </div>
+        <div class="reveal flow mt-6">
+          <div class="flow-wheel" id="flowWheel"></div>
+          <ol class="contents" id="steps"></ol>
         </div>
       </div>
     </section>
@@ -429,14 +521,25 @@
     <section class="screen relative bg-white py-20" aria-labelledby="indTitle">
       <div class="absolute inset-0 grid-bg-light" aria-hidden="true"></div>
       <div class="relative mx-auto max-w-7xl px-4">
-        <div class="reveal flex flex-wrap items-end justify-between gap-4">
-          <h2 id="indTitle" class="font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="indTitle">What the wider system counts</h2>
-          <p class="flex items-center gap-3 text-sm font-semibold">
-            <span class="rounded-full bg-navy-900 px-4 py-1.5 text-white"><span class="tnum" data-count="246">0</span> <span data-i18n="indicators">indicators</span></span>
-            <span class="rounded-full border border-navy-900 bg-white px-4 py-1.5 text-navy-900"><span class="tnum" data-count="38">0</span> <span data-i18n="districtsWord">districts</span></span>
-          </p>
+        <div class="reveal">
+          <p class="kicker text-xs font-bold uppercase tracking-[.2em] text-teal-700" data-i18n="indKicker">State-wide monitoring</p>
+          <h2 id="indTitle" class="mt-3 font-display text-3xl font-bold text-navy-900 sm:text-4xl" data-i18n="indTitle">What the wider system counts</h2>
         </div>
-        <div class="stagger reveal mt-10 grid gap-5 lg:grid-cols-3" id="indicators"></div>
+        <div class="mt-7 grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[25rem_minmax(0,1fr)]">
+          <div class="on-dark reveal flex flex-col items-center rounded-3xl bg-navy-900 p-6 text-white">
+            <div class="relative w-full max-w-[17.5rem]">
+              <svg id="indDial" viewBox="0 0 280 280" class="block w-full" aria-hidden="true"></svg>
+              <div class="hc-keep absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span class="tnum font-display text-6xl font-bold leading-none text-saffron-300" data-count="246">0</span>
+                <span class="mt-1 text-base font-semibold" data-i18n="indicators">indicators</span>
+                <span class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold"><i data-lucide="map" class="h-4 w-4 text-saffron-300"></i><span class="tnum" data-count="38">0</span> <span data-i18n="districtsWord">districts</span></span>
+              </div>
+            </div>
+            <p class="mt-5 self-start text-xs font-bold uppercase tracking-wider text-saffron-300" data-i18n="indHomes">Homes and organisations covered</p>
+            <ul class="mt-2.5 grid w-full grid-cols-2 gap-2 text-sm font-semibold" id="indHomes"></ul>
+          </div>
+          <div class="stagger reveal grid gap-4" id="indicators"></div>
+        </div>
       </div>
     </section>
 
@@ -618,18 +721,18 @@
         checkCard: 'Check an entitlement card', kRescued: 'Children rescued', kDistrictsConnected: 'Districts connected', kInvestigation: 'Investigations going on', kCardsGen: 'Entitlement cards generated',
         svcSignIn: 'Sign in', svcSignInSub: 'Officers and committees', svcCard: 'Check a card', svcCardSub: 'Verify by child ID', svcMap: 'District map', svcMapSub: '38 districts, live',
         svcReport: 'Report child labour', svcReportSub: 'Childline 1098', svcResources: 'Resources', svcResourcesSub: 'Acts and rules', svcNotices: 'Notices', svcNoticesSub: 'Circulars and orders',
-        dayKicker: 'One day after rescue', dayTitle: "After rescue, a child's day", dayLede: 'The walk to school, a desk, a meal, a checkup, the schoolyard, a bag ready at home and the entitlement card.',
+        dayKicker: 'One day after rescue', dayTitle: "A child's day, step by step.", dayLede: 'From home to school and back',
         dashKicker: 'Live rescue dashboard', dashTitle: 'Child protection across Bihar, at a glance', dashLede: 'Rescue figures published on the state child-protection portal, beside the records of this demonstration.',
         publishedNote: 'This public page follows the sections of the state portal: about the system, resources, notices, contact, and the published rescue figures. The live cases you open after sign-in are demonstration records in this browser, kept separate from those published figures.',
         sPublished: 'State portal', sDemo: 'This demonstration', sSystem: 'Wider system',
         dChildren: 'Children in this demonstration', dCards: 'Cards issued', dRehab: 'In rehabilitation or follow-up', dDistricts: 'Districts with a live case', sAllDistricts: 'Districts of Bihar', sIndicators: 'Indicators counted',
         legendTitle: 'Children in this demonstration', legendLow: 'Low', legendHigh: 'High', legendLiveDistrict: 'District with a live case', legendHub: 'Patna · State headquarters', legendBoundary: 'District boundary',
         threeHint: 'Drag to rotate · scroll to zoom · tap a district', threeLoading: 'Loading the 3D view…', threeFail: 'The 3D view needs an internet connection. The map above still works.',
-        findDistrict: 'Find a district', topTitle: 'Most cases',
+        findDistrict: 'Find a district', allBihar: 'All Bihar', mapReset: 'Whole state', mapHint: 'Select a district to see its count', closePanel: 'Close', flowRule: 'The child is produced before the committee within 24 hours of rescue.', flowCore: 'One child, one ID', flowNow: 'Cases here now', stepWord: 'Step', indKicker: 'State-wide monitoring', indHomes: 'Homes and organisations covered', topTitle: 'Most cases',
         chipAll: 'All Districts', chipLive: 'Live Cases', chipJjb: 'Juvenile Justice Boards', chipCwc: 'Child Welfare Committees', chipCci: 'Child Care Institutions',
         pDivision: 'Division', pCases: 'Demo cases', pCards: 'Cards issued', pRehab: 'In rehabilitation', pJjb: 'Juvenile Justice Board', pCwc: 'Child Welfare Committee', pCci: 'Child care institutions',
         pFunctional: 'Constituted', pStateList: 'Listed on the state portal', pHelp: 'Nearest help', pDcpu: 'District Child Protection Unit', pNoCase: 'No live case in this demonstration.', pDemo: 'Case counts are demonstration records.',
-        liveCase: 'Live case', noLiveCase: 'No live case', cases: 'cases',
+        liveCase: 'Live case', noLiveCase: 'No live case', cases: 'cases', caseOne: 'case',
         aboutTitle: 'About this system', purposeKicker: 'Purpose', purposeTitle: 'What CLTS is for', flowKicker: 'From rescue to follow-up', flowTitle: 'How a case moves', deptKicker: 'Convergence', deptTitle: 'Departments on one case', partnersTitle: 'Other partners',
         indTitle: 'What the wider system counts', indicators: 'indicators', districtsWord: 'districts',
         verifyKicker: 'Public verification', checkLede: 'Enter the child ID printed on the card.', childId: 'Child ID', check: 'Check',
@@ -655,18 +758,18 @@
         checkCard: 'हकदारी कार्ड जाँचें', kRescued: 'विमुक्त बच्चे', kDistrictsConnected: 'जुड़े जिले', kInvestigation: 'जारी जाँच', kCardsGen: 'बने हकदारी कार्ड',
         svcSignIn: 'साइन इन', svcSignInSub: 'अधिकारी और समितियाँ', svcCard: 'कार्ड जाँचें', svcCardSub: 'बाल आईडी से सत्यापन', svcMap: 'जिला मानचित्र', svcMapSub: '38 जिले, लाइव',
         svcReport: 'बाल श्रम की सूचना', svcReportSub: 'चाइल्डलाइन 1098', svcResources: 'संसाधन', svcResourcesSub: 'अधिनियम और नियम', svcNotices: 'सूचनाएँ', svcNoticesSub: 'परिपत्र और आदेश',
-        dayKicker: 'बचाव के बाद का एक दिन', dayTitle: 'बचाव के बाद बच्चे का दिन', dayLede: 'विद्यालय तक की राह, डेस्क, भोजन, जाँच, आँगन, घर पर बस्ता और हकदारी कार्ड।',
+        dayKicker: 'बचाव के बाद का एक दिन', dayTitle: 'बच्चे का दिन, कदम दर कदम।', dayLede: 'घर से विद्यालय और वापस',
         dashKicker: 'लाइव बचाव डैशबोर्ड', dashTitle: 'पूरे बिहार में बाल संरक्षण, एक नज़र में', dashLede: 'राज्य बाल संरक्षण पोर्टल पर प्रकाशित बचाव आँकड़े, इस प्रदर्शन के अभिलेखों के साथ।',
         publishedNote: 'यह सार्वजनिक पृष्ठ राज्य पोर्टल के खंडों का अनुसरण करता है: प्रणाली के बारे में, संसाधन, सूचनाएँ, संपर्क, और प्रकाशित बचाव आँकड़े। साइन-इन के बाद जो मामले खुलते हैं वे इस ब्राउज़र के प्रदर्शन अभिलेख हैं, प्रकाशित आँकड़ों से अलग।',
         sPublished: 'राज्य पोर्टल', sDemo: 'यह प्रदर्शन', sSystem: 'व्यापक प्रणाली',
         dChildren: 'इस प्रदर्शन में बच्चे', dCards: 'जारी कार्ड', dRehab: 'पुनर्वास या अनुवर्ती में', dDistricts: 'सक्रिय मामले वाले जिले', sAllDistricts: 'बिहार के जिले', sIndicators: 'गिने गए संकेतक',
         legendTitle: 'इस प्रदर्शन में बच्चे', legendLow: 'कम', legendHigh: 'अधिक', legendLiveDistrict: 'सक्रिय मामले वाला जिला', legendHub: 'पटना · राज्य मुख्यालय', legendBoundary: 'जिला सीमा',
         threeHint: 'घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल · जिला चुनें', threeLoading: '3D दृश्य लोड हो रहा है…', threeFail: '3D दृश्य के लिए इंटरनेट चाहिए। ऊपर का मानचित्र फिर भी काम करता है।',
-        findDistrict: 'जिला खोजें', topTitle: 'सबसे अधिक मामले',
+        findDistrict: 'जिला खोजें', allBihar: 'पूरा बिहार', mapReset: 'पूरा राज्य', mapHint: 'संख्या देखने के लिए जिला चुनें', closePanel: 'बंद करें', flowRule: 'बचाव के 24 घंटे के भीतर बच्चे को समिति के समक्ष प्रस्तुत किया जाता है।', flowCore: 'एक बच्चा, एक आईडी', flowNow: 'अभी यहाँ मामले', stepWord: 'चरण', indKicker: 'राज्यव्यापी निगरानी', indHomes: 'शामिल गृह और संस्थाएँ', topTitle: 'सबसे अधिक मामले',
         chipAll: 'सभी जिले', chipLive: 'सक्रिय मामले', chipJjb: 'किशोर न्याय बोर्ड', chipCwc: 'बाल कल्याण समितियाँ', chipCci: 'बाल देखभाल संस्थाएँ',
         pDivision: 'प्रमंडल', pCases: 'प्रदर्शन मामले', pCards: 'जारी कार्ड', pRehab: 'पुनर्वास में', pJjb: 'किशोर न्याय बोर्ड', pCwc: 'बाल कल्याण समिति', pCci: 'बाल देखभाल संस्थाएँ',
         pFunctional: 'गठित', pStateList: 'राज्य पोर्टल पर सूचीबद्ध', pHelp: 'निकटतम सहायता', pDcpu: 'जिला बाल संरक्षण इकाई', pNoCase: 'इस प्रदर्शन में कोई सक्रिय मामला नहीं।', pDemo: 'मामलों की संख्या प्रदर्शन अभिलेख है।',
-        liveCase: 'सक्रिय मामला', noLiveCase: 'कोई सक्रिय मामला नहीं', cases: 'मामले',
+        liveCase: 'सक्रिय मामला', noLiveCase: 'कोई सक्रिय मामला नहीं', cases: 'मामले', caseOne: 'मामला',
         aboutTitle: 'इस प्रणाली के बारे में', purposeKicker: 'उद्देश्य', purposeTitle: 'सीएलटीएस किस लिए है', flowKicker: 'बचाव से अनुवर्ती तक', flowTitle: 'मामला कैसे आगे बढ़ता है', deptKicker: 'अभिसरण', deptTitle: 'एक मामले पर विभाग', partnersTitle: 'अन्य भागीदार',
         indTitle: 'व्यापक प्रणाली क्या गिनती है', indicators: 'संकेतक', districtsWord: 'जिले',
         verifyKicker: 'सार्वजनिक सत्यापन', checkLede: 'कार्ड पर छपी बाल आईडी लिखें।', childId: 'बाल आईडी', check: 'जाँचें',
@@ -698,18 +801,24 @@
       ['svcReport', 'svcReportSub', 'megaphone', 'bg-rose-50 text-rose-600', 'tel:1098'],
       ['svcResources', 'svcResourcesSub', 'book-open-text', 'bg-sky-50 text-sky-700', '#resources'],
     ];
+    // x, y: centre of the picture in the desktop ring, in em (the ring is 112 x 64.5).
     const DAY = [
-      { tone: 'bg-teal-500', part: ['Morning', 'सुबह'], time: '08:00', items: [
-        { img: 'dayWalk', icon: 'footprints', en: 'The walk back to school', hi: 'विद्यालय लौटने का रास्ता' },
-        { img: 'dayDesk', icon: 'book-open', en: 'Back at a desk', hi: 'फिर से डेस्क पर' } ] },
-      { tone: 'bg-saffron-500', part: ['Midday', 'दोपहर'], time: '12:30', items: [
-        { img: 'dayMeal', icon: 'utensils', en: 'Midday meal', hi: 'मध्याह्न भोजन' } ] },
-      { tone: 'bg-orange-500', part: ['Afternoon', 'दोपहर बाद'], time: '14:00', items: [
-        { img: 'dayCheck', icon: 'heart-pulse', en: 'A room for a checkup', hi: 'जाँच के लिए कमरा' },
-        { img: 'dayYard', icon: 'sun', en: 'The schoolyard', hi: 'विद्यालय का आँगन' } ] },
-      { tone: 'bg-navy-900', part: ['Close of day', 'दिन का अंत'], time: '16:30', items: [
-        { img: 'dayBag', icon: 'backpack', en: 'A bag ready at home', hi: 'घर पर तैयार बस्ता' },
-        { img: 'dayCard', icon: 'credit-card', en: 'The entitlement card', hi: 'हकदारी कार्ड' } ] },
+      { img: 'cycWalk', time: '08:00', x: 56, y: 7.6, title: ['Walk to school', 'विद्यालय की राह'], sub: ['Safe journey to class.', 'कक्षा तक सुरक्षित सफ़र।'] },
+      { img: 'cycDesk', time: '09:00', x: 86, y: 17.4, title: ['Back at a desk', 'फिर से डेस्क पर'], sub: ['Learning continues in class.', 'कक्षा में पढ़ाई जारी।'] },
+      { img: 'cycMeal', time: '12:30', x: 101, y: 35.4, title: ['Midday meal', 'मध्याह्न भोजन'], sub: ['Nutritious food at school.', 'विद्यालय में पौष्टिक भोजन।'] },
+      { img: 'cycCheck', time: '14:00', x: 78.5, y: 50.4, title: ['Health checkup', 'स्वास्थ्य जाँच'], sub: ['A room for care and wellbeing.', 'देखभाल और सेहत के लिए कमरा।'] },
+      { img: 'cycYard', time: '15:30', x: 33.5, y: 50.4, title: ['Schoolyard', 'विद्यालय का आँगन'], sub: ['Play, friends and fresh air.', 'खेल, दोस्त और खुली हवा।'] },
+      { img: 'cycBag', time: '16:30', x: 11, y: 35.4, title: ['Bag ready at home', 'घर पर तैयार बस्ता'], sub: ['Packed for tomorrow.', 'कल के लिए तैयार।'] },
+      { img: 'cycCard', x: 26, y: 17.4, title: ['Entitlement card', 'हकदारी कार्ड'], sub: ['Support, access and dignity.', 'सहायता, पहुँच और सम्मान।'] },
+    ];
+    // Dotted links between the stops (ring units x 10): start, control point, end.
+    const DAY_LINKS = [
+      [632, 70, 728, 78, 806, 122], [928, 182, 985, 208, 1005, 268], [948, 402, 912, 448, 852, 478], [708, 535, 560, 585, 412, 535],
+      [268, 478, 208, 448, 172, 402], [115, 268, 135, 208, 192, 182], [314, 122, 392, 78, 488, 70],
+    ];
+    const DAY_TAGS = [
+      [['Rescue', 'बचाव'], ['Care', 'देखभाल'], ['Education', 'शिक्षा'], ['Wellbeing', 'कल्याण']],
+      [['A safe day', 'सुरक्षित दिन'], ['A healthy future', 'स्वस्थ भविष्य'], ['Back to learning', 'पढ़ाई की ओर वापसी']],
     ];
     const PILLARS = [
       ['Rescue the child and produce them before the committee within 24 hours.', 'बच्चे को बचाएँ और 24 घंटे में समिति के समक्ष प्रस्तुत करें।', 'shield-check'],
@@ -725,10 +834,10 @@
       ['Keep identifiable details with only the officers who need them.', 'पहचान योग्य जानकारी केवल ज़रूरी अधिकारियों तक रखें।'],
     ];
     const STEPS = [
-      ['01', 'Register the rescue', 'बचाव दर्ज करें', 'Rescue memo, photo and GPS; one child ID.', 'बचाव ज्ञापन, फ़ोटो और जीपीएस; एक बाल आईडी।', 'clipboard-plus'],
-      ['02', 'Lock and verify', 'लॉक और जाँच', 'The record locks; the superintendent verifies it.', 'अभिलेख लॉक; अधीक्षक जाँच करते हैं।', 'lock-keyhole'],
-      ['03', 'Committee order', 'समिति का आदेश', 'Inquiry, social investigation and the order.', 'जाँच, सामाजिक जाँच रिपोर्ट और आदेश।', 'gavel'],
-      ['04', 'Benefits and follow-up', 'लाभ और अनुवर्ती', 'Schemes, the entitlement card and follow-ups.', 'योजनाएँ, हकदारी कार्ड और अनुवर्ती जाँच।', 'heart-handshake'],
+      ['01', 'Register the rescue', 'बचाव दर्ज करें', 'Rescue memo, photo and GPS; one child ID.', 'बचाव ज्ञापन, फ़ोटो और जीपीएस; एक बाल आईडी।', 'clipboard-plus', '#0F766E', ['Labour Extension Officer', 'श्रम विस्तार पदाधिकारी'], ['draft', 'registered']],
+      ['02', 'Lock and verify', 'लॉक और जाँच', 'The record locks; the superintendent verifies it.', 'अभिलेख लॉक; अधीक्षक जाँच करते हैं।', 'lock-keyhole', '#1c3d6b', ['Labour Superintendent', 'श्रम अधीक्षक'], ['forwarded_locked', 'ls_verified']],
+      ['03', 'Committee order', 'समिति का आदेश', 'Inquiry, social investigation and the order.', 'जाँच, सामाजिक जाँच रिपोर्ट और आदेश।', 'gavel', '#B45309', ['Child Welfare Committee', 'बाल कल्याण समिति'], ['cwc_ordered']],
+      ['04', 'Benefits and follow-up', 'लाभ और अनुवर्ती', 'Schemes, the entitlement card and follow-ups.', 'योजनाएँ, हकदारी कार्ड और अनुवर्ती जाँच।', 'heart-handshake', '#9f3a24', ['Departments and the district', 'विभाग और जिला'], ['rehab_in_progress', 'card_issued', 'monitoring', 'closed']],
     ];
     const DEPTS = [
       ['scale', 'Labour', 'श्रम', 'enforce the law and restore the rescued child.', 'कानून लागू करना और बचाए बच्चे को लौटाना।'],
@@ -743,12 +852,17 @@
       ['Bihar Child Labour Commission', 'बिहार बाल श्रम आयोग'], ['Bihar Education Project Council', 'बिहार शिक्षा परियोजना परिषद'], ['UNICEF', 'यूनिसेफ'],
       ['Non-government organisations, trade unions, and the media', 'गैर-सरकारी संगठन, श्रमिक संघ और मीडिया'],
     ];
+    // Kinds of home the 246 state indicators cover.
+    const HOMES = [
+      ['house', 'Shelter homes', 'आश्रय गृह'], ['baby', 'Children homes', 'बाल गृह'], ['eye', 'Observation homes', 'प्रेक्षण गृह'],
+      ['shield', 'Special homes', 'विशेष गृह'], ['heart-handshake', 'After-care organisations', 'उत्तर-देखभाल संस्थाएँ'],
+    ];
     const INDICATORS = [
-      { n: 71, icon: 'scale', en: 'Juvenile Justice Boards', hi: 'किशोर न्याय बोर्ड',
+      { n: 71, icon: 'scale', tone: '#0F766E', icons: ['users', 'file-search', 'gavel'], en: 'Juvenile Justice Boards', hi: 'किशोर न्याय बोर्ड',
         rows: [['Members, sittings, and training', 'सदस्य, बैठकें और प्रशिक्षण'], ['Legal aid, probation, and social investigation', 'विधिक सहायता, परिवीक्षा और सामाजिक जाँच'], ['Pendency and final orders', 'लंबित मामले और अंतिम आदेश']] },
-      { n: 85, icon: 'users', en: 'Child Welfare Committees', hi: 'बाल कल्याण समितियाँ',
+      { n: 85, icon: 'users', tone: '#B45309', icons: ['messages-square', 'file-check-2', 'heart'], en: 'Child Welfare Committees', hi: 'बाल कल्याण समितियाँ',
         rows: [['Sittings, lawyers, and counsellors', 'बैठकें, अधिवक्ता और परामर्शदाता'], ['Disposal and the nature of the order', 'निपटारा और आदेश का स्वरूप'], ['Children declared free for adoption', 'दत्तक ग्रहण हेतु मुक्त घोषित बच्चे']] },
-      { n: 88, icon: 'building-2', en: 'Child care institutions', hi: 'बाल देखभाल संस्थाएँ',
+      { n: 88, icon: 'building-2', tone: '#1c3d6b', icons: ['bed-double', 'folder-open', 'shirt'], en: 'Child care institutions', hi: 'बाल देखभाल संस्थाएँ',
         rows: [['Children in residence and staff', 'निवासी बच्चे और कर्मचारी'], ['Rooms, files, and sitting space', 'कमरे, फ़ाइलें और बैठने की जगह'], ['Bedding, toilets, clothing, and footwear', 'बिस्तर, शौचालय, कपड़े और जूते']] },
     ];
     const RESOURCES = [
@@ -785,7 +899,7 @@
     const QUICK = [['Resources', 'संसाधन', '#resources'], ['Questions', 'प्रश्न', 'questions'], ['Track a tip', 'सूचना ट्रैक करें', 'track'], ['Accessibility', 'सुगम्यता', 'accessibility'],
       ['Terms of use', 'उपयोग की शर्तें', 'terms'], ['Privacy', 'गोपनीयता', 'privacy'], ['Disclaimer', 'अस्वीकरण', 'disclaimer'], ['Technical architecture', 'तकनीकी संरचना', 'architecture'], ['Sitemap', 'साइटमैप', 'sitemap']];
     const STATUS = {
-      draft: ['Draft', 'मसौदा'], registered: ['Registered', 'पंजीकृत'], forwarded_locked: ['Waiting for the committee', 'समिति की प्रतीक्षा'], ls_verified: ['Ready for inquiry', 'जाँच के लिए तैयार'],
+      draft: ['Draft', 'मसौदा'], registered: ['Registered', 'पंजीकृत'], forwarded_locked: ['With Labour Superintendent', 'श्रम अधीक्षक के पास'], ls_verified: ['Ready for inquiry', 'जाँच के लिए तैयार'],
       cwc_ordered: ['Order passed', 'आदेश पारित'], rehab_in_progress: ['Rehabilitation on', 'पुनर्वास जारी'], card_issued: ['Card issued', 'कार्ड जारी'], monitoring: ['Being monitored', 'निगरानी में'], closed: ['Closed', 'बंद'],
     };
     const DEPT_NAME = { education: ['Education', 'शिक्षा'], social_welfare: ['Social welfare', 'समाज कल्याण'], labour: ['Labour', 'श्रम'], health: ['Health', 'स्वास्थ्य'] };
@@ -812,7 +926,7 @@
     const rampIndex = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
     const FILTER_FILL = { jjb: '#3d3f8c', cwc: '#7a4a12', cci: '#0f5b74' };
     let filter = 'all';
-    let selected = 'patna';
+    let selected = null; // district whose pop-up is open
     let view = '2d';
 
     function svgEl(tag, attrs = {}, parent) {
@@ -878,9 +992,28 @@
     }
 
     // ---------------------------------------------------------------- dashboard map
+    const HOME_BOX = [-24, -24, DATA.map.width + 48, DATA.map.height + 48];
+    let mapBox = HOME_BOX; let mapAnim = 0;
+    // Glide the map to a district (or back to the whole state when id is null).
+    function focusMap(id) {
+      const svg = $('#dashMap'); const s = SHAPES.find((x) => x.id === id);
+      const w = HOME_BOX[2] / 2; const h = HOME_BOX[3] / 2;
+      // The pop-up sits top right, so the district rests a little left of and below the middle.
+      const to = s ? [s.cx - w * 0.42, s.cy - h * 0.55, w, h] : HOME_BOX;
+      const from = mapBox; const start = performance.now(); const dur = reduceMotion ? 0 : 600;
+      $('#mapReset').hidden = !s; $('#mapStage').classList.toggle('zoomed', !!s);
+      cancelAnimationFrame(mapAnim);
+      const step = (now) => {
+        const p = dur ? Math.min(1, Math.max(0, (now - start) / dur)) : 1; const k = 1 - Math.pow(1 - p, 3);
+        mapBox = from.map((v, i) => v + (to[i] - v) * k);
+        svg.setAttribute('viewBox', mapBox.join(' '));
+        if (p < 1) mapAnim = requestAnimationFrame(step);
+      };
+      step(start);
+    }
     function buildDashMap() {
       const svg = $('#dashMap');
-      svg.setAttribute('viewBox', `-24 -24 ${DATA.map.width + 48} ${DATA.map.height + 48}`);
+      svg.setAttribute('viewBox', HOME_BOX.join(' '));
       defs(svg, 'd');
       outline(svg, 'd', 9);
       const g = svgEl('g', { class: 'districts-fade', id: 'districtLayer' }, svg);
@@ -937,7 +1070,7 @@
     function showTip(id, x, y) {
       const d = DIST[id]; const stage = $('#mapStage').getBoundingClientRect();
       const tip = $('#tip');
-      tip.innerHTML = `${esc(districtName(d))}<span class="ml-2 rounded-full ${live(d) ? 'bg-saffron-500 text-navy-950' : 'bg-slate-200 text-slate-600'} px-2 py-0.5 text-xs">${live(d) ? `${d.cases} ${esc(t('cases'))}` : esc(t('noLiveCase'))}</span>`;
+      tip.innerHTML = `${esc(districtName(d))}<span class="ml-2 rounded-full ${live(d) ? 'bg-saffron-500 text-navy-950' : 'bg-slate-200 text-slate-600'} px-2 py-0.5 text-xs">${live(d) ? `${num(d.cases)} ${esc(t(d.cases === 1 ? 'caseOne' : 'cases'))}` : esc(t('noLiveCase'))}</span>`;
       tip.style.left = `${Math.min(stage.width - 180, Math.max(0, x - stage.left + 14))}px`;
       tip.style.top = `${Math.max(0, y - stage.top - 44)}px`;
       tip.style.opacity = '1';
@@ -951,61 +1084,61 @@
       ];
       $('#chips').innerHTML = chips.map(([k, label, n]) => `
         <button type="button" role="radio" aria-checked="${filter === k}" data-filter="${k}"
-          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${filter === k ? 'bg-saffron-500 text-navy-950 shadow-lg shadow-saffron-500/30' : 'border border-white/15 bg-white/5 text-slate-200 hover:border-saffron-500'}">
-          ${esc(label)} <span class="tnum rounded-full ${filter === k ? 'bg-navy-950/15' : 'bg-white/10'} px-2 text-xs">${n}</span>
+          class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-semibold transition ${filter === k ? 'bg-saffron-500 text-navy-950 shadow-lg shadow-saffron-500/30' : 'border border-white/15 bg-white/5 text-slate-200 hover:border-saffron-500'}">
+          ${esc(label)} <span class="tnum rounded-full ${filter === k ? 'bg-navy-950/15' : 'bg-white/10'} px-1.5 text-xs">${n}</span>
         </button>`).join('');
       $('#rampLegend').innerHTML = RAMP.map((c) => `<span class="h-3 w-6 rounded-sm" style="background:${c};border:1px solid rgba(253,230,138,.4)"></span>`).join('');
     }
 
     function renderStats() {
+      const T = DATA.totals; const share = (n) => Math.round((n / T.children) * 100);
       const S = [
-        ['sPublished', 11204, 'kRescued', 100], ['sPublished', 5629, 'kInvestigation', 50], ['sPublished', 4475, 'kCardsGen', 40],
-        ['sDemo', DATA.totals.children, 'dChildren', 100], ['sDemo', DATA.totals.cards, 'dCards', Math.round((DATA.totals.cards / DATA.totals.children) * 100)], ['sDemo', DATA.totals.rehab, 'dRehab', Math.round((DATA.totals.rehab / DATA.totals.children) * 100)],
-        ['sSystem', DATA.totals.districts, 'dDistricts', Math.round((DATA.totals.districts / 38) * 100)], ['sSystem', 38, 'sAllDistricts', 100], ['sSystem', 246, 'sIndicators', 100],
+        ['sPublished', 'landmark', [[11204, 'kRescued', 100], [5629, 'kInvestigation', 50], [4475, 'kCardsGen', 40]]],
+        ['sDemo', 'folder-open', [[T.children, 'dChildren', 100], [T.cards, 'dCards', share(T.cards)], [T.rehab, 'dRehab', share(T.rehab)]]],
+        ['sSystem', 'network', [[T.districts, 'dDistricts', Math.round((T.districts / 38) * 100)], [38, 'sAllDistricts', 100], [246, 'sIndicators', 100]]],
       ];
-      $('#statGrid').innerHTML = S.map(([group, n, key, pct]) => `
-        <div class="lift rounded-xl border border-white/10 bg-white/[.05] p-3 hover:border-saffron-500/60">
-          <dt class="text-[10px] font-bold uppercase tracking-wider text-saffron-300">${esc(t(group))}</dt>
-          <dd class="tnum mt-0.5 font-display text-xl font-bold" data-count="${n}">${num(n)}</dd>
-          <dd class="mt-0.5 text-[11.5px] leading-snug text-slate-300">${esc(t(key))}</dd>
-          <dd class="bar mt-2 h-1 rounded-full bg-white/10"><i data-pct="${pct}"></i></dd>
-        </div>`).join('');
+      $('#statGrid').innerHTML = S.map(([group, icon, items]) => `
+        <section class="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/[.05] px-4 py-3">
+          <h3 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-saffron-300"><i data-lucide="${icon}" class="h-4 w-4"></i>${esc(t(group))}</h3>
+          <dl class="mt-2 grid grid-cols-3">${items.map(([n, key, pct]) => `
+            <div class="stat">
+              <dt class="order-3 text-[13px] leading-snug text-slate-300">${esc(t(key))}</dt>
+              <dd class="stat-n tnum order-1 font-display font-bold" data-count="${n}">${num(n)}</dd>
+              <dd class="bar order-2 rounded-full bg-white/15" aria-hidden="true"><i data-pct="${pct}"></i></dd>
+            </div>`).join('')}</dl>
+        </section>`).join('');
     }
 
     function renderPanel() {
-      const d = DIST[selected];
-      const stat = (label, value, cls = '') => `<div class="rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10"><dt class="text-[11px] text-slate-300">${esc(label)}</dt><dd class="tnum font-display text-xl font-bold ${cls}">${value}</dd></div>`;
-      const row = (icon, label, value) => `<li class="flex items-start gap-2"><i data-lucide="${icon}" class="mt-0.5 h-4 w-4 shrink-0 text-saffron-300"></i><span><span class="text-slate-300">${esc(label)}:</span> <span class="font-semibold">${esc(value)}</span></span></li>`;
-      $('#districtPanel').innerHTML = `
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div><p class="text-[11px] font-bold uppercase tracking-widest text-saffron-300">${esc(t('pDivision'))} · ${esc(lang === 'hi' ? d.divisionHi : d.division)}</p>
-            <h3 class="mt-0.5 font-display text-xl font-bold">${esc(districtName(d))}</h3></div>
-          <span class="rounded-full px-3 py-1 text-xs font-bold ${live(d) ? 'bg-saffron-500 text-navy-950' : 'bg-white/10 text-slate-300'}">${live(d) ? esc(t('liveCase')) : esc(t('noLiveCase'))}</span>
-        </div>
-        <dl class="mt-3 grid grid-cols-3 gap-2">${stat(t('pCases'), d.cases, 'text-saffron-300')}${stat(t('pCards'), d.cards, 'text-emerald-300')}${stat(t('pRehab'), d.rehab)}</dl>
-        <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-          <ul class="grid content-start gap-1.5 text-[13px]">${row('scale', t('pJjb'), t('pFunctional'))}${row('users', t('pCwc'), t('pFunctional'))}${row('building-2', t('pCci'), t('pStateList'))}</ul>
-          <div class="rounded-xl bg-saffron-500/10 p-3 text-[13px] ring-1 ring-saffron-500/30 xl:hidden">
-            <p class="font-bold text-saffron-300">${esc(t('pHelp'))}</p>
-            <p class="mt-1"><a class="font-bold underline" href="tel:1098">1098 · ${esc(t('childline'))}</a> · <a class="font-bold underline" href="tel:112">112</a></p>
-            <p class="text-slate-300">${esc(t('pDcpu'))}, ${esc(districtName(d))}</p>
-          </div>
-        </div>
-        <p class="mt-3 text-[11px] text-slate-400">${live(d) ? '' : esc(t('pNoCase')) + ' '}${esc(t('pDemo'))}</p>`;
       const sel = $('#districtSelect');
-      sel.innerHTML = [...DATA.districts].sort((a, b) => districtName(a).localeCompare(districtName(b), lang === 'hi' ? 'hi' : 'en'))
+      sel.innerHTML = `<option value="">${esc(t('allBihar'))}</option>` + [...DATA.districts].sort((a, b) => districtName(a).localeCompare(districtName(b), lang === 'hi' ? 'hi' : 'en'))
         .map((x) => `<option value="${x.id}" ${x.id === selected ? 'selected' : ''}>${esc(districtName(x))}${live(x) ? ` · ${x.cases}` : ''}</option>`).join('');
-      $('#topDistricts').innerHTML = `<li class="mt-1 text-[11px] font-bold uppercase tracking-widest text-slate-400">${esc(t('topTitle'))}</li>` +
-        [...DATA.districts].sort((a, b) => b.cases - a.cases).slice(0, 5).map((x) => `
-          <li><button type="button" data-district="${x.id}" class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10 ${x.id === selected ? 'bg-white/10 font-bold' : ''}">
-            <span>${esc(districtName(x))}</span><span class="tnum rounded-full bg-saffron-500 px-2 text-xs font-bold text-navy-950">${x.cases}</span></button></li>`).join('');
+      const panel = $('#districtPanel'); const d = DIST[selected];
+      panel.hidden = !d; $('#mapHint').hidden = !!d;
+      if (!d) { panel.innerHTML = ''; return; }
+      const stat = (label, value, cls = '') => `<div class="flex flex-col"><dt class="order-2 text-xs leading-tight text-slate-300">${esc(label)}</dt><dd class="tnum order-1 font-display text-3xl font-bold ${cls}">${num(value)}</dd></div>`;
+      const row = (icon, label, value) => `<li class="flex items-start gap-2"><i data-lucide="${icon}" class="mt-0.5 h-4 w-4 shrink-0 text-saffron-300"></i><span><span class="text-slate-300">${esc(label)}:</span> <span class="font-semibold">${esc(value)}</span></span></li>`;
+      panel.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div><p class="text-[11px] font-bold uppercase tracking-widest text-saffron-300">${esc(t('pDivision'))} · ${esc(lang === 'hi' ? d.divisionHi : d.division)}</p>
+            <h3 class="font-display text-2xl font-bold leading-tight">${esc(districtName(d))}</h3></div>
+          <button type="button" data-close-panel class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="${esc(t('closePanel'))}"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
+        <dl class="mt-2 grid grid-cols-3 gap-2 border-y border-white/15 py-2.5">${stat(t('pCases'), d.cases, 'text-saffron-300')}${stat(t('pCards'), d.cards, 'text-emerald-300')}${stat(t('pRehab'), d.rehab)}</dl>
+        <ul class="mt-2.5 grid gap-1 text-[13px]">${row('scale', t('pJjb'), t('pFunctional'))}${row('users', t('pCwc'), t('pFunctional'))}${row('building-2', t('pCci'), t('pStateList'))}</ul>
+        ${live(d) ? '' : `<p class="mt-2 text-xs text-slate-300">${esc(t('pNoCase'))}</p>`}`;
       icons();
     }
 
-    function selectDistrict(id) {
-      selected = id;
-      paintDashMap(); renderPanel();
-      if (window.CLTS3D && view === '3d') window.CLTS3D.select(id);
+    // id: a district, or null to close the pop-up. zoom: also move the map (used by the district list).
+    function selectDistrict(id, zoom = false) {
+      selected = id || null;
+      hideTip(); paintDashMap(); renderPanel();
+      if (zoom || !selected) focusMap(selected);
+      // On the full map, open the pop-up on the west side for eastern districts so it never covers the one chosen.
+      const s = SHAPES.find((x) => x.id === selected);
+      $('#districtPanel').classList.toggle('flip', !!s && $('#mapReset').hidden && s.cx > DATA.map.width * 0.6);
+      if (selected && window.CLTS3D && view === '3d') window.CLTS3D.select(selected);
     }
 
     // ---------------------------------------------------------------- 3D view (Three.js module, loaded below)
@@ -1045,19 +1178,19 @@
     }
 
     function renderDay() {
-      $('#dayStrip').innerHTML = DAY.map((d) => `
-        <article class="min-w-[17rem] snap-start">
-          <header class="relative flex items-center gap-3">
-            <span class="relative z-10 flex h-9 w-9 items-center justify-center rounded-full ${d.tone} text-white shadow-lg ring-4 ring-[#f4f6fb]"><i data-lucide="clock" class="h-4 w-4"></i></span>
-            <span><span class="block text-xs font-bold uppercase tracking-widest text-slate-500">${esc(Lx(d.part))}</span><time class="tnum font-display text-lg font-bold text-navy-900">${d.time}</time></span>
-          </header>
-          <ul class="mt-4 grid gap-3">${d.items.map((it) => `
-            <li class="lift group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 hover:shadow-xl">
-              <div class="overflow-hidden"><img data-img="${it.img}" alt="${esc(Lx([it.en, it.hi]))}" class="h-36 w-full object-cover transition duration-700 group-hover:scale-110" loading="lazy" /></div>
-              <p class="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-navy-900"><i data-lucide="${it.icon}" class="h-4 w-4 text-saffron-600"></i>${esc(Lx([it.en, it.hi]))}</p>
-            </li>`).join('')}
-          </ul>
-        </article>`).join('');
+      ['#dayTagsTop', '#dayTagsEnd'].forEach((id, i) => { $(id).innerHTML = DAY_TAGS[i].map((tag) => `<span>${esc(Lx(tag))}</span>`).join(''); });
+      $('#dayPaths').innerHTML = DAY_LINKS.map(([a, b, c, d, e, f]) => `<path d="M${a} ${b}Q${c} ${d} ${e} ${f}" />`).join('');
+      // One arrowhead at the middle of each link, pointing along it.
+      $('#dayArrows').innerHTML = DAY_LINKS.map(([a, b, c, d, e, f]) => {
+        const angle = Math.atan2(f - b, e - a) * 180 / Math.PI;
+        return `<path d="M11 0-8-9-4 0-8 9Z" transform="translate(${(a + 2 * c + e) / 4} ${(b + 2 * d + f) / 4}) rotate(${angle.toFixed(1)})" />`;
+      }).join('');
+      $('#dayStrip').innerHTML = DAY.map((d, i) => `
+        <li class="day-stop" style="--x:${d.x};--y:${d.y}">
+          <span class="day-pic"><img data-img="${d.img}" alt="" /></span>
+          <span class="day-pill ${d.time ? (i % 2 ? 'sun' : '') : 'deep'}"><i data-lucide="${d.time ? 'clock' : 'id-card'}"></i>${d.time ? `<time class="tnum">${d.time}</time>` : esc(Lx(['Entitlement', 'हकदारी']))}</span>
+          <div class="day-text"><h3 class="text-[1.05rem] font-bold leading-tight text-navy-900">${esc(Lx(d.title))}</h3><p class="mt-0.5 text-[.85rem] leading-snug text-slate-600">${esc(Lx(d.sub))}</p></div>
+        </li>`).join('');
     }
 
     function renderAbout() {
@@ -1074,12 +1207,37 @@
     }
 
     function renderSteps() {
-      $('#steps').innerHTML = STEPS.map((s) => `
-        <li class="relative">
-          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-saffron-500 to-orange-600 font-display text-2xl font-bold text-navy-950 shadow-lg shadow-saffron-500/30 ring-4 ring-white">${s[0]}</div>
-          <div class="lift mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-saffron-500 hover:shadow-xl">
-            <p class="flex items-center gap-2 text-base font-bold text-navy-900"><i data-lucide="${s[5]}" class="h-5 w-5 text-saffron-600"></i>${esc(lang === 'hi' ? s[2] : s[1])}</p>
-            <p class="mt-1 text-sm text-slate-600">${esc(lang === 'hi' ? s[4] : s[3])}</p>
+      const count = (k) => DATA.cases.filter((c) => c.status === k).length;
+      const at = (r, deg) => { const a = (deg * Math.PI) / 180; return `${(240 + r * Math.cos(a)).toFixed(1)} ${(240 + r * Math.sin(a)).toFixed(1)}`; };
+      // Each quarter is an arrow: its leading edge points into the next one. Step 1 is top left, then clockwise.
+      const seg = (i) => {
+        const a = 183 + i * 90; const b = a + 84; const tip = 9; const R = 212; const r = 122; const m = (R + r) / 2;
+        return `M${at(R, a)}A${R} ${R} 0 0 1 ${at(R, b)}L${at(m, b + tip)}L${at(r, b)}A${r} ${r} 0 0 0 ${at(r, a)}L${at(m, a + tip)}Z`;
+      };
+      const spot = [[25.5, 26], [74.5, 26], [74.5, 74], [25.5, 74]];
+      $('#flowWheel').innerHTML = `
+        <svg viewBox="0 0 480 480" aria-hidden="true">
+          <circle cx="240" cy="240" r="230" fill="none" stroke="#0F766E" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 11" />
+          ${STEPS.map((s, i) => `<path class="flow-seg seg-${i}" d="${seg(i)}" fill="${s[6]}" />`).join('')}
+        </svg>
+        ${STEPS.map((s, i) => `<span class="flow-ico" style="left:${spot[i][0]}%;top:${spot[i][1]}%" aria-hidden="true"><i data-lucide="${s[5]}" class="h-7 w-7 sm:h-9 sm:w-9"></i><b class="font-display text-sm leading-none sm:text-lg">${s[0]}</b></span>`).join('')}
+        <div class="flow-core p-3">
+          <i data-lucide="fingerprint" class="h-9 w-9 text-teal-700"></i>
+          <p class="mt-1 font-display text-xl font-bold leading-tight text-navy-900">${esc(t('flowCore'))}</p>
+          <p class="tnum mt-1 text-xs font-semibold text-slate-600">${num(DATA.totals.children)} · ${esc(t('dChildren'))}</p>
+        </div>`;
+      $('#steps').innerHTML = STEPS.map((s, i) => `
+        <li class="flow-card flex flex-col rounded-2xl bg-white p-5 shadow-lg shadow-navy-900/5 ring-1 ring-slate-200" style="--c:${s[6]}" data-step="${i}">
+          <div class="flex items-center gap-3">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white" style="background:${s[6]}"><i data-lucide="${s[5]}" class="h-6 w-6"></i></span>
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider" style="color:${s[6]}">${esc(t('stepWord'))} ${i + 1}</p>
+              <h3 class="text-lg font-bold leading-tight text-navy-900">${esc(lang === 'hi' ? s[2] : s[1])}</h3></div>
+          </div>
+          <p class="mt-3 text-[15px] leading-snug text-slate-700 [text-wrap:balance]">${esc(lang === 'hi' ? s[4] : s[3])}</p>
+          <p class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><i data-lucide="user-round-check" class="h-4 w-4 shrink-0" style="color:${s[6]}"></i>${esc(Lx(s[7]))}</p>
+          <div class="mt-auto pt-3">
+            <p class="border-t border-slate-200 pt-2.5 text-xs font-semibold text-slate-500">${esc(t('flowNow'))}</p>
+            <ul class="mt-1.5 flex flex-wrap gap-1.5">${s[8].map((k) => `<li class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-2.5 pr-1 text-xs font-semibold text-navy-900">${esc(Lx(STATUS[k]))}<b class="tnum min-w-[1.35rem] rounded-full px-1.5 py-0.5 text-center text-white" style="background:${s[6]}">${num(count(k))}</b></li>`).join('')}</ul>
           </div>
         </li>`).join('');
     }
@@ -1096,13 +1254,19 @@
     }
 
     function renderIndicators() {
+      // One tick per indicator: 246 ticks around the dial.
+      $('#indDial').innerHTML = Array.from({ length: 246 }, (_, i) => {
+        const a = (i / 246) * Math.PI * 2 - Math.PI / 2; const c = Math.cos(a); const n = Math.sin(a); const r = i % 6 ? 118 : 112;
+        return `<path d="M${(140 + r * c).toFixed(1)} ${(140 + r * n).toFixed(1)}L${(140 + 134 * c).toFixed(1)} ${(140 + 134 * n).toFixed(1)}" stroke="${i % 6 ? '#3fb8a6' : '#F59E0B'}" stroke-width="1.7" stroke-linecap="round"/>`;
+      }).join('') + '<circle cx="140" cy="140" r="102" fill="none" stroke="#fff" stroke-opacity=".14"/>';
+      $('#indHomes').innerHTML = HOMES.map((h, i) => `<li class="flex items-center gap-2 rounded-xl bg-white/[.07] px-3 py-2 ${i === HOMES.length - 1 ? 'col-span-2' : ''}"><i data-lucide="${h[0]}" class="h-4 w-4 shrink-0 text-saffron-300"></i>${esc(lang === 'hi' ? h[2] : h[1])}</li>`).join('');
       $('#indicators').innerHTML = INDICATORS.map((c) => `
-        <article class="lift overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div class="flex items-center gap-4 bg-navy-900 p-5 text-white">
-            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10"><i data-lucide="${c.icon}" class="h-6 w-6"></i></span>
-            <div><p class="tnum font-display text-4xl font-bold">${c.n}</p><p class="font-semibold text-white/90">${esc(Lx([c.en, c.hi]))}</p></div>
+        <article class="lift grid overflow-hidden rounded-3xl bg-white shadow-lg shadow-navy-900/5 ring-1 ring-slate-200 md:grid-cols-[15rem_minmax(0,1fr)]">
+          <div class="flex items-center gap-4 p-5 text-white" style="background:${c.tone}">
+            <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15"><i data-lucide="${c.icon}" class="h-7 w-7"></i></span>
+            <div><p class="tnum font-display text-5xl font-bold leading-none">${num(c.n)}</p><h3 class="mt-1.5 text-[15px] font-semibold leading-tight">${esc(Lx([c.en, c.hi]))}</h3></div>
           </div>
-          <ul class="grid gap-2 p-5">${c.rows.map((r) => `<li class="flex gap-2 text-sm text-slate-700"><i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-navy-900"></i>${esc(Lx(r))}</li>`).join('')}</ul>
+          <ul class="grid gap-3 p-4 sm:grid-cols-3">${c.rows.map((r, i) => `<li class="flex items-center gap-3 rounded-2xl bg-[#f4f6fb] p-3.5 text-sm font-semibold leading-snug text-navy-900 sm:flex-col sm:items-start sm:justify-center"><i data-lucide="${c.icons[i]}" class="h-6 w-6 shrink-0" style="color:${c.tone}"></i>${esc(Lx(r))}</li>`).join('')}</ul>
         </article>`).join('');
     }
 
@@ -1160,7 +1324,7 @@
       const target = Number(el.dataset.count); if (!Number.isFinite(target)) return;
       if (reduceMotion) { el.textContent = num(target); return; }
       const start = performance.now(); const dur = 1600;
-      const step = (now) => { const p = Math.min(1, (now - start) / dur); el.textContent = num(Math.round(target * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
+      const step = (now) => { const p = Math.min(1, Math.max(0, now - start) / dur); el.textContent = num(Math.round(target * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     }
     let io;
@@ -1322,9 +1486,9 @@
         const el = e.target.closest('button, a'); if (!el) return;
         if (el.dataset.lang) { lang = el.dataset.lang; store.set('clts-lang', lang); applyLang(); return; }
         if (el.dataset.font && el.tagName === 'BUTTON') { applyFont(el.dataset.font); return; }
-        if (el.dataset.filter) { filter = el.dataset.filter; if (filter === 'live' && !live(DIST[selected])) selected = DATA.districts.filter(live)[0].id; renderChips(); paintDashMap(); renderPanel(); window.CLTS3D && window.CLTS3D.repaint(); return; }
+        if (el.dataset.filter) { filter = el.dataset.filter; if (filter === 'live' && selected && !live(DIST[selected])) selectDistrict(null); renderChips(); paintDashMap(); window.CLTS3D && window.CLTS3D.repaint(); return; }
         if (el.dataset.view) { setView(el.dataset.view); return; }
-        if (el.dataset.district) { selectDistrict(el.dataset.district); return; }
+        if ('closePanel' in el.dataset || 'resetMap' in el.dataset) { selectDistrict(null); $('#districtSelect').focus({ preventScroll: true }); return; }
         if (el.dataset.go) { showSlide(Number(el.dataset.go)); return; }
         if (el.dataset.resource) { openResource(el.dataset.resource); return; }
         if (el.dataset.open) { openInfo(el.dataset.open); return; }
@@ -1344,12 +1508,16 @@
         if ('signin' in el.dataset) { e.preventDefault(); window.location.href = SIGN_IN_URL; }
       });
       $('#menuBtn').addEventListener('click', () => toggleDrawer(true));
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleDrawer(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleDrawer(false); if (selected && !document.querySelector('dialog[open]')) selectDistrict(null); } });
       $('#contrastBtn').addEventListener('click', () => applyContrast(!document.documentElement.classList.contains('hc')));
       $('#pauseBtn').addEventListener('click', togglePause);
       $('#cardForm').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#cardId'), $('#cardResult')); });
       $('#dialogForm').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#dialogId'), $('#dialogResult')); });
-      $('#districtSelect').addEventListener('change', (e) => selectDistrict(e.target.value));
+      $('#districtSelect').addEventListener('change', (e) => {
+        selectDistrict(e.target.value, true);
+        // Below desktop the map sits further down the page, so bring it into view.
+        if (selected && innerWidth < 1024) window.scrollTo({ top: $('#mapStage').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 16, behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
       $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', measure);

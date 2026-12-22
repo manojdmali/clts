@@ -3,28 +3,36 @@
 // arrays, so every screen (forms, filters, reports) sees the change.
 
 import { useSyncExternalStore } from 'react'
-import type { Act, Block, District, Scheme, Station } from '../store/types.ts'
+import type { Act, Block, Committee, Department, District, Institution, Scheme, Station } from '../store/types.ts'
 import { schemes } from '../lib/schemes.ts'
-import { acts, blocks, districts, stations } from './masters.ts'
+import { acts, blocks, committees, departments, districts, institutions, stations } from './masters.ts'
 
-export type MasterTable = 'districts' | 'blocks' | 'stations' | 'acts' | 'schemes'
-export const MASTER_TABLES: MasterTable[] = ['districts', 'blocks', 'stations', 'acts', 'schemes']
+export type MasterTable = 'districts' | 'blocks' | 'stations' | 'committees' | 'institutions' | 'departments' | 'acts' | 'schemes'
+export const MASTER_TABLES: MasterTable[] = ['districts', 'blocks', 'stations', 'committees', 'institutions', 'departments', 'acts', 'schemes']
+/** Each department is tied to an officer's role, so its details can be edited but none can be added or removed. */
+export const FIXED_TABLES: MasterTable[] = ['departments']
 
 interface RowMap {
   districts: District
   blocks: Block
   stations: Station
+  committees: Committee
+  institutions: Institution
+  departments: Department
   acts: Act
   schemes: Scheme
 }
 export type MasterRow<T extends MasterTable> = RowMap[T]
 
 const KEY = 'clts-masters-v1'
-const live: { [T in MasterTable]: RowMap[T][] } = { districts, blocks, stations, acts, schemes }
+const live: { [T in MasterTable]: RowMap[T][] } = { districts, blocks, stations, committees, institutions, departments, acts, schemes }
 const defaults: { [T in MasterTable]: RowMap[T][] } = {
   districts: districts.map((row) => ({ ...row })),
   blocks: blocks.map((row) => ({ ...row })),
   stations: stations.map((row) => ({ ...row })),
+  committees: committees.map((row) => ({ ...row })),
+  institutions: institutions.map((row) => ({ ...row })),
+  departments: departments.map((row) => ({ ...row })),
   acts: acts.map((row) => ({ ...row })),
   schemes: schemes.map((row) => ({ ...row })),
 }
@@ -95,6 +103,24 @@ export function restoreMasterTable(table: MasterTable) {
 
 export function isDefaultRow(table: MasterTable, id: string) {
   return (defaults[table] as Array<{ id: string }>).some((row) => row.id === id)
+}
+
+/** The administrator's changes to the lists, for the backup file. */
+export function masterEdits(): Record<string, unknown> {
+  return read()
+}
+
+/** Puts back the lists from a backup file; a list the file does not mention returns to the standard one. */
+export function restoreMasterEdits(edits: unknown) {
+  const clean: Record<string, unknown> = {}
+  for (const table of MASTER_TABLES) {
+    const rows = edits && typeof edits === 'object' ? (edits as Record<string, unknown>)[table] : undefined
+    if (Array.isArray(rows)) clean[table] = rows
+    replace(table, (Array.isArray(rows) ? rows : defaults[table].map((row) => ({ ...row }))) as never)
+  }
+  localStorage.setItem(KEY, JSON.stringify(clean))
+  version += 1
+  listeners.forEach((listener) => listener())
 }
 
 /** Re-renders the caller whenever master data changes. */

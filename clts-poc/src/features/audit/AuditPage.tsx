@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import { DataTable } from '../../components/DataTable.tsx'
 import { ScreenBar } from '../../components/ui.tsx'
-import { userById } from '../../data/masters.ts'
 import { downloadCsvReport, downloadXlsx } from '../../lib/export.ts'
 import { formatDateTime, pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
@@ -62,14 +61,14 @@ export function auditText(t: TFunction, entry: AuditEntry) {
 
 export function AuditPage() {
   const { t } = useTranslation()
-  const { user, audit, locale, logExport } = useStore()
+  const { user, users, audit, locale, logExport } = useStore()
   const [section, setSection] = useState<LogSection | ''>('')
   const rows = useMemo(() => audit.map((entry) => ({ ...entry, section: sectionOf(entry) })), [audit])
   const shown = useMemo(() => (section ? rows.filter((entry) => entry.section === section) : rows), [rows, section])
   if (!user) return null
 
   const who = (entry: AuditEntry) => {
-    const actor = userById(entry.userId)
+    const actor = users.find((item) => item.id === entry.userId)
     return actor ? pickText(locale, actor.name, actor.nameHi) : entry.userName
   }
   const today = new Date().toISOString().slice(0, 10)

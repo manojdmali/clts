@@ -5,8 +5,10 @@
 import { useTranslation } from 'react-i18next'
 import baseline from '../../data/legacy-baseline.json'
 import { formatDate, graphNow, pickText } from '../../lib/format.ts'
-import { EDUCATION_LEVELS, ageBand } from '../../store/records.ts'
+import { EDUCATION_LEVELS, ageBand, compensationReceived } from '../../store/records.ts'
 import type { ChildCase } from '../../store/types.ts'
+import { useStore } from '../../store/Store.tsx'
+import { rescueDistrictId } from '../../store/workflow.ts'
 import { districtLabel } from '../../components/caseUi.tsx'
 import { BreakupHead, type BreakupId, caseYear } from '../reports/BreakupHead.tsx'
 
@@ -19,24 +21,30 @@ function monthKeys(now = new Date()) {
   return { current: key(now), last: key(new Date(now.getFullYear(), now.getMonth() - 1, 1)) }
 }
 
-export function CumulativeStats({ rows }: { rows: ChildCase[] }) {
+/** `districtId` is '' for the whole state. A case sent away has left `rows`, so transfers are counted from every case. */
+export function CumulativeStats({ rows, districtId }: { rows: ChildCase[]; districtId: string }) {
   const { t, i18n } = useTranslation()
+  const { cases } = useStore()
+  const sent = cases.flatMap((item) => item.transfers ?? []).filter((item) => !districtId || item.fromDistrictId === districtId)
   const { current, last } = monthKeys(graphNow(rows.map((item) => item.rescueDate)))
   const measures: { key: string; count: (month: string) => number }[] = [
     { key: 'rescued', count: (m) => rows.filter((item) => monthOf(item.rescueDate) === m).length },
     {
       key: 'transferredTo',
-      count: (m) => rows.filter((item) => item.cwc?.finalOrderType === 'transferred' && monthOf(item.cwc.orderDate) === m).length,
+      count: (m) =>
+        sent.filter((item) => monthOf(item.date) === m).length +
+        rows.filter((item) => item.cwc?.finalOrderType === 'transferred' && monthOf(item.cwc.orderDate) === m).length,
     },
     {
       key: 'transferredFrom',
       count: (m) =>
         rows.filter(
           (item) =>
-            monthOf(item.rescueDate) === m &&
-            item.profile.homeState === 'Bihar' &&
-            item.profile.homeDistrict !== '' &&
-            item.profile.homeDistrict.toLowerCase() !== districtLabel(item.districtId, 'en').toLowerCase(),
+            item.transfers?.some((move) => monthOf(move.date) === m && (!districtId || move.toDistrictId === districtId)) ||
+            (monthOf(item.rescueDate) === m &&
+              item.profile.homeState === 'Bihar' &&
+              item.profile.homeDistrict !== '' &&
+              item.profile.homeDistrict.toLowerCase() !== districtLabel(rescueDistrictId(item), 'en').toLowerCase()),
         ).length,
     },
     { key: 'investigation', count: (m) => rows.filter((item) => item.status === 'ls_verified' && monthOf(item.rescueDate) === m).length },
@@ -137,7 +145,7 @@ export function LegacyBaseline({ rows }: { rows: ChildCase[] }) {
     package: rows.filter((item) => item.relief.packageProvided).length,
     dcrwa: rows.filter((item) => item.relief.dcrwaDeposited).length,
     cards: rows.filter((item) => item.cwc?.cardApproved).length,
-    employer: rows.filter((item) => item.relief.employerFundBenefited).length,
+    employer: rows.filter(compensationReceived).length,
   }
 
   return (

@@ -53,6 +53,14 @@ IMAGES = {
     'dayBag': ('child/child-home.jpg', 640, 'jpg'),
     'dayCard': ('child/child-card.jpg', 640, 'jpg'),
     'galGate': ('home/tile-gate.jpg', 640, 'jpg'),
+    # "One day after rescue" ring (cropped from the supplied artwork)
+    'cycWalk': ('assets/day-walk.webp', 0, 'raw'),
+    'cycDesk': ('assets/day-desk.webp', 0, 'raw'),
+    'cycMeal': ('assets/day-meal.webp', 0, 'raw'),
+    'cycCheck': ('assets/day-check.webp', 0, 'raw'),
+    'cycYard': ('assets/day-yard.webp', 0, 'raw'),
+    'cycBag': ('assets/day-bag.webp', 0, 'raw'),
+    'cycCard': ('assets/day-card.webp', 0, 'raw'),
     # Hero slides (supplied artwork, embedded as delivered)
     'hero1': ('assets/hero-1-entitlement.webp', 0, 'raw'),
     'hero2': ('assets/hero-2-to-school.webp', 0, 'raw'),

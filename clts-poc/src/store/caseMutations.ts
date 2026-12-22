@@ -1,6 +1,5 @@
 import type { AuditAction, AuditEntry, Channel, ChildCase, Persisted, RehabEntry, User } from './types.ts'
 import { hydrateCase } from './hydrate.ts'
-import { userById } from '../data/masters.ts'
 
 const DEMO_IP = '127.0.0.1'
 
@@ -56,13 +55,19 @@ export function withAudit(
 
 export function requireUser(state: Persisted) {
   if (!state.session) return null
-  return userById(state.session.userId) ?? null
+  // Switching an account off ends its session everywhere at once.
+  return state.users.find((user) => user.id === state.session?.userId && user.active) ?? null
 }
 
 export function patchCase(state: Persisted, id: string, recipe: (childCase: ChildCase) => ChildCase) {
   return {
     ...state,
-    cases: state.cases.map((childCase) => (childCase.id === id ? hydrateCase(recipe(childCase)) : childCase)),
+    cases: state.cases.map((childCase) => {
+      if (childCase.id !== id) return childCase
+      const next = recipe(childCase)
+      const moved = next.status !== childCase.status || next.districtId !== childCase.districtId
+      return hydrateCase(moved ? { ...next, statusSince: new Date().toISOString() } : next)
+    }),
   }
 }
 

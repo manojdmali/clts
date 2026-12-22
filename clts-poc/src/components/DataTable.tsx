@@ -1,9 +1,9 @@
 // One listing component for the inner pages: search, filters, sortable columns, rows per page and
 // numbered pagination. Wide tables scroll sideways on a phone with the first column kept in view.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, Search, X } from 'lucide-react'
 
 export interface Column<T> {
   key: string
@@ -24,6 +24,18 @@ export interface Filter<T> {
   options: Array<{ value: string; label: string }>
   test: (row: T, value: string) => boolean
 }
+
+export interface RowGroup {
+  key: string
+  label: string
+  icon?: ReactNode
+  /** Border and background of the heading. */
+  className: string
+}
+
+/** Rows shown at first in each group when there are several. */
+const GROUP_ROWS = 5
+const GROUP_STEP = 10
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' } as const
 
@@ -51,9 +63,13 @@ export function DataTable<T>({
   initialSort,
   empty,
   toolbar,
+  initialQuery = '',
+  initialFilters = {},
   rowClassName,
   minWidth = '44rem',
   title,
+  groups,
+  groupOf,
 }: {
   rows: T[]
   columns: Array<Column<T>>
@@ -65,17 +81,26 @@ export function DataTable<T>({
   pageSize?: number
   initialSort?: { key: string; dir: 'asc' | 'desc' }
   empty?: ReactNode
-  toolbar?: ReactNode
+  /** Extra controls; a function receives the rows left after search and filters. */
+  toolbar?: ReactNode | ((shown: T[]) => ReactNode)
+  initialQuery?: string
+  initialFilters?: Record<string, string>
   rowClassName?: (row: T) => string
   minWidth?: string
   title?: ReactNode
+  /** Headings that divide the list, in order. Sorting then works inside each group. */
+  groups?: RowGroup[]
+  groupOf?: (row: T) => string
 }) {
   const { t } = useTranslation()
-  const [query, setQuery] = useState('')
-  const [values, setValues] = useState<Record<string, string>>({})
+  const [query, setQuery] = useState(initialQuery)
+  const [values, setValues] = useState<Record<string, string>>(initialFilters)
   const [sort, setSort] = useState(initialSort ?? null)
   const [size, setSize] = useState(initialSize ?? pageSizes[0] ?? 10)
   const [page, setPage] = useState(1)
+  const [folded, setFolded] = useState<string[]>([])
+  /** Rows opened beyond the first ones, for each group. */
+  const [more, setMore] = useState<Record<string, number>>({})
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -94,21 +119,31 @@ export function DataTable<T>({
 
   const sorted = useMemo(() => {
     const column = sort ? columns.find((item) => item.key === sort.key) : undefined
-    if (!sort || !column?.sort) return filtered
+    const rank = groups && groupOf ? new Map(groups.map((group, index) => [group.key, index])) : null
+    const byGroup = (a: T, b: T) => (rank && groupOf ? (rank.get(groupOf(a)) ?? 0) - (rank.get(groupOf(b)) ?? 0) : 0)
+    if (!sort || !column?.sort) return rank ? [...filtered].sort(byGroup) : filtered
     const get = column.sort
     const dir = sort.dir === 'asc' ? 1 : -1
     return [...filtered].sort((a, b) => {
+      const first = byGroup(a, b)
+      if (first !== 0) return first
       const x = get(a)
       const y = get(b)
       if (typeof x === 'number' && typeof y === 'number') return (x - y) * dir
       return String(x).localeCompare(String(y), undefined, { numeric: true }) * dir
     })
-  }, [filtered, sort, columns])
+  }, [filtered, sort, columns, groups, groupOf])
 
+  // A grouped list has no pages: every group stays in view with its first rows, and opens further on request.
   const pages = Math.max(1, Math.ceil(sorted.length / size))
   const current = Math.min(page, pages)
   const start = (current - 1) * size
-  const slice = sorted.slice(start, start + size)
+  const sections: Array<{ group: RowGroup | null; total: number; rows: T[] }> = []
+  if (groups && groupOf) {
+    const filled = groups.map((group) => ({ group, all: sorted.filter((row) => groupOf(row) === group.key) })).filter((item) => item.all.length > 0)
+    const first = filled.length > 1 ? GROUP_ROWS : size
+    for (const { group, all } of filled) sections.push({ group, total: all.length, rows: folded.includes(group.key) ? [] : all.slice(0, first + (more[group.key] ?? 0)) })
+  } else sections.push({ group: null, total: sorted.length, rows: sorted.slice(start, start + size) })
   const active = Boolean(query) || Object.values(values).some(Boolean)
 
   useEffect(() => setPage(1), [query, values, size, rows.length])
@@ -165,7 +200,7 @@ export function DataTable<T>({
               <X aria-hidden size={14} /> {t('table.dtClear')}
             </button>
           ) : null}
-          {toolbar ? <div className="flex flex-wrap items-center gap-2 sm:ml-auto">{toolbar}</div> : null}
+          {toolbar ? <div className="flex flex-wrap items-center gap-2 sm:ml-auto">{typeof toolbar === 'function' ? toolbar(sorted) : toolbar}</div> : null}
         </div>
       ) : null}
 
@@ -197,21 +232,55 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {slice.map((row) => (
-              <tr key={rowKey(row)} className={`group border-b border-slate-100 last:border-0 hover:bg-brand-50/50 ${rowClassName?.(row) ?? ''}`}>
-                {columns.map((column, index) => (
-                  <td
-                    key={column.key}
-                    className={`px-3 py-2.5 align-middle ${index === 0 ? 'sticky left-0 z-[1] bg-white group-hover:bg-[#f3faf6]' : ''} ${column.hideBelow ? HIDE[column.hideBelow] : ''} ${column.className ?? ''}`}
-                  >
-                    {column.cell(row)}
-                  </td>
+            {sections.map((section) => (
+              <Fragment key={section.group?.key ?? 'all'}>
+                {section.group ? (
+                  <tr>
+                    <th colSpan={columns.length} scope="colgroup" className={`border-y p-0 text-left ${section.group.className}`}>
+                      <button
+                        type="button"
+                        aria-expanded={!folded.includes(section.group.key)}
+                        onClick={() => setFolded((all) => (all.includes(section.group!.key) ? all.filter((key) => key !== section.group!.key) : [...all, section.group!.key]))}
+                        className="sticky left-0 inline-flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-bold text-ink"
+                      >
+                        <ChevronRight aria-hidden size={16} className={`shrink-0 transition-transform ${folded.includes(section.group.key) ? '' : 'rotate-90'}`} />
+                        {section.group.icon}
+                        {section.group.label}
+                        <span className="rounded-full bg-white px-2 py-0.5 text-xs tabular-nums">{section.total}</span>
+                      </button>
+                    </th>
+                  </tr>
+                ) : null}
+                {section.rows.map((row) => (
+                  <tr key={rowKey(row)} className={`group border-b border-slate-100 last:border-0 hover:bg-brand-50/50 ${rowClassName?.(row) ?? ''}`}>
+                    {columns.map((column, index) => (
+                      <td
+                        key={column.key}
+                        className={`px-3 py-2.5 align-middle ${index === 0 ? 'sticky left-0 z-[1] bg-white group-hover:bg-[#f3faf6]' : ''} ${column.hideBelow ? HIDE[column.hideBelow] : ''} ${column.className ?? ''}`}
+                      >
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
+                {section.group && section.rows.length > 0 && section.total > section.rows.length ? (
+                  <tr>
+                    <td colSpan={columns.length} className="p-0">
+                      <button
+                        type="button"
+                        onClick={() => setMore((all) => ({ ...all, [section.group!.key]: (all[section.group!.key] ?? 0) + GROUP_STEP }))}
+                        className="sticky left-0 inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3 text-sm font-semibold text-brand-800 underline-offset-2 hover:underline"
+                      >
+                        <ChevronDown aria-hidden size={16} /> {t('table.dtMore', { count: Math.min(GROUP_STEP, section.total - section.rows.length), total: section.total })}
+                      </button>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
             ))}
           </tbody>
         </table>
-        {slice.length === 0 ? (
+        {sorted.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-slate-600">
             <Inbox aria-hidden size={28} className="text-slate-300" />
             {rows.length === 0 ? empty ?? t('table.dtEmpty') : t('table.dtNoMatch')}
@@ -219,7 +288,7 @@ export function DataTable<T>({
         ) : null}
       </div>
 
-      {sorted.length > 0 ? (
+      {sorted.length > 0 && !groups ? (
         <div className="flex flex-col gap-2 border-t border-slate-100 px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3 text-slate-600">
             <span>{t('common.showing', { from: start + 1, to: Math.min(start + size, sorted.length), total: sorted.length })}</span>

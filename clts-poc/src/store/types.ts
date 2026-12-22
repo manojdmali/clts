@@ -44,12 +44,14 @@ export interface Closure {
   byUserId: string
 }
 
-export type Gender = 'female' | 'male' | 'other'
-export type Placement = 'cci' | 'parent' | 'fit_person'
-export type DbtStatus = 'pending' | 'processing' | 'credited'
+/** 'unknown' = not answered yet (drafts and field captures); never assumed on the officer's behalf. */
+export type Gender = 'female' | 'male' | 'other' | 'unknown'
+export type Placement = 'cci' | 'parent' | 'fit_person' | 'transfer'
+/** 'not_due': the benefit is not paid in money (school admission, treatment, training). */
+export type DbtStatus = 'pending' | 'processing' | 'credited' | 'not_due'
 export type SchemeDept = 'education' | 'health' | 'social_welfare' | 'labour'
-export type RescueAgency = 'flying_squad' | 'police' | 'ngo' | 'labour'
-export type Relation = 'mother' | 'father' | 'guardian' | 'relative'
+export type RescueAgency = 'flying_squad' | 'police' | 'ngo' | 'labour' | 'unknown'
+export type Relation = 'mother' | 'father' | 'guardian' | 'relative' | 'unknown'
 
 export interface User {
   id: string
@@ -62,6 +64,28 @@ export interface User {
   posting: string
   postingHi: string
   phone: string
+  /** Only for a child care institution officer: the one institution whose children they see. */
+  institutionId?: string
+  /** A switched-off account cannot sign in. Its name stays on the records it worked on. */
+  active: boolean
+  /** The password was set by the administrator, and the officer has not changed it yet. */
+  tempPassword?: boolean
+  /** An invented officer, made for the demonstration. */
+  sample?: boolean
+}
+
+/** Rules the administrator can change without a new version of the system. */
+export interface Settings {
+  /** Minutes without activity before the officer is signed out. */
+  idleMinutes: number
+  /** Days a case may stay with each officer before it counts as late. */
+  stepDays: { leo: number; ls: number; cwc: number; departments: number }
+  /** Days between follow-up visits, suggested when a visit is recorded. */
+  visitDays: number
+  /** Days after which a child in an institution needs a new care note. */
+  careNoteDays: number
+  /** When the last backup file was made; empty when there has been none. */
+  lastBackupAt: string
 }
 
 export interface District {
@@ -89,6 +113,34 @@ export interface Station {
   districtId: string
   name: string
   nameHi: string
+}
+
+export interface Committee {
+  id: string
+  districtId: string
+  name: string
+  nameHi: string
+  phone: string
+  address: string
+}
+
+export type InstitutionKind = 'childrens_home' | 'open_shelter' | 'adoption_agency' | 'other'
+
+export interface Institution {
+  id: string
+  districtId: string
+  name: string
+  nameHi: string
+  kind: InstitutionKind
+  capacity: number
+  phone: string
+}
+
+export interface Department {
+  id: SchemeDept
+  name: string
+  nameHi: string
+  phone: string
 }
 
 export interface Act {
@@ -123,6 +175,9 @@ export interface RehabEntry {
   sanctionNoteHi: string
   sanctionFile?: string
   dbtStatus: DbtStatus
+  /** The child has received the benefit. The nodal officer keeps the child listed until then. */
+  completed: boolean
+  completedOn: string
 }
 
 export interface LegalEvent {
@@ -136,12 +191,23 @@ export interface LegalEvent {
   fileName?: string
 }
 
+/** One handover of a case from a committee to the committee of another district. */
+export interface CaseTransfer {
+  fromDistrictId: string
+  toDistrictId: string
+  date: string
+  note: string
+  noteHi: string
+  byUserId: string
+}
+
 export interface CwcOrder {
   inquiryNote: string
   inquiryNoteHi: string
-  sirFileName: string
   placement: Placement
   fitPersonName: string
+  /** The institution the child was placed in, for institutional care. */
+  institutionId?: string
   orderDate: string
   cardApproved: boolean
   /** Final order type, as listed in the earlier CLTS (cpmis.org) final-order screen. */
@@ -154,6 +220,7 @@ export interface CwcOrder {
 // Fields carried over from the earlier Bihar CLTS (cpmis.org, Labour Commissioner's 2017 report).
 // ---------------------------------------------------------------------------------------------
 
+export type PhotoReason = 'refused' | 'unwell' | 'no_camera' | 'older'
 export type EducationLevel = 'illiterate' | 'class_1_5' | 'class_6_7' | 'class_8_10' | 'above_10' | 'not_specified'
 export type MaritalStatus = 'unmarried' | 'married' | 'not_specified'
 export type FinalOrderType =
@@ -191,6 +258,10 @@ export interface ChildProfile {
   legacyId: string
   /** Child ID of an earlier rescue of the same child (repeat rescue), if any. */
   previousChildId: string
+  /** The family has no phone, so the number is not missing. */
+  noPhone: boolean
+  /** Why there is no photograph. 'older' marks records made before a photograph was required. */
+  photoReason: PhotoReason | ''
 }
 
 /** CM Relief Fund (₹25,000, annuity-based fixed deposit) tracking. */
@@ -217,14 +288,9 @@ export interface LrdRelief {
   /** ₹5,000 deposited by the State in the District Child Welfare-cum-Rehabilitation Account. */
   dcrwaDeposited: boolean
   dcrwaReason: string
-  /** ₹20,000 from the employer (M.C. Mehta judgment) reached the child's rehabilitation fund. */
-  employerFundBenefited: boolean
-  employerFundReason: string
   /** Minimum Wages Act: back wages claimed and collected (₹). */
   wagesClaimed: number
   wagesCollected: number
-  ipcSections: string
-  otherLaws: string
   cmrf: CmrfRecord
 }
 
@@ -249,6 +315,8 @@ export interface SirRecord {
   status: string
   habits: string
   social: string
+  /** Signed report, if one is uploaded. Optional. */
+  fileName: string
   updatedOn: string
 }
 
@@ -261,7 +329,41 @@ export interface CciNote {
   healthHi: string
   counselling: string
   counsellingHi: string
+  /** Asked since phase 4; older notes do not have them. */
+  behaviour?: string
+  behaviourHi?: string
+  progress?: string
+  progressHi?: string
   fileName?: string
+}
+
+/** 'earlier' marks the single undated note kept before visits were recorded one by one. */
+export type VisitKind = 'home' | 'institution' | 'office' | 'phone' | 'earlier'
+export type LivingWith = 'family' | 'institution' | 'fit_person' | 'not_found' | ''
+
+/** One follow-up visit by the District Child Protection Unit. Visits are added, never overwritten. */
+export interface FollowUpVisit {
+  id: string
+  date: string
+  kind: VisitKind
+  livingWith: LivingWith
+  note: string
+  noteHi: string
+  /** When the next visit is due; empty when no further visit is planned. */
+  nextDate: string
+  byUserId: string
+}
+
+export type RecommendTo = 'dcpu' | 'labour'
+
+/** A recommendation of the Labour Commissioner on one child, and the answer of the office it was sent to. */
+export interface Recommendation {
+  id: string
+  date: string
+  to: RecommendTo
+  text: string
+  byUserId: string
+  answer: { date: string; text: string; byUserId: string } | null
 }
 
 export interface ChildCase {
@@ -288,7 +390,8 @@ export interface ChildCase {
   guardianName: string
   guardianRelation: Relation
   guardianPhone: string
-  familyIncome: number
+  /** Rupees a year; null when the family income is not known. */
+  familyIncome: number | null
   bankAccount: string
   ifsc: string
   status: CaseStatus
@@ -299,18 +402,31 @@ export interface ChildCase {
   compensationStatus: CompensationStatus
   closure: Closure | null
   acts: string[]
+  /** Sections applied, such as "BNS 146", and any law that is not in the list of acts. */
+  lawSections: string
+  otherLaws: string
   legalEvents: LegalEvent[]
+  /** The committee the officer sent the child to at registration, and when. */
+  referral: { districtId: string; date: string }
+  /** Recorded by the committee when the child is produced before it. */
   producedOn: string
   cwc: CwcOrder | null
+  /** Handovers between committees, oldest first. `districtId` is always the district handling the case now. */
+  transfers?: CaseTransfer[]
   rehab: RehabEntry[]
   cciNotes: CciNote[]
-  reintegration: string
-  reintegrationHi: string
+  /** Newest first. */
+  followUps: FollowUpVisit[]
+  /** Newest first. */
+  recommendations: Recommendation[]
   geoLabel: string
   geoLabelHi: string
   lat: number
   lng: number
+  /** Rupees; 0 until the labour superintendent records an amount. With the status and notice, the only compensation record. */
   compensation: number
+  /** The notice sent to the employer. */
+  compensationNotice: { no: string; date: string }
   photoFileName: string
   /** Watermarked photo captured in the field app (small JPEG data URL). */
   photoDataUrl: string
@@ -322,6 +438,8 @@ export interface ChildCase {
   demoLead: boolean
   createdBy: string
   updatedAt: string
+  /** When the case reached its present stage or district. */
+  statusSince: string
   profile: ChildProfile
   relief: LrdRelief
   production: ProductionOrder
@@ -339,6 +457,7 @@ export type AuditAction =
   | 'verify'
   | 'return'
   | 'cwc'
+  | 'transfer'
   | 'card'
   | 'rehab'
   | 'cci'
@@ -352,6 +471,9 @@ export type AuditAction =
   | 'reset'
   | 'navigate'
   | 'master'
+  | 'recommend'
+  | 'user'
+  | 'settings'
 
 export interface AuditEntry {
   id: string
@@ -421,6 +543,8 @@ export interface Persisted {
   audit: AuditEntry[]
   seenAlerts: string[]
   fieldQueue: QueuedRescue[]
+  users: User[]
+  settings: Settings
   locale: Locale
   session: { userId: string; startedAt: string } | null
 }

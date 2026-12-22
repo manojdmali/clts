@@ -4,16 +4,16 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { ArrowLeft, ArrowRight, Download, Eye, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, Users } from 'lucide-react'
 import { canOpen, canSeeReport, dataScope } from '../../app/access.ts'
-import { canViewCase } from '../../store/workflow.ts'
-import { actById, districts, userById } from '../../data/masters.ts'
+import { benefitsPending, canViewCase, lastCareNote, nextVisitOn, visitDue } from '../../store/workflow.ts'
+import { actById, departmentLabel, districts, institutionLabel } from '../../data/masters.ts'
 import { downloadCsvReport, downloadXlsx, printReport, type Report } from '../../lib/export.ts'
 import { formatDateTime, hoursSince, pickText, todayISO } from '../../lib/format.ts'
 import { schemes } from '../../lib/schemes.ts'
 import { useStore } from '../../store/Store.tsx'
-import type { AuditEntry, CaseStatus, ChildCase, Locale } from '../../store/types.ts'
+import type { AuditEntry, CaseStatus, ChildCase, Locale, User } from '../../store/types.ts'
 import { districtLabel } from '../../components/caseUi.tsx'
 import registers from '../../data/registers.json'
-import { EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
+import { compensationReceived, EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
 import { DataTable, type Column } from '../../components/DataTable.tsx'
 import { Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
 import { DetailList, Modal } from '../../components/Modal.tsx'
@@ -39,6 +39,9 @@ export const REPORT_IDS = [
   'wages',
   'cci',
   'middlemen',
+  // Follow-up visits, and what the Labour Commissioner recommended
+  'visits',
+  'recommendations',
   'audit',
 ] as const
 type ReportId = (typeof REPORT_IDS)[number]
@@ -73,7 +76,7 @@ function share(part: number, total: number) {
   return total ? `${Math.round((part / total) * 100)}%` : '0%'
 }
 
-function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Locale, auditRows: AuditEntry[]): Report {
+function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Locale, auditRows: AuditEntry[], users: User[]): Report {
   const name = (item: ChildCase) => pickText(locale, item.name, item.nameHi)
   const district = (item: ChildCase) => districtLabel(item.districtId, locale)
   const title = t(`reports.${id}.title`)
@@ -130,23 +133,24 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
     case 'compensation':
       return {
         title,
-        header: [t('case.id'), t('case.name'), t('case.district'), t('case.employer'), t('reports.amount'), t('compStatus.title')],
+        header: [t('case.id'), t('case.name'), t('case.district'), t('case.employer'), t('reports.amount'), t('compStatus.title'), t('compStatus.noticeNo'), t('compStatus.noticeDate')],
         rows: rows
           .filter((item) => item.compensationStatus !== 'not_due')
-          .map((item) => [item.childId, name(item), district(item), item.employerName, item.compensation, t(`compStatus.${item.compensationStatus}`)]),
+          .map((item) => [item.childId, name(item), district(item), item.employerName, item.compensation, t(`compStatus.${item.compensationStatus}`), item.compensationNotice.no || '—', item.compensationNotice.date || '—']),
       }
     case 'schemes':
       return {
         title,
-        header: [t('reports.scheme'), t('reports.department'), t('reports.recommended'), t('reports.enrolled'), t('reports.credited')],
+        header: [t('reports.scheme'), t('reports.department'), t('reports.recommended'), t('reports.enrolled'), t('reports.credited'), t('reports.completed')],
         rows: schemes.map((scheme) => {
           const entries = rows.flatMap((item) => item.rehab.filter((entry) => entry.schemeId === scheme.id && entry.recommended))
           return [
             pickText(locale, scheme.name, scheme.nameHi),
-            t(`dept.${scheme.department}`),
+            departmentLabel(scheme.department, locale),
             entries.length,
             entries.filter((entry) => entry.enrolled).length,
             entries.filter((entry) => entry.dbtStatus === 'credited').length,
+            entries.filter((entry) => entry.completed).length,
           ]
         }),
       }
@@ -183,7 +187,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
       }
     }
     case 'category': {
-      const categories = ['SC', 'ST', 'OBC', 'EBC', 'General']
+      const categories = ['SC', 'ST', 'OBC', 'EBC', 'General', ...(rows.some((item) => item.caste === 'unknown') ? ['unknown'] : [])]
       return {
         title,
         header: [t('case.caste'), t('reports.children'), t('reports.share')],
@@ -239,16 +243,21 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
     case 'delays':
       return {
         title,
-        header: [t('case.id'), t('case.name'), t('case.district'), t('case.rescueDate'), t('case.produced'), t('reports.hoursToCwc'), t('reports.daysToOrder')],
+        header: [t('case.id'), t('case.name'), t('case.district'), t('case.rescueDate'), t('form.referredOn'), t('case.produced'), t('reports.hoursToCwc'), t('reports.daysToOrder')],
         rows: rows
-          .filter((item) => item.producedOn)
+          // A child not yet produced is a delay too, so registered cases are listed until the committee records the date.
+          .filter((item) => item.producedOn || !['draft', 'closed'].includes(item.status))
           .map((item) => {
+            if (!item.producedOn) {
+              return [item.childId, name(item), district(item), item.rescueDate, item.referral.date || '—', t('reports.awaited'), t('reports.awaited'), t('reports.awaited')]
+            }
             const hours = Math.max(0, Math.round((new Date(item.producedOn).getTime() - new Date(item.rescueDate).getTime()) / 3600000))
             return [
               item.childId,
               name(item),
               district(item),
               item.rescueDate,
+              item.referral.date || '—',
               item.producedOn,
               hours > 24 ? `${hours} (${t('reports.late')})` : hours,
               item.cwc ? days(item.producedOn, item.cwc.orderDate) : t('reports.awaited'),
@@ -281,7 +290,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
       const pkg = rows.filter((item) => item.relief.packageProvided)
       const dcrwa = count((item) => item.relief.dcrwaDeposited)
       const cards = count((item) => Boolean(item.cwc?.cardApproved))
-      const employer = count((item) => item.relief.employerFundBenefited)
+      const employer = rows.filter(compensationReceived)
       return {
         title,
         header: [t('reports.benefit'), t('reports.children'), t('reports.amount')],
@@ -290,7 +299,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
           [t('reports.reliefRows.package'), pkg.length, pkg.reduce((sum, item) => sum + item.relief.packageAmount, 0)],
           [t('reports.reliefRows.dcrwa'), dcrwa, dcrwa * RELIEF.dcrwa],
           [t('reports.reliefRows.cards'), cards, '—'],
-          [t('reports.reliefRows.employer'), employer, employer * RELIEF.employerFund],
+          [t('reports.reliefRows.employer'), employer.length, employer.reduce((sum, item) => sum + item.compensation, 0)],
         ],
       }
     }
@@ -305,10 +314,40 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
     case 'cci':
       return {
         title,
-        header: [t('case.id'), t('case.name'), t('case.district'), t('cwc.orderOn'), t('finalOrder.title'), t('table.stage')],
+        header: [t('case.id'), t('case.name'), t('case.district'), t('cwc.institution'), t('cwc.orderOn'), t('reports.lastCare'), t('table.stage')],
         rows: rows
           .filter((item) => item.cwc && (item.cwc.placement === 'cci' || item.cwc.finalOrderType === 'institutional'))
-          .map((item) => [item.childId, name(item), district(item), item.cwc?.orderDate ?? '', t('finalOrder.institutional'), t(`status.${item.status}`)]),
+          .map((item) => [item.childId, name(item), district(item), institutionLabel(item.cwc?.institutionId, locale) || '—', item.cwc?.orderDate ?? '', lastCareNote(item) || '—', t(`status.${item.status}`)]),
+      }
+    case 'visits':
+      return {
+        title,
+        header: [t('case.id'), t('case.name'), t('case.district'), t('reports.visitCount'), t('reports.lastVisit'), t('dcpu.living'), t('dcpu.next'), t('reports.visitState'), t('reports.benefitsOpen')],
+        rows: rows
+          .filter((item) => ['cwc_ordered', 'rehab_in_progress', 'card_issued', 'monitoring'].includes(item.status))
+          .sort((a, b) => Number(visitDue(b)) - Number(visitDue(a)) || (nextVisitOn(a) || '9999').localeCompare(nextVisitOn(b) || '9999'))
+          .map((item) => {
+            const last = item.followUps[0]
+            return [
+              item.childId,
+              name(item),
+              district(item),
+              item.followUps.length,
+              last?.date || '—',
+              last?.livingWith ? t(`livingWith.${last.livingWith}`) : '—',
+              nextVisitOn(item) || '—',
+              t(visitDue(item) ? 'reports.visitDue' : nextVisitOn(item) ? 'reports.visitPlanned' : 'reports.visitNone'),
+              t(benefitsPending(item) ? 'common.yes' : 'common.no'),
+            ]
+          }),
+      }
+    case 'recommendations':
+      return {
+        title,
+        header: [t('case.id'), t('case.name'), t('case.district'), t('reports.sentOn'), t('recommend.to'), t('recommend.text'), t('reports.answeredOn'), t('recommend.answer')],
+        rows: rows.flatMap((item) =>
+          item.recommendations.map((entry) => [item.childId, name(item), district(item), entry.date, t(`recommend.office.${entry.to}`), entry.text, entry.answer?.date ?? t('recommend.waiting'), entry.answer?.text ?? '—']),
+        ),
       }
     case 'middlemen':
       return {
@@ -327,7 +366,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
         title,
         header: [t('audit.when'), t('audit.who'), t('audit.role'), t('audit.action'), t('audit.what'), t('audit.channel')],
         rows: auditRows.map((item) => {
-          const actor = userById(item.userId)
+          const actor = users.find((person) => person.id === item.userId)
           return [
             formatDateTime(item.at, locale),
             actor ? pickText(locale, actor.name, actor.nameHi) : item.userName,
@@ -345,7 +384,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
 export const REPORT_GROUPS: Array<{ key: string; icon: ComponentType<{ className?: string }>; ids: ReportId[] }> = [
   { key: 'cases', icon: FolderKanban, ids: ['district', 'pending', 'register', 'delays', 'repeat'] },
   { key: 'profile', icon: Users, ids: ['age', 'category', 'education', 'interstate'] },
-  { key: 'rehab', icon: HeartHandshake, ids: ['schemes', 'cardTime', 'relief', 'cmrf', 'cci'] },
+  { key: 'rehab', icon: HeartHandshake, ids: ['schemes', 'cardTime', 'relief', 'cmrf', 'cci', 'visits', 'recommendations'] },
   { key: 'legal', icon: Scale, ids: ['prosecution', 'compensation', 'wages'] },
   { key: 'registers', icon: ShieldCheck, ids: ['middlemen', 'audit'] },
 ]
@@ -358,7 +397,7 @@ function isReportId(value: string): value is ReportId {
 
 /** Cases and activity-log lines this officer may report on: their district, or the state for state roles. */
 function useReportScope(period: Period, districtId: string) {
-  const { user, cases, audit } = useStore()
+  const { user, users, cases, audit } = useStore()
   const visible = useMemo(
     () => (user ? cases.filter((item) => canViewCase(user, item) && inPeriod(item, period) && (!districtId || item.districtId === districtId)) : []),
     [cases, districtId, period, user],
@@ -376,13 +415,19 @@ function useReportScope(period: Period, districtId: string) {
       return Boolean(item.entityId && inDistrict.has(item.entityId))
     })
   }, [audit, cases, districtId, period, user])
-  return { visible, auditRows }
+  return { visible, auditRows, users }
+}
+
+/** An institution's children may come from any district, so its reports are not cut to one. */
+function reportDistrict(user: User | null) {
+  return user && user.role !== 'cci' && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''
 }
 
 function ScopeFilters({ districtId, setDistrictId, period, setPeriod }: { districtId: string; setDistrictId: (id: string) => void; period: Period; setPeriod: (period: Period) => void }) {
   const { t } = useTranslation()
   const { user, locale } = useStore()
   if (!user) return null
+  if (user.role === 'cci') districtId = user.districtId ?? ''
   const own = dataScope(user.role) === 'district'
   const options = own ? districts.filter((item) => item.id === user.districtId) : districts
   return (
@@ -416,11 +461,11 @@ export function ReportsHome() {
   const group = params.get('group') ?? 'all'
   const setGroup = (next: string) => setParams(next === 'all' ? {} : { group: next })
   const [preview, setPreview] = useState<ReportId | null>(null)
-  const { visible, auditRows } = useReportScope('all', user && dataScope(user.role) === 'district' ? user.districtId ?? '' : '')
+  const { visible, auditRows, users } = useReportScope('all', reportDistrict(user))
   const allowed = useMemo(() => (user ? ORDERED.filter((id) => canSeeReport(user.role, id)) : []), [user])
   const built = useMemo(
-    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows)])) as Record<ReportId, Report>,
-    [allowed, visible, t, locale, auditRows],
+    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows, users)])) as Record<ReportId, Report>,
+    [allowed, visible, t, locale, auditRows, users],
   )
   const counts = Object.fromEntries(allowed.map((id) => [id, built[id].rows.length])) as Record<ReportId, number>
   if (!user) return null
@@ -489,6 +534,19 @@ export function ReportsHome() {
           })}
         </div>
       </div>
+
+      <nav aria-label={t('reports.also')} className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-semibold text-slate-600">{t('reports.also')}</span>
+        {[
+          { to: '/app/reports/charts', label: t('reports.charts.title') },
+          ...(canOpen(user.role, 'registers') ? ['middlemen', 'ngos', 'mukhias'].map((tab) => ({ to: `/app/registers?tab=${tab}`, label: t(`registers.tabs.${tab}`) })) : []),
+          ...(canOpen(user.role, 'audit') ? [{ to: '/app/audit', label: t('nav.audit') }] : []),
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 font-semibold text-brand-800 hover:border-brand-600">
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
       {shown.length === 0 ? <Notice>{t('reports.noReportMatch')}</Notice> : null}
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -699,22 +757,22 @@ export function ReportsPage() {
   const { reportId = '' } = useParams()
   const { user, locale, logExport } = useStore()
   const [period, setPeriod] = useState<Period>('all')
-  const [districtId, setDistrictId] = useState(() => (user && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''))
+  const [districtId, setDistrictId] = useState(() => (reportDistrict(user)))
   const [blocked, setBlocked] = useState(false)
   const [rowView, setRowView] = useState<number | null>(null)
   const selected: ReportId = isReportId(reportId) ? reportId : 'district'
-  const { visible, auditRows } = useReportScope(period, districtId)
+  const { visible, auditRows, users } = useReportScope(period, districtId)
   const year = caseYear(visible.map((item) => item.rescueDate))
   const report: Report = useMemo(() => {
     if (!user) return { title: '', header: [], rows: [] }
-    const built = buildReport(selected, visible, t, locale, auditRows)
+    const built = buildReport(selected, visible, t, locale, auditRows, users)
     const stamp = `${t(`reports.period.${period}`)} · ${t('reports.generated', { when: formatDateTime(new Date().toISOString(), locale), name: pickText(locale, user.name, user.nameHi) })}`
     return {
       ...built,
       title: isBreakup(selected) ? `CLTS — ${built.title}` : built.title,
       subtitle: isBreakup(selected) ? `${t('app.name')} · ${t('reports.year', { year })} · ${stamp}` : stamp,
     }
-  }, [auditRows, locale, period, selected, t, user, visible, year])
+  }, [auditRows, locale, period, selected, t, user, users, visible, year])
   if (!user) return null
   if (!isReportId(reportId)) return <Navigate to="/app/reports" replace />
   if (!canSeeReport(user.role, selected)) return <Notice tone="warn">{t('common.notAllowed')}</Notice>

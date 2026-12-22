@@ -19,7 +19,7 @@ export const publishedStats: { value: string; en: string; hi: string }[] = [
 export const purposes: PortalItem[] = [
   { en: 'Rescue the child and produce them before the committee within 24 hours.', hi: 'बच्चे को बचाएँ और 24 घंटे के अंदर समिति के समक्ष प्रस्तुत करें।' },
   { en: 'Keep one case record from the rescue memo to the entitlement card.', hi: 'बचाव ज्ञापन से हकदारी कार्ड तक एक ही अभिलेख रखें।' },
-  { en: 'Open school, health care, shelter, and compensation for the child.', hi: 'बच्चे के लिए विद्यालय, स्वास्थ्य, आश्रय और मुआवजा खोलें।' },
+  { en: 'Open school, health care, shelter, and compensation for the child.', hi: 'बच्चे के लिए विद्यालय, स्वास्थ्य, आश्रय और मुआवज़ा खोलें।' },
   { en: 'Follow the child after the order so the benefit is not lost.', hi: 'आदेश के बाद बच्चे का अनुवर्तन करें ताकि लाभ छूट न जाए।' },
 ]
 

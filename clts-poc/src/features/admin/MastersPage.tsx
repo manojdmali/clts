@@ -1,14 +1,15 @@
-// Master data: add, view, edit and delete districts, blocks, police stations, acts and schemes.
+// Master data: add, view, edit and delete districts, blocks, police stations, committees, institutions, acts and schemes.
 // Deleting is refused while a case, user or other master still points at the row.
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Building2, Eye, Gavel, HandCoins, MapPinned, Pencil, Plus, RotateCcw, Shield, Trash2, type LucideIcon } from 'lucide-react'
+import { Briefcase, Building2, Eye, Gavel, HandCoins, House, MapPinned, Pencil, Plus, RotateCcw, Scale, Shield, Trash2, type LucideIcon } from 'lucide-react'
 import { DataTable, type Column } from '../../components/DataTable.tsx'
 import { DetailList, Modal } from '../../components/Modal.tsx'
 import { Field, Notice, ScreenBar, SelectInput, TextInput } from '../../components/ui.tsx'
-import { users } from '../../data/masters.ts'
+import { departmentLabel } from '../../data/masters.ts'
 import {
+  FIXED_TABLES,
   MASTER_TABLES,
   deleteMasterRow,
   isDefaultRow,
@@ -22,16 +23,20 @@ import {
 } from '../../data/masterStore.ts'
 import { pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
-import type { Act, Block, District, Scheme, SchemeDept, Station } from '../../store/types.ts'
+import type { Act, Block, Committee, Department, District, Institution, InstitutionKind, Scheme, SchemeDept, Station } from '../../store/types.ts'
 
-const ICON: Record<MasterTable, LucideIcon> = { districts: MapPinned, blocks: Building2, stations: Shield, acts: Gavel, schemes: HandCoins }
+const ICON: Record<MasterTable, LucideIcon> = { districts: MapPinned, blocks: Building2, stations: Shield, committees: Scale, institutions: House, departments: Briefcase, acts: Gavel, schemes: HandCoins }
 const DEPTS: SchemeDept[] = ['education', 'health', 'social_welfare', 'labour']
 
-type AnyRow = District | Block | Station | Act | Scheme
+const KINDS: InstitutionKind[] = ['childrens_home', 'open_shelter', 'adoption_agency', 'other']
+/** Lists whose rows belong to a district. */
+const BY_DISTRICT: MasterTable[] = ['blocks', 'stations', 'committees', 'institutions']
+
+type AnyRow = District | Block | Station | Committee | Institution | Department | Act | Scheme
 type Draft = Record<string, string>
 
 /** Editable fields per table: key, label key, kind. */
-function fieldsFor(table: MasterTable): Array<{ key: string; label: string; kind?: 'number' | 'district' | 'dept' | 'area'; required?: boolean }> {
+function fieldsFor(table: MasterTable): Array<{ key: string; label: string; kind?: 'number' | 'district' | 'dept' | 'area' | 'home' | 'phone'; required?: boolean }> {
   switch (table) {
     case 'districts':
       return [
@@ -39,9 +44,6 @@ function fieldsFor(table: MasterTable): Array<{ key: string; label: string; kind
         { key: 'nameHi', label: 'masters.nameHi', required: true },
         { key: 'division', label: 'admin.division', required: true },
         { key: 'divisionHi', label: 'masters.divisionHi' },
-        { key: 'sampleRescues', label: 'masters.sampleRescues', kind: 'number' },
-        { key: 'samplePendingCwc', label: 'masters.samplePending', kind: 'number' },
-        { key: 'sampleRehabRate', label: 'masters.sampleRehab', kind: 'number' },
       ]
     case 'blocks':
     case 'stations':
@@ -49,6 +51,29 @@ function fieldsFor(table: MasterTable): Array<{ key: string; label: string; kind
         { key: 'districtId', label: 'case.district', kind: 'district', required: true },
         { key: 'name', label: 'masters.nameEn', required: true },
         { key: 'nameHi', label: 'masters.nameHi', required: true },
+      ]
+    case 'committees':
+      return [
+        { key: 'districtId', label: 'case.district', kind: 'district', required: true },
+        { key: 'name', label: 'masters.nameEn', required: true },
+        { key: 'nameHi', label: 'masters.nameHi', required: true },
+        { key: 'phone', label: 'profile.phone', kind: 'phone' },
+        { key: 'address', label: 'masters.address' },
+      ]
+    case 'institutions':
+      return [
+        { key: 'districtId', label: 'case.district', kind: 'district', required: true },
+        { key: 'name', label: 'masters.nameEn', required: true },
+        { key: 'nameHi', label: 'masters.nameHi', required: true },
+        { key: 'kind', label: 'masters.kind', kind: 'home', required: true },
+        { key: 'capacity', label: 'masters.capacity', kind: 'number', required: true },
+        { key: 'phone', label: 'profile.phone', kind: 'phone' },
+      ]
+    case 'departments':
+      return [
+        { key: 'name', label: 'masters.nameEn', required: true },
+        { key: 'nameHi', label: 'masters.nameHi', required: true },
+        { key: 'phone', label: 'profile.phone', kind: 'phone' },
       ]
     case 'acts':
       return [
@@ -68,14 +93,14 @@ function fieldsFor(table: MasterTable): Array<{ key: string; label: string; kind
 
 function blankDraft(table: MasterTable): Draft {
   const draft: Draft = {}
-  for (const field of fieldsFor(table)) draft[field.key] = field.kind === 'number' ? '0' : field.kind === 'dept' ? 'education' : ''
-  if (table === 'blocks' || table === 'stations') draft.districtId = masterRows('districts')[0]?.id ?? ''
+  for (const field of fieldsFor(table)) draft[field.key] = field.kind === 'number' ? '0' : field.kind === 'dept' ? 'education' : field.kind === 'home' ? 'childrens_home' : ''
+  if (BY_DISTRICT.includes(table)) draft.districtId = masterRows('districts')[0]?.id ?? ''
   return draft
 }
 
 export function MastersPage() {
   const { t } = useTranslation()
-  const { user, cases, locale, logMaster } = useStore()
+  const { user, users, cases, locale, logMaster } = useStore()
   useMasterVersion()
   const [table, setTable] = useState<MasterTable>('districts')
   const [viewing, setViewing] = useState<AnyRow | null>(null)
@@ -99,9 +124,21 @@ export function MastersPage() {
       add(t('masters.useUsers'), users.filter((item) => item.districtId === id).length)
       add(t('admin.blocks'), masterRows('blocks').filter((item) => item.districtId === id).length)
       add(t('admin.stations'), masterRows('stations').filter((item) => item.districtId === id).length)
+      add(t('admin.committees'), masterRows('committees').filter((item) => item.districtId === id).length)
+      add(t('admin.institutions'), masterRows('institutions').filter((item) => item.districtId === id).length)
     }
     if (kind === 'blocks') add(t('masters.useCases'), cases.filter((item) => item.blockId === id).length)
     if (kind === 'stations') add(t('masters.useCases'), cases.filter((item) => item.stationId === id).length)
+    if (kind === 'committees') {
+      const districtId = masterRows('committees').find((item) => item.id === id)?.districtId
+      add(t('masters.useCases'), cases.filter((item) => item.referral.districtId === districtId || item.districtId === districtId).length)
+      add(t('masters.useUsers'), users.filter((item) => item.role === 'cwc' && item.districtId === districtId).length)
+    }
+    if (kind === 'institutions') {
+      add(t('masters.useCases'), cases.filter((item) => item.cwc?.institutionId === id).length)
+      add(t('masters.useUsers'), users.filter((item) => item.institutionId === id).length)
+    }
+    if (kind === 'departments') add(t('admin.schemes'), masterRows('schemes').filter((item) => item.department === id).length)
     if (kind === 'acts') add(t('masters.useCases'), cases.filter((item) => item.acts.includes(id)).length)
     if (kind === 'schemes') add(t('masters.useCases'), cases.filter((item) => item.rehab.some((entry) => entry.schemeId === id)).length)
     return found
@@ -110,6 +147,8 @@ export function MastersPage() {
   const rows = masterRows(table) as AnyRow[]
   const counts = Object.fromEntries(MASTER_TABLES.map((key) => [key, masterRows(key).length])) as Record<MasterTable, number>
   const label = (row: AnyRow) => pickText(locale, row.name, row.nameHi)
+  const living = (id: string) => cases.filter((item) => item.status !== 'closed' && item.cwc?.placement === 'cci' && item.cwc.institutionId === id).length
+  const fixed = FIXED_TABLES.includes(table)
   const usedCount = (row: AnyRow) => usage(table, row.id).reduce((sum, [, n]) => sum + n, 0)
 
   const columns = useMemo(() => {
@@ -129,16 +168,24 @@ export function MastersPage() {
       { key: 'id', header: t('masters.code'), sort: (row) => row.id, cell: (row) => <span className="font-mono text-xs text-slate-600">{row.id}</span>, hideBelow: 'md' },
     ]
     if (table === 'districts') {
-      base.push(
-        { key: 'division', header: t('admin.division'), sort: (row) => (row as District).division, search: (row) => `${(row as District).division} ${(row as District).divisionHi}`, cell: (row) => pickText(locale, (row as District).division, (row as District).divisionHi) },
-        { key: 'rescues', header: t('masters.sampleRescues'), sort: (row) => (row as District).sampleRescues, cell: (row) => <span className="tabular-nums">{(row as District).sampleRescues}</span>, hideBelow: 'lg' },
-      )
+      base.push({ key: 'division', header: t('admin.division'), sort: (row) => (row as District).division, search: (row) => `${(row as District).division} ${(row as District).divisionHi}`, cell: (row) => pickText(locale, (row as District).division, (row as District).divisionHi) })
     }
-    if (table === 'blocks' || table === 'stations') {
+    if (BY_DISTRICT.includes(table)) {
       base.push({ key: 'district', header: t('case.district'), sort: (row) => districtName((row as Block).districtId), search: (row) => districtName((row as Block).districtId), cell: (row) => districtName((row as Block).districtId) })
     }
+    if (table === 'institutions') {
+      base.push(
+        { key: 'kind', header: t('masters.kind'), sort: (row) => (row as Institution).kind, cell: (row) => t(`institutionKind.${(row as Institution).kind}`), hideBelow: 'md' },
+        {
+          key: 'places',
+          header: t('masters.placesUsed'),
+          sort: (row) => living(row.id),
+          cell: (row) => <span className={`tabular-nums ${living(row.id) > (row as Institution).capacity ? 'font-bold text-red-800' : ''}`}>{living(row.id)} / {(row as Institution).capacity}</span>,
+        },
+      )
+    }
     if (table === 'schemes') {
-      base.push({ key: 'dept', header: t('masters.department'), sort: (row) => (row as Scheme).department, cell: (row) => t(`dept.${(row as Scheme).department}`) })
+      base.push({ key: 'dept', header: t('masters.department'), sort: (row) => (row as Scheme).department, cell: (row) => departmentLabel((row as Scheme).department, locale) })
     }
     base.push(
       {
@@ -175,16 +222,18 @@ export function MastersPage() {
             <IconButton label={t('masters.edit')} onClick={() => openEdit(row)}>
               <Pencil size={16} aria-hidden />
             </IconButton>
-            <IconButton label={t('masters.delete')} tone="danger" onClick={() => setRemoving(row)}>
-              <Trash2 size={16} aria-hidden />
-            </IconButton>
+            {fixed ? null : (
+              <IconButton label={t('masters.delete')} tone="danger" onClick={() => setRemoving(row)}>
+                <Trash2 size={16} aria-hidden />
+              </IconButton>
+            )}
           </span>
         ),
       },
     )
     return base
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, locale, t, cases, counts.districts, counts.blocks, counts.stations])
+  }, [table, locale, t, cases, users, counts.districts, counts.blocks, counts.stations])
 
   if (!user) return null
 
@@ -204,16 +253,17 @@ export function MastersPage() {
     const clean: Record<string, unknown> = { ...(row ?? {}) }
     for (const field of fieldsFor(table)) clean[field.key] = field.kind === 'number' ? Number(draft[field.key] || 0) : draft[field.key].trim()
     if (table === 'districts') {
-      const rate = Number(clean.sampleRehabRate)
-      if (rate < 0 || rate > 100) return setProblem(t('masters.rateRange'))
       clean.divisionHi = clean.divisionHi || clean.division
-      if (!row) Object.assign(clean, { x: 50, y: 50 })
+      if (!row) Object.assign(clean, { x: 50, y: 50, sampleRescues: 0, sampleRehabRate: 0, samplePendingCwc: 0 })
     }
     if (table === 'schemes' && !row) Object.assign(clean, { rule: {}, reason: clean.reason || '', reasonHi: clean.reasonHi || clean.reason || '' })
+    if (table === 'committees' && masterRows('committees').some((item) => item.id !== row?.id && item.districtId === clean.districtId)) return setProblem(t('masters.oneCommittee'))
+    if (draft.phone?.trim() && !/^\d{5,12}$/.test(draft.phone.trim())) return setProblem(t('masters.badPhone'))
     const duplicate = rows.find((item) => item.id !== row?.id && item.name.trim().toLowerCase() === String(clean.name).toLowerCase() && (!('districtId' in item) || (item as Block).districtId === clean.districtId))
     if (duplicate) return setProblem(t('masters.duplicate', { name: duplicate.name }))
     if (!row) {
-      const prefix = table === 'blocks' || table === 'stations' ? `${table === 'blocks' ? 'blk' : 'ps'}-${clean.districtId}` : ''
+      const short = { blocks: 'blk', stations: 'ps', committees: 'cwc', institutions: 'cci' }[table as string]
+      const prefix = short ? `${short}-${clean.districtId}` : ''
       clean.id = newMasterId(table, String(clean.name), prefix)
     }
     saveMasterRow(table, clean as never, row?.id)
@@ -248,7 +298,7 @@ export function MastersPage() {
         </Notice>
       ) : null}
 
-      <div role="tablist" aria-label={t('admin.mastersTitle')} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div role="tablist" aria-label={t('admin.mastersTitle')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MASTER_TABLES.map((key) => {
           const TabIcon = ICON[key]
           const active = table === key
@@ -282,7 +332,7 @@ export function MastersPage() {
         columns={columns}
         searchPlaceholder={t('masters.searchIn', { table: t(`admin.${table}`).toLowerCase() })}
         filters={
-          table === 'blocks' || table === 'stations'
+          BY_DISTRICT.includes(table)
             ? [
                 {
                   key: 'district',
@@ -301,7 +351,7 @@ export function MastersPage() {
                   },
                 ]
               : table === 'schemes'
-                ? [{ key: 'dept', label: t('masters.department'), options: DEPTS.map((value) => ({ value, label: t(`dept.${value}`) })), test: (row, value) => (row as Scheme).department === value }]
+                ? [{ key: 'dept', label: t('masters.department'), options: DEPTS.map((value) => ({ value, label: departmentLabel(value, locale) })), test: (row, value) => (row as Scheme).department === value }]
                 : []
         }
         toolbar={
@@ -311,9 +361,11 @@ export function MastersPage() {
                 <RotateCcw size={15} aria-hidden /> {t('masters.restore')}
               </button>
             ) : null}
-            <button type="button" className={`${btn} bg-brand-700 text-white hover:bg-brand-800`} onClick={() => openEdit(null)}>
-              <Plus size={16} aria-hidden /> {t('masters.add', { table: t(`masters.one.${table}`) })}
-            </button>
+            {fixed ? null : (
+              <button type="button" className={`${btn} bg-brand-700 text-white hover:bg-brand-800`} onClick={() => openEdit(null)}>
+                <Plus size={16} aria-hidden /> {t('masters.add', { table: t(`masters.one.${table}`) })}
+              </button>
+            )}
           </>
         }
         minWidth="46rem"
@@ -353,7 +405,7 @@ export function MastersPage() {
                 [t('masters.code'), <span className="font-mono">{viewing.id}</span>],
                 ...fieldsFor(table).map((field): [string, ReactNode] => {
                   const value = String((viewing as unknown as Record<string, unknown>)[field.key] ?? '')
-                  return [t(field.label), field.kind === 'district' ? districtName(value) : field.kind === 'dept' ? t(`dept.${value}`) : value]
+                  return [t(field.label), field.kind === 'district' ? districtName(value) : field.kind === 'dept' ? departmentLabel(value as SchemeDept, locale) : field.kind === 'home' ? t(`institutionKind.${value}`) : value || t('common.notRecorded')]
                 }),
                 [t('masters.origin'), isDefaultRow(table, viewing.id) ? t('masters.shipped') : t('masters.added')],
               ]}
@@ -430,7 +482,19 @@ export function MastersPage() {
                     <SelectInput value={value} onChange={(event) => set(event.target.value)}>
                       {DEPTS.map((item) => (
                         <option key={item} value={item}>
-                          {t(`dept.${item}`)}
+                          {departmentLabel(item, locale)}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </Field>
+                )
+              if (field.kind === 'home')
+                return (
+                  <Field key={field.key} label={text}>
+                    <SelectInput value={value} onChange={(event) => set(event.target.value)}>
+                      {KINDS.map((item) => (
+                        <option key={item} value={item}>
+                          {t(`institutionKind.${item}`)}
                         </option>
                       ))}
                     </SelectInput>

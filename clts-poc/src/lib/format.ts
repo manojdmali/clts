@@ -24,6 +24,13 @@ export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
+/** The date a number of days after another, as YYYY-MM-DD. */
+export function addDays(iso: string, days: number) {
+  const date = parseDay(iso)
+  date.setDate(date.getDate() + days)
+  return todayISO(date)
+}
+
 export function hoursSince(isoDate: string, now = new Date()) {
   if (!isoDate) return 0
   return (now.getTime() - parseDay(isoDate).getTime()) / 36e5

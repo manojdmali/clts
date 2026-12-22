@@ -1,478 +1,524 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+// Registration in four steps and a last check. Every step is saved as a draft, and errors show beside the field.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
-import { acts, blocksFor, stationsFor } from '../../data/masters.ts'
-import { districts } from '../../data/masters.ts'
+import { ArrowLeft, ArrowRight, Check, Link2, Printer, ScanLine } from 'lucide-react'
+import { acts, blocksFor, districts, stationsFor, committeeLabel } from '../../data/masters.ts'
 import { agencies, castes, memoScan, religions } from '../../data/memoScan.ts'
-import { ageFromDob, pickText, todayISO } from '../../lib/format.ts'
+import { ageFromDob, formatDate, formatMoney, pickText } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
+import { findEarlier } from '../../lib/repeat.ts'
 import { useStore } from '../../store/Store.tsx'
-import { canEditRegistration } from '../../store/workflow.ts'
+import { canEditRegistration, canViewCase } from '../../store/workflow.ts'
 import type { ChildCase, ChildProfile, EducationLevel, Gender, MaritalStatus, Relation, RescueAgency } from '../../store/types.ts'
-import { EDUCATION_LEVELS, HOME_STATE, MARITAL_STATUSES, blankProfile } from '../../store/records.ts'
-import { BrandLogo } from '../../components/Brand.tsx'
-import { Button, Field, FileField, Notice, SelectInput, TextInput } from '../../components/ui.tsx'
+import { EDUCATION_LEVELS, MARITAL_STATUSES, PHOTO_REASONS, blankProfile } from '../../store/records.ts'
+import { Fold, districtLabel } from '../../components/caseUi.tsx'
+import { Button, DetailGrid, Field, FileField, Notice, SelectInput, TextInput } from '../../components/ui.tsx'
 import { PhotoCapture, shrinkImage } from '../../components/PhotoCapture.tsx'
-import { Check, MapPin, Paperclip, Printer, ScanLine, UserRound, Users } from 'lucide-react'
 
 interface FormState {
   name: string
-  nameHi: string
   dob: string
   age: string
-  gender: Gender
+  /** '' = not answered yet. */
+  gender: Gender | ''
   religion: string
   caste: string
   aadhaarLast4: string
   rescueDate: string
   rescuePlace: string
-  rescuePlaceHi: string
   districtId: string
   blockId: string
   stationId: string
   employerName: string
   natureOfWork: string
-  natureOfWorkHi: string
-  rescueAgency: RescueAgency
+  rescueAgency: RescueAgency | ''
   guardianName: string
-  guardianRelation: Relation
+  guardianRelation: Relation | ''
   guardianPhone: string
   familyIncome: string
   bankAccount: string
   ifsc: string
   firNo: string
   acts: string[]
-  producedOn: string
-  geoLabel: string
-  geoLabelHi: string
-  lat: number
-  lng: number
-  compensation: string
+  lawSections: string
+  otherLaws: string
+  referredOn: string
   photoFileName: string
   photoDataUrl: string
   memoFileName: string
   firFileName: string
   source: ChildCase['source']
-  /** Registration details from the earlier CLTS single registration form. */
   profile: ChildProfile
 }
 
+const STEPS = ['child', 'rescue', 'family', 'legal', 'check'] as const
+type Step = (typeof STEPS)[number]
+type Errors = Partial<Record<string, string>>
+
 const relations: Relation[] = ['mother', 'father', 'guardian', 'relative']
 
-function blank(): FormState {
+/** An empty form. Only the officer's own district is filled in; nothing about the child is assumed. */
+function blank(districtId: string): FormState {
   return {
     name: '',
-    nameHi: '',
     dob: '',
     age: '',
-    gender: 'female',
-    religion: 'hindu',
-    caste: 'SC',
+    gender: '',
+    religion: '',
+    caste: '',
     aadhaarLast4: '',
-    rescueDate: todayISO(),
+    rescueDate: '',
     rescuePlace: '',
-    rescuePlaceHi: '',
-    districtId: 'gaya',
-    blockId: 'gaya-sadar',
-    stationId: 'ps-gaya',
+    districtId,
+    blockId: '',
+    stationId: '',
     employerName: '',
     natureOfWork: '',
-    natureOfWorkHi: '',
-    rescueAgency: 'flying_squad',
+    rescueAgency: '',
     guardianName: '',
-    guardianRelation: 'mother',
+    guardianRelation: '',
     guardianPhone: '',
     familyIncome: '',
     bankAccount: '',
     ifsc: '',
     firNo: '',
     acts: ['clpra'],
-    producedOn: todayISO(),
-    geoLabel: 'Sample location',
-    geoLabelHi: 'नमूना स्थान',
-    lat: 24.79,
-    lng: 85,
-    compensation: '20000',
+    lawSections: '',
+    otherLaws: '',
+    referredOn: '',
     photoFileName: '',
     photoDataUrl: '',
     memoFileName: '',
     firFileName: '',
     source: 'manual',
-    profile: blankProfile(),
+    profile: { ...blankProfile(), maritalStatus: 'not_specified' },
+  }
+}
+
+function fromCase(existing: ChildCase, locale: 'en' | 'hi'): FormState {
+  // In a draft, "not known" means the question is still open.
+  const answered = <V extends string>(value: V): V | '' => (existing.status === 'draft' && value === 'unknown' ? '' : value)
+  return {
+    name: pickText(locale, existing.name, existing.nameHi),
+    dob: existing.dob,
+    age: existing.age ? String(existing.age) : '',
+    gender: answered(existing.gender),
+    religion: answered(existing.religion),
+    caste: answered(existing.caste),
+    aadhaarLast4: existing.aadhaarLast4,
+    rescueDate: existing.rescueDate,
+    rescuePlace: pickText(locale, existing.rescuePlace, existing.rescuePlaceHi),
+    districtId: existing.districtId,
+    blockId: existing.blockId,
+    stationId: existing.stationId,
+    employerName: existing.employerName,
+    natureOfWork: pickText(locale, existing.natureOfWork, existing.natureOfWorkHi),
+    rescueAgency: answered(existing.rescueAgency),
+    guardianName: existing.guardianName,
+    guardianRelation: answered(existing.guardianRelation),
+    guardianPhone: existing.guardianPhone,
+    familyIncome: existing.familyIncome == null ? '' : String(existing.familyIncome),
+    bankAccount: existing.bankAccount,
+    ifsc: existing.ifsc,
+    firNo: existing.firNo,
+    acts: existing.acts.length ? existing.acts : ['clpra'],
+    lawSections: existing.lawSections,
+    otherLaws: existing.otherLaws,
+    referredOn: existing.referral.date,
+    photoFileName: existing.photoFileName,
+    photoDataUrl: existing.photoDataUrl,
+    memoFileName: existing.memoFileName,
+    firFileName: existing.firFileName,
+    source: existing.source,
+    profile: { ...existing.profile, dobAvailable: Boolean(existing.dob) || (existing.profile.dobAvailable && !existing.age) },
   }
 }
 
 function resolvedAge(form: FormState) {
-  if (form.dob) return ageFromDob(form.dob)
+  if (form.profile.dobAvailable) return form.dob ? Math.max(0, ageFromDob(form.dob)) : 0
   const age = Number(form.age)
   return Number.isFinite(age) ? age : 0
 }
 
+/** What is still wrong in one step: field name → message key. For now any date is accepted; a date only has to be filled in. */
+function stepErrors(step: Step, form: FormState, cases: ChildCase[]): Errors {
+  const errors: Errors = {}
+  if (step === 'child') {
+    const age = resolvedAge(form)
+    if (!form.name.trim()) errors.name = 'errors.name'
+    if (form.profile.dobAvailable) {
+      if (!form.dob) errors.age = 'errors.dob'
+    } else if (age < 1 || age > 17) errors.age = 'errors.age'
+    if (!form.gender) errors.gender = 'errors.gender'
+    if (!form.religion) errors.religion = 'errors.religion'
+    if (!form.caste) errors.caste = 'errors.caste'
+    if (form.aadhaarLast4 && !/^\d{4}$/.test(form.aadhaarLast4)) errors.aadhaar = 'errors.aadhaar'
+    if (!form.photoDataUrl && !form.photoFileName && !form.profile.photoReason) errors.photo = 'errors.photo'
+    const earlier = form.profile.previousChildId.trim()
+    if (earlier && !cases.some((item) => item.childId === earlier || item.profile.legacyId === earlier)) errors.previous = 'errors.previous'
+  }
+  if (step === 'rescue') {
+    if (!form.rescueDate) errors.rescueDate = 'errors.rescueDate'
+    if (!form.districtId) errors.district = 'errors.district'
+    if (!form.rescuePlace.trim()) errors.place = 'errors.rescuePlace'
+    if (!form.employerName.trim()) errors.employer = 'errors.employer'
+    if (!form.natureOfWork.trim()) errors.work = 'errors.work'
+    if (!form.rescueAgency) errors.agency = 'errors.agency'
+  }
+  if (step === 'family') {
+    if (!form.guardianName.trim()) errors.guardian = 'errors.guardian'
+    if (!form.guardianRelation) errors.relation = 'errors.relation'
+    if (!form.profile.noPhone && !/^\d{10}$/.test(form.guardianPhone)) errors.phone = 'errors.phone'
+    if (!form.profile.village.trim()) errors.village = 'errors.village'
+    if (!form.profile.homeDistrict.trim()) errors.homeDistrict = 'errors.homeDistrict'
+    if (form.profile.pincode && !/^\d{6}$/.test(form.profile.pincode)) errors.pincode = 'errors.pincode'
+    if (form.familyIncome && !/^\d+$/.test(form.familyIncome)) errors.income = 'errors.income'
+  }
+  if (step === 'legal') {
+    if (form.acts.length === 0) errors.acts = 'errors.acts'
+    if (!form.referredOn) errors.referredOn = 'errors.referredOn'
+  }
+  return errors
+}
+
 export function CaseForm() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { id } = useParams()
-  const { user, cases, locale, saveCase } = useStore()
+  const { user, cases } = useStore()
   const existing = cases.find((item) => item.id === id)
-  const [scanned, setScanned] = useState(existing?.source === 'memo_scan')
-  const [errors, setErrors] = useState<string[]>([])
-  const [form, setForm] = useState<FormState>(() => {
-    if (!existing) return blank()
+  // A labour extension officer registers children; the administrator may also open the form to demonstrate it.
+  const allowed = user && (existing ? canEditRegistration(user, existing) || (user.role === 'admin' && existing.createdBy === user.id && !existing.locked) : !id && ['leo', 'admin'].includes(user.role))
+  if (!allowed) return <Notice tone="warn">{t('common.notAllowed')}</Notice>
+  return <Registration key={existing?.id ?? 'new'} existing={existing} />
+}
+
+function Registration({ existing }: { existing?: ChildCase }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { user, cases, locale, saveCase } = useStore()
+  const [params, setParams] = useSearchParams()
+  const [form, setForm] = useState<FormState>(() => (existing ? fromCase(existing, locale) : blank(user?.districtId ?? '')))
+  const [saved, setSaved] = useState(() => JSON.stringify(form))
+  // The first save gives the form its own address: what was already checked comes along.
+  const carried = useLocation().state as { attempted?: Step[]; notSame?: string[] } | null
+  const [attempted, setAttempted] = useState<Step[]>(carried?.attempted ?? [])
+  const [notSame, setNotSame] = useState<string[]>(carried?.notSame ?? [])
+  const top = useRef<HTMLHeadingElement>(null)
+  const correcting = existing?.status === 'registered'
+
+  const problems = Object.fromEntries(STEPS.map((item) => [item, stepErrors(item, form, cases)])) as Record<Step, Errors>
+  const complete = (item: Step) => Object.keys(problems[item]).length === 0
+  const [firstStep] = useState<Step>(() => (!existing ? 'child' : correcting ? 'check' : (STEPS.find((item) => !complete(item)) ?? 'check')))
+  const asked = params.get('step') as Step | null
+  const step: Step = asked && STEPS.includes(asked) ? asked : firstStep
+  const index = STEPS.indexOf(step)
+  const errors = attempted.includes(step) ? problems[step] : {}
+  const age = resolvedAge(form)
+
+  // A new step starts at its heading, for the eye and for a screen reader.
+  useEffect(() => {
+    if (!asked) return
+    top.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }, [asked])
+
+  const matches = useMemo(
+    () => findEarlier({ ...form, id: existing?.id, age: resolvedAge(form) }, cases).filter((item) => !notSame.includes(item.id)),
+    [cases, existing?.id, form, notSame],
+  )
+  const linked = form.profile.previousChildId.trim()
+
+  const update = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }))
+  const updateProfile = (patch: Partial<ChildProfile>) => setForm((current) => ({ ...current, profile: { ...current.profile, ...patch } }))
+  const show = (key: string) => (errors[key] ? t(errors[key]) : undefined)
+
+  function fields() {
+    // Text typed once serves both languages. An untouched record keeps the Hindi it already has.
+    const both = (typed: string, en = '', hi = ''): [string, string] => (typed === pickText(locale, en, hi) && en ? [en, hi] : [typed.trim(), typed.trim()])
+    const [name, nameHi] = both(form.name, existing?.name, existing?.nameHi)
+    const [rescuePlace, rescuePlaceHi] = both(form.rescuePlace, existing?.rescuePlace, existing?.rescuePlaceHi)
+    const [natureOfWork, natureOfWorkHi] = both(form.natureOfWork, existing?.natureOfWork, existing?.natureOfWorkHi)
+    const { referredOn, ...rest } = form
+    const earlier = cases.find((item) => linked && (item.childId === linked || item.profile.legacyId === linked))
     return {
-      name: existing.name,
-      nameHi: existing.nameHi,
-      dob: existing.dob,
-      age: String(existing.age),
-      gender: existing.gender,
-      religion: existing.religion,
-      caste: existing.caste,
-      aadhaarLast4: existing.aadhaarLast4,
-      rescueDate: existing.rescueDate,
-      rescuePlace: existing.rescuePlace,
-      rescuePlaceHi: existing.rescuePlaceHi,
-      districtId: existing.districtId,
-      blockId: existing.blockId,
-      stationId: existing.stationId,
-      employerName: existing.employerName,
-      natureOfWork: existing.natureOfWork,
-      natureOfWorkHi: existing.natureOfWorkHi,
-      rescueAgency: existing.rescueAgency,
-      guardianName: existing.guardianName,
-      guardianRelation: existing.guardianRelation,
-      guardianPhone: existing.guardianPhone,
-      familyIncome: String(existing.familyIncome),
-      bankAccount: existing.bankAccount,
-      ifsc: existing.ifsc,
-      firNo: existing.firNo,
-      acts: existing.acts.length ? existing.acts : ['clpra'],
-      producedOn: existing.producedOn,
-      geoLabel: existing.geoLabel,
-      geoLabelHi: existing.geoLabelHi,
-      lat: existing.lat,
-      lng: existing.lng,
-      compensation: String(existing.compensation),
-      photoFileName: existing.photoFileName,
-      photoDataUrl: existing.photoDataUrl,
-      memoFileName: existing.memoFileName,
-      firFileName: existing.firFileName,
-      source: existing.source,
-      profile: existing.profile,
+      ...rest,
+      name,
+      nameHi,
+      rescuePlace,
+      rescuePlaceHi,
+      natureOfWork,
+      natureOfWorkHi,
+      dob: form.profile.dobAvailable ? form.dob : '',
+      age,
+      gender: form.gender || ('unknown' as const),
+      religion: form.religion || 'unknown',
+      caste: form.caste || 'unknown',
+      rescueAgency: form.rescueAgency || ('unknown' as const),
+      guardianRelation: form.guardianRelation || ('unknown' as const),
+      guardianPhone: form.profile.noPhone ? '' : form.guardianPhone,
+      familyIncome: form.familyIncome.trim() ? Number(form.familyIncome) : null,
+      profile: {
+        ...form.profile,
+        previousChildId: earlier?.childId ?? linked,
+        photoReason: form.photoDataUrl || form.photoFileName ? ('' as const) : form.profile.photoReason,
+      },
+      referral: { districtId: form.districtId, date: referredOn },
+      // Recorded later: the location by the field app, production by the committee, the amount by the labour superintendent.
+      geoLabel: existing?.geoLabel ?? '',
+      geoLabelHi: existing?.geoLabelHi ?? '',
+      lat: existing?.lat ?? 0,
+      lng: existing?.lng ?? 0,
+      producedOn: existing?.producedOn ?? '',
+      compensation: existing?.compensation ?? 0,
     }
-  })
-
-  const blocks = useMemo(() => blocksFor(form.districtId), [form.districtId])
-  const stations = useMemo(() => stationsFor(form.districtId), [form.districtId])
-  const duplicates = useMemo(() => {
-    const name = form.name.trim().toLowerCase()
-    if (name.length < 2 || !form.dob || !form.districtId) return []
-    return cases.filter(
-      (item) =>
-        item.id !== existing?.id &&
-        item.districtId === form.districtId &&
-        item.dob === form.dob &&
-        item.name.trim().toLowerCase() === name,
-    )
-  }, [cases, existing?.id, form.districtId, form.dob, form.name])
-  // A labour enforcement officer registers children; the super administrator may also open the form to demonstrate it.
-  const mayRegister = user?.role === 'leo' || (user?.role === 'admin' && !existing)
-  if (!user || !mayRegister || (existing && !canEditRegistration(user, existing)) || (id && !existing)) {
-    return <Notice tone="warn">{t('common.notAllowed')}</Notice>
   }
 
-  function update(patch: Partial<FormState>) {
-    setForm((current) => ({ ...current, ...patch }))
+  /** Saves what is typed. A registered record stays registered; anything else is a draft. */
+  function keep() {
+    const now = JSON.stringify(form)
+    if (now === saved && existing) return existing.id
+    const result = saveCase({ draft: !correcting, fields: fields() }, existing?.id)
+    if (result) setSaved(now)
+    return result?.id
   }
 
-  function updateProfile(patch: Partial<ChildProfile>) {
-    setForm((current) => ({ ...current, profile: { ...current.profile, ...patch } }))
+  function focusError() {
+    setTimeout(() => document.querySelector<HTMLElement>('[data-invalid] :is(input:not([type=file]), select, button)')?.focus(), 50)
   }
 
-  function validate(mode: 'draft' | 'full') {
-    const next: string[] = []
-    const age = resolvedAge(form)
-    if (!form.name.trim()) next.push('errors.name')
-    if (mode === 'draft') return next
-    if (age < 1 || age > 17) next.push('errors.age')
-    if (!form.rescueDate) next.push('errors.rescueDate')
-    if (!form.rescuePlace.trim()) next.push('errors.rescuePlace')
-    if (!form.employerName.trim()) next.push('errors.employer')
-    if (!form.natureOfWork.trim()) next.push('errors.work')
-    if (!form.producedOn) next.push('errors.produced')
-    if (!form.guardianName.trim()) next.push('errors.guardian')
-    if (form.aadhaarLast4 && !/^\d{4}$/.test(form.aadhaarLast4)) next.push('errors.aadhaar')
-    if (form.guardianPhone && !/^\d{10}$/.test(form.guardianPhone)) next.push('errors.phone')
-    if (form.profile.pincode && !/^\d{6}$/.test(form.profile.pincode)) next.push('errors.pincode')
-    if (form.familyIncome !== '' && Number.isNaN(Number(form.familyIncome))) next.push('errors.income')
-    return next
+  function go(next: Step, check: boolean) {
+    if (check) setAttempted((current) => [...new Set([...current, step])])
+    const blocked = check && !complete(step)
+    // A record that is already registered is only saved when the step is right.
+    if (!form.name.trim() || (correcting && !complete(step))) {
+      setAttempted((current) => [...new Set([...current, form.name.trim() ? step : ('child' as const)])])
+      if (step !== 'child' && !form.name.trim()) setParams({ step: 'child' })
+      return focusError()
+    }
+    const savedId = keep()
+    if (!savedId) return
+    const target = blocked ? step : next
+    if (!existing) navigate(`/app/cases/${savedId}/edit?step=${target}`, { replace: true, state: { attempted: blocked ? [step] : [], notSame } })
+    else setParams({ step: target })
+    if (blocked) focusError()
   }
 
-  async function useSamplePhoto() {
-    const response = await fetch(publicUrl('/child/child-card.jpg'))
+  function finish(mode: 'draft' | 'register' | 'send') {
+    if (mode === 'draft') {
+      if (!form.name.trim()) {
+        setAttempted(['child'])
+        setParams({ step: 'child' })
+        return focusError()
+      }
+      const savedId = keep()
+      if (savedId) navigate(`/app/cases/${savedId}`)
+      return
+    }
+    const wrong = STEPS.find((item) => !complete(item))
+    if (wrong) {
+      setAttempted([...STEPS])
+      setParams({ step: wrong })
+      return focusError()
+    }
+    const result = saveCase({ draft: false, send: mode === 'send', fields: fields() }, existing?.id)
+    if (result) navigate(`/app/cases/${result.id}`)
+  }
+
+  async function loadSamplePhoto() {
+    const response = await fetch(publicUrl(form.gender === 'male' ? '/demo-child-male.jpg' : '/demo-child-female.jpg'))
     update({ photoFileName: 'sample-photo.jpg', photoDataUrl: await shrinkImage(await response.blob()) })
   }
 
-  function fields() {
-    return {
-      ...form,
-      nameHi: form.nameHi || form.name,
-      rescuePlaceHi: form.rescuePlaceHi || form.rescuePlace,
-      natureOfWorkHi: form.natureOfWorkHi || form.natureOfWork,
-      age: resolvedAge(form),
-      familyIncome: Number(form.familyIncome || 0),
-      compensation: Number(form.compensation || 0),
-      acts: form.acts.length ? form.acts : ['clpra'],
-    }
+  function scanMemo() {
+    const { referredOn, village, homeDistrict, ...memo } = memoScan
+    update({
+      ...memo,
+      name: pickText(locale, memo.name, memo.nameHi),
+      rescuePlace: pickText(locale, memo.rescuePlace, memo.rescuePlaceHi),
+      natureOfWork: pickText(locale, memo.natureOfWork, memo.natureOfWorkHi),
+      age: String(memo.age),
+      familyIncome: String(memo.familyIncome),
+      referredOn,
+      profile: { ...form.profile, dobAvailable: true, village, homeDistrict },
+      // The memo never moves a case out of the officer's own district.
+      ...(user?.districtId && user.districtId !== memo.districtId ? { districtId: user.districtId, blockId: '', stationId: '' } : {}),
+    })
   }
 
-  function save(draft: boolean) {
-    const nextErrors = validate(draft ? 'draft' : 'full')
-    setErrors(nextErrors)
-    if (nextErrors.length) return
-    const saved = saveCase({ draft, fields: fields() }, existing?.id)
-    if (saved) navigate(`/app/cases/${saved.id}`)
-  }
-
-  const verifyUrl = existing ? `${window.location.origin}${publicUrl(`/verify/${existing.childId}`)}` : ''
-  const resolved = resolvedAge(form)
-  const sectionDone = {
-    child: Boolean(form.name.trim() && resolved >= 1 && resolved <= 17 && form.photoDataUrl),
-    rescue: Boolean(form.rescueDate && form.rescuePlace.trim() && form.employerName.trim() && form.natureOfWork.trim() && form.producedOn),
-    family: Boolean(form.guardianName.trim() && form.profile.village.trim()),
-    docs: Boolean(form.memoFileName && form.firFileName),
-  }
-  const sections = [
-    { key: 'child', id: 'sec-child', icon: UserRound, title: t('form.sectionChild'), hint: t('form.hintChild') },
-    { key: 'rescue', id: 'sec-rescue', icon: MapPin, title: t('form.sectionRescue'), hint: t('form.hintRescue') },
-    { key: 'family', id: 'sec-family', icon: Users, title: t('form.sectionFamily'), hint: t('form.hintFamily') },
-    { key: 'docs', id: 'sec-docs', icon: Paperclip, title: t('form.sectionDocs'), hint: t('form.hintDocs') },
-  ] as const
-  const doneCount = Object.values(sectionDone).filter(Boolean).length
-  const plain = (title: string) => title.replace(/^\s*\d+\.\s*/, '')
-  const sectionHead = (index: number) => {
-    const section = sections[index]
-    const Icon = section.icon
-    const done = sectionDone[section.key]
-    return (
-      <header className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${done ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-800'}`}>
-          {done ? <Check size={17} aria-hidden /> : index + 1}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <Icon size={16} aria-hidden className="text-slate-400" /> {plain(section.title)}
-          </h2>
-          <p className="text-xs text-slate-500">{section.hint}</p>
-        </div>
-      </header>
-    )
-  }
-  const card = 'scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm'
+  if (!user) return null
+  const committee = form.districtId ? committeeLabel(form.districtId, locale) : t('form.committeeLater')
+  const maySend = user.role === 'leo'
 
   return (
-    <div className="reg-sheet mx-auto grid max-w-7xl gap-4">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm sm:px-5">
-        <BrandLogo className="h-10 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-amber-700">{t('app.gov')}</p>
-          <h1 className="text-xl font-bold leading-tight text-ink">{existing ? t('form.editTitle') : t('form.title')}</h1>
-          <p className="text-sm text-slate-600">{t('form.lede')}</p>
+    <div className="mx-auto grid w-full max-w-4xl gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold">{correcting ? t('form.editTitle') : t('form.title')}</h1>
+          {existing ? <p className="font-mono text-sm text-slate-600">{existing.childId}</p> : <p className="text-sm text-slate-600">{t('form.lede')}</p>}
         </div>
-        {existing ? (
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
-            <QRCodeSVG value={verifyUrl} size={64} marginSize={0} title={existing.childId} />
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-500">{t('card.idLabel')}</p>
-              <p className="font-mono text-sm font-bold">{existing.childId}</p>
-            </div>
-          </div>
+        {step === 'child' && !correcting ? (
+          <Button variant="secondary" className="rounded-lg" onClick={scanMemo}>
+            <ScanLine size={16} aria-hidden /> {t('form.scan')}
+          </Button>
         ) : null}
-        <Button
-          variant="secondary"
-          className="no-print rounded-lg"
-          onClick={() => {
-            setScanned(true)
-            update({
-              ...memoScan,
-              age: String(memoScan.age),
-              familyIncome: String(memoScan.familyIncome),
-              compensation: String(memoScan.compensation),
-            })
-          }}
-        >
-          <ScanLine size={16} aria-hidden /> {t('form.scan')}
-        </Button>
       </header>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label={t('form.progress')} className="no-print hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm xl:sticky xl:top-20 xl:block">
-          <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">{t('form.progress')}</p>
-          <div className="mx-1 mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(doneCount / sections.length) * 100}%` }} />
-          </div>
-          <p className="mt-1 px-1 text-xs text-slate-500">{t('form.doneOf', { done: doneCount, total: sections.length })}</p>
-          <ol className="mt-3 grid gap-1">
-            {sections.map((section, index) => (
-              <li key={section.key}>
-                <a href={`#${section.id}`} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${sectionDone[section.key] ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                    {sectionDone[section.key] ? <Check size={13} aria-hidden /> : index + 1}
+      {correcting && existing.returnReason ? <Notice tone="warn">{t('common.returned', { reason: existing.returnReason })}</Notice> : null}
+
+      <ol className="no-print grid grid-cols-5 gap-1.5" aria-label={t('form.progress')}>
+        {STEPS.map((item, position) => {
+          const done = item !== 'check' && complete(item)
+          const wrong = attempted.includes(item) && !complete(item)
+          return (
+            <li key={item}>
+              <button
+                type="button"
+                aria-current={item === step ? 'step' : undefined}
+                onClick={() => item !== step && go(item, false)}
+                className={`grid w-full cursor-pointer gap-1 rounded-lg p-1.5 text-left text-xs leading-tight sm:text-sm ${item === step ? 'bg-white font-bold shadow-sm' : 'font-semibold text-slate-700 hover:bg-white'}`}
+              >
+                <span aria-hidden className={`h-1.5 rounded-full ${item === step ? 'bg-amber-400' : wrong ? 'bg-red-600' : done ? 'bg-brand-700' : 'bg-slate-300'}`} />
+                <span className="flex items-start gap-1">
+                  {done ? <Check size={14} aria-hidden className="mt-0.5 hidden shrink-0 text-brand-700 sm:block" /> : null}
+                  <span>
+                    {item === 'check' ? '' : `${position + 1}. `}
+                    {t(`form.steps.${item}`)}
+                    {done ? <span className="sr-only"> ({t('step.phaseDone')})</span> : null}
                   </span>
-                  <span className="truncate">{plain(section.title)}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 border-t border-slate-100 px-1 pt-2 text-[11px] leading-snug text-slate-500">{t('form.requiredNote')}</p>
-        </nav>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
 
-        <div className="grid gap-4">
-          {scanned ? <Notice tone="ok">{t('form.scanHelp')}</Notice> : null}
-          {errors.length > 0 ? (
-            <Notice tone="danger">
-              {t('common.required')} {errors.map((key) => t(key)).join(' ')}
-            </Notice>
-          ) : null}
+      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="step-title">
+        <div>
+          <h2 id="step-title" ref={top} tabIndex={-1} className="text-lg font-bold outline-none">
+            {t(`form.steps.${step}`)}
+          </h2>
+          <p className="text-sm text-slate-600">{t(`form.hints.${step}`)}</p>
+        </div>
 
-          <section id="sec-child" className={card}>
-            {sectionHead(0)}
-            <div className="grid items-start gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_14rem]">
-              <div className="grid gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={`${t('case.name')} *`}>
+        {form.source === 'memo_scan' && (step === 'child' || step === 'check') ? <Notice tone="ok">{t('form.scanHelp')}</Notice> : null}
+
+        {step === 'child' || step === 'family' || step === 'check' ? (
+          <RepeatRescue
+            matches={matches}
+            linked={linked}
+            rescueDate={form.rescueDate}
+            onLink={(childId) => updateProfile({ previousChildId: childId })}
+            onReject={(caseId) => setNotSame((current) => [...current, caseId])}
+          />
+        ) : null}
+
+        {step === 'child' ? (
+          <>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_14rem]">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Field label={`${t('case.name')} *`} error={show('name')} hint={t('form.oneLanguage')}>
                     <TextInput value={form.name} onChange={(event) => update({ name: event.target.value })} />
                   </Field>
-                  <Field label={t('form.nameHi')}>
-                    <TextInput value={form.nameHi} onChange={(event) => update({ nameHi: event.target.value })} />
-                  </Field>
                 </div>
-                {duplicates.length > 0 ? <Notice tone="warn">{t('form.duplicate', { id: duplicates[0]?.childId ?? '' })}</Notice> : null}
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label={t('profile.dobAvailable')}>
-                    <SelectInput
-                      value={form.profile.dobAvailable ? 'yes' : 'no'}
-                      onChange={(event) => {
-                        const available = event.target.value === 'yes'
-                        updateProfile({ dobAvailable: available })
-                        if (!available) update({ dob: '' })
-                      }}
-                    >
-                      <option value="yes">{t('common.yes')}</option>
-                      <option value="no">{t('common.no')}</option>
-                    </SelectInput>
-                  </Field>
+                <div className="grid content-start gap-1">
                   {form.profile.dobAvailable ? (
-                    <Field label={t('case.dob')}>
+                    <Field label={`${t('case.dob')} *`} error={show('age')} hint={age > 0 ? t('case.years', { age }) : undefined}>
                       <TextInput type="date" value={form.dob} onChange={(event) => update({ dob: event.target.value })} />
                     </Field>
-                  ) : null}
-                  <Field label={`${form.profile.dobAvailable ? t('case.age') : t('profile.ageAssessed')} *`}>
-                    <TextInput inputMode="numeric" value={form.age} onChange={(event) => update({ age: event.target.value })} />
-                  </Field>
+                  ) : (
+                    <Field label={`${t('profile.ageAssessed')} *`} error={show('age')}>
+                      <TextInput inputMode="numeric" maxLength={2} value={form.age} onChange={(event) => update({ age: event.target.value.replace(/\D/g, '') })} />
+                    </Field>
+                  )}
+                  <button
+                    type="button"
+                    className="min-h-8 cursor-pointer justify-self-start text-sm font-semibold text-brand-800 underline underline-offset-2"
+                    onClick={() => updateProfile({ dobAvailable: !form.profile.dobAvailable })}
+                  >
+                    {form.profile.dobAvailable ? t('form.dobUnknown') : t('form.dobKnown')}
+                  </button>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label={t('case.gender')}>
-                    <SelectInput value={form.gender} onChange={(event) => update({ gender: event.target.value as Gender })}>
-                      {(['female', 'male', 'other'] as Gender[]).map((item) => (
-                        <option key={item} value={item}>
-                          {t(`gender.${item}`)}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </Field>
-                  <Field label={t('case.religion')}>
-                    <SelectInput value={form.religion} onChange={(event) => update({ religion: event.target.value })}>
-                      {religions.map((item) => (
-                        <option key={item} value={item}>
-                          {t(`religion.${item}`)}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </Field>
-                  <Field label={t('case.caste')}>
-                    <SelectInput value={form.caste} onChange={(event) => update({ caste: event.target.value })}>
-                      {castes.map((item) => (
-                        <option key={item} value={item}>
-                          {t(`caste.${item}`)}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label={t('profile.casteName')}>
-                    <TextInput value={form.profile.casteName} onChange={(event) => updateProfile({ casteName: event.target.value })} />
-                  </Field>
-                  <Field label={t('profile.education')}>
-                    <SelectInput value={form.profile.education} onChange={(event) => updateProfile({ education: event.target.value as EducationLevel })}>
-                      {EDUCATION_LEVELS.map((item) => (
-                        <option key={item} value={item}>
-                          {t(`education.${item}`)}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </Field>
-                  <Field label={t('profile.marital')}>
-                    <SelectInput value={form.profile.maritalStatus} onChange={(event) => updateProfile({ maritalStatus: event.target.value as MaritalStatus })}>
-                      {MARITAL_STATUSES.map((item) => (
-                        <option key={item} value={item}>
-                          {t(`marital.${item}`)}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t('profile.father')}>
-                    <TextInput value={form.profile.fatherName} onChange={(event) => updateProfile({ fatherName: event.target.value })} />
-                  </Field>
-                  <Field label={t('profile.mother')}>
-                    <TextInput value={form.profile.motherName} onChange={(event) => updateProfile({ motherName: event.target.value })} />
-                  </Field>
-                </div>
+                <Field label={`${t('case.gender')} *`} error={show('gender')}>
+                  <Choice value={form.gender} options={['female', 'male', 'other']} text={(item) => t(`gender.${item}`)} onChange={(value) => update({ gender: value as Gender })} />
+                </Field>
+                <Field label={`${t('case.religion')} *`} error={show('religion')}>
+                  <Choice value={form.religion} options={[...religions, 'unknown']} text={(item) => t(`religion.${item}`)} onChange={(religion) => update({ religion })} />
+                </Field>
+                <Field label={`${t('case.caste')} *`} error={show('caste')}>
+                  <Choice value={form.caste} options={[...castes, 'unknown']} text={(item) => t(`caste.${item}`)} onChange={(caste) => update({ caste })} />
+                </Field>
               </div>
-              <PhotoCapture
-                dataUrl={form.photoDataUrl}
-                fileName={form.photoFileName}
-                childName={form.name}
-                onChange={({ dataUrl, fileName }) => update({ photoDataUrl: dataUrl, photoFileName: fileName })}
-                onSample={() => void useSamplePhoto()}
-              />
+              <div className="grid gap-3">
+                <PhotoCapture
+                  dataUrl={form.photoDataUrl}
+                  fileName={form.photoFileName}
+                  childName={form.name}
+                  onChange={({ dataUrl, fileName }) => update({ photoDataUrl: dataUrl, photoFileName: fileName })}
+                  onSample={() => void loadSamplePhoto()}
+                />
+                {!form.photoDataUrl && !form.photoFileName ? (
+                  <Field label={t('form.noPhoto')} error={show('photo')}>
+                    <Choice value={form.profile.photoReason} options={form.profile.photoReason === 'older' ? [...PHOTO_REASONS, 'older'] : PHOTO_REASONS} text={(item) => t(`form.photoReason.${item}`)} onChange={(value) => updateProfile({ photoReason: value as ChildProfile['photoReason'] })} />
+                  </Field>
+                ) : null}
+              </div>
             </div>
-          </section>
-
-          <section id="sec-rescue" className={card}>
-            {sectionHead(1)}
-            <div className="grid gap-4 p-4 sm:p-5">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={`${t('case.rescueDate')} *`}>
-                  <TextInput type="date" value={form.rescueDate} onChange={(event) => update({ rescueDate: event.target.value })} />
+            <Fold title={t('form.more')} note={t('form.moreChild')} open={Boolean(show('previous') || show('aadhaar'))}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('case.aadhaar')} hint={t('form.aadhaarOptional')} error={show('aadhaar')}>
+                  <TextInput inputMode="numeric" maxLength={4} value={form.aadhaarLast4} onChange={(event) => update({ aadhaarLast4: event.target.value.replace(/\D/g, '') })} />
                 </Field>
-                <Field label={t('profile.rescueTime')}>
-                  <TextInput type="time" value={form.profile.rescueTime} onChange={(event) => updateProfile({ rescueTime: event.target.value })} />
+                <Field label={t('profile.education')}>
+                  <SelectInput value={form.profile.education} onChange={(event) => updateProfile({ education: event.target.value as EducationLevel })}>
+                    {EDUCATION_LEVELS.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`education.${item}`)}
+                      </option>
+                    ))}
+                  </SelectInput>
                 </Field>
-                <Field label={`${t('case.produced')} *`}>
-                  <TextInput type="date" value={form.producedOn} onChange={(event) => update({ producedOn: event.target.value })} />
+                <Field label={t('profile.casteName')}>
+                  <TextInput value={form.profile.casteName} onChange={(event) => updateProfile({ casteName: event.target.value })} />
+                </Field>
+                <Field label={t('profile.marital')}>
+                  <SelectInput value={form.profile.maritalStatus} onChange={(event) => updateProfile({ maritalStatus: event.target.value as MaritalStatus })}>
+                    {MARITAL_STATUSES.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`marital.${item}`)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label={t('profile.previous')} hint={t('form.previousHint')} error={show('previous')}>
+                  <TextInput value={form.profile.previousChildId} onChange={(event) => updateProfile({ previousChildId: event.target.value.trim() })} />
                 </Field>
               </div>
-              <p className="-mt-2 text-xs text-slate-500">{t('case.afterHelp')}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={`${t('case.place')} *`}>
+            </Fold>
+          </>
+        ) : null}
+
+        {step === 'rescue' ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={`${t('case.rescueDate')} *`} error={show('rescueDate')}>
+                <TextInput type="date" value={form.rescueDate} onChange={(event) => update({ rescueDate: event.target.value })} />
+              </Field>
+              <Field label={`${t('case.agency')} *`} error={show('agency')}>
+                <Choice value={form.rescueAgency} options={agencies} text={(item) => t(`agency.${item}`)} onChange={(value) => update({ rescueAgency: value as RescueAgency })} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label={`${t('case.place')} *`} error={show('place')}>
                   <TextInput value={form.rescuePlace} onChange={(event) => update({ rescuePlace: event.target.value })} />
                 </Field>
-                <Field label={t('form.placeHi')}>
-                  <TextInput value={form.rescuePlaceHi} onChange={(event) => update({ rescuePlaceHi: event.target.value })} />
-                </Field>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={t('case.district')}>
-                  <SelectInput
-                    value={form.districtId}
-                    onChange={(event) => {
-                      const districtId = event.target.value
-                      update({ districtId, blockId: blocksFor(districtId)[0]?.id ?? '', stationId: stationsFor(districtId)[0]?.id ?? '' })
-                    }}
-                  >
+              {user.districtId ? null : (
+                <Field label={`${t('case.district')} *`} error={show('district')}>
+                  <SelectInput value={form.districtId} onChange={(event) => update({ districtId: event.target.value, blockId: '', stationId: '' })}>
+                    <option value="">{t('common.select')}</option>
                     {districts.map((item) => (
                       <option key={item.id} value={item.id}>
                         {pickText(locale, item.name, item.nameHi)}
@@ -480,159 +526,368 @@ export function CaseForm() {
                     ))}
                   </SelectInput>
                 </Field>
-                <Field label={t('case.block')}>
-                  <SelectInput value={form.blockId} onChange={(event) => update({ blockId: event.target.value })}>
-                    {blocks.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {pickText(locale, item.name, item.nameHi)}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </Field>
-                <Field label={t('case.station')}>
-                  <SelectInput value={form.stationId} onChange={(event) => update({ stationId: event.target.value })}>
-                    {stations.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {pickText(locale, item.name, item.nameHi)}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </Field>
-              </div>
+              )}
+              <Field label={user.districtId ? `${t('case.block')} (${districtLabel(user.districtId, locale)})` : t('case.block')}>
+                <Picker value={form.blockId} rows={blocksFor(form.districtId)} locale={locale} onChange={(blockId) => update({ blockId })} />
+              </Field>
+              <Field label={t('case.station')}>
+                <Picker value={form.stationId} rows={stationsFor(form.districtId)} locale={locale} onChange={(stationId) => update({ stationId })} />
+              </Field>
+              <Field label={`${t('case.employer')} *`} error={show('employer')}>
+                <TextInput value={form.employerName} onChange={(event) => update({ employerName: event.target.value })} />
+              </Field>
+              <Field label={`${t('case.work')} *`} error={show('work')}>
+                <TextInput value={form.natureOfWork} onChange={(event) => update({ natureOfWork: event.target.value })} />
+              </Field>
+              <FileField label={t('files.memo')} hint={t('files.hint')} action={t('files.choose')} value={form.memoFileName} onPick={(memoFileName) => update({ memoFileName })} />
+            </div>
+            <Fold title={t('form.more')} note={t('form.moreRescue')}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={`${t('case.employer')} *`}>
-                  <TextInput value={form.employerName} onChange={(event) => update({ employerName: event.target.value })} />
-                </Field>
-                <Field label={t('case.agency')}>
-                  <SelectInput value={form.rescueAgency} onChange={(event) => update({ rescueAgency: event.target.value as RescueAgency })}>
-                    {agencies.map((item) => (
-                      <option key={item} value={item}>
-                        {t(`agency.${item}`)}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </Field>
-                <Field label={`${t('case.work')} *`}>
-                  <TextInput value={form.natureOfWork} onChange={(event) => update({ natureOfWork: event.target.value })} />
-                </Field>
-                <Field label={t('form.workHi')}>
-                  <TextInput value={form.natureOfWorkHi} onChange={(event) => update({ natureOfWorkHi: event.target.value })} />
+                <Field label={t('profile.rescueTime')}>
+                  <TextInput type="time" value={form.profile.rescueTime} onChange={(event) => updateProfile({ rescueTime: event.target.value })} />
                 </Field>
               </div>
-              <fieldset className="grid gap-2">
-                <legend className="mb-1 text-xs font-semibold tracking-wide text-slate-700">{t('case.acts')}</legend>
-                <div className="grid gap-2 md:grid-cols-2">
-                  {acts.map((act) => {
-                    const on = form.acts.includes(act.id)
-                    return (
-                      <label key={act.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm ${on ? 'border-brand-600 bg-brand-50/60 font-semibold' : 'border-slate-200 hover:bg-slate-50'}`}>
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 accent-[var(--color-brand-700)]"
-                          checked={on}
-                          onChange={(event) => update({ acts: event.target.checked ? [...form.acts, act.id] : form.acts.filter((item) => item !== act.id) })}
-                        />
-                        {pickText(locale, act.name, act.nameHi)}
-                      </label>
-                    )
-                  })}
-                </div>
-              </fieldset>
-              <div className="grid items-end gap-4 sm:grid-cols-2">
-                <Field label={t('case.fir')}>
-                  <TextInput value={form.firNo} onChange={(event) => update({ firNo: event.target.value })} />
+            </Fold>
+            {existing?.lat ? (
+              <p className="text-sm text-slate-600">
+                {t('case.geo')}: {existing.lat.toFixed(3)}, {existing.lng.toFixed(3)}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+
+        {step === 'family' ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={`${t('case.guardian')} *`} error={show('guardian')}>
+                <TextInput value={form.guardianName} onChange={(event) => update({ guardianName: event.target.value })} />
+              </Field>
+              <Field label={`${t('case.relation')} *`} error={show('relation')}>
+                <Choice value={form.guardianRelation} options={relations} text={(item) => t(`relation.${item}`)} onChange={(value) => update({ guardianRelation: value as Relation })} />
+              </Field>
+              <div className="grid content-start gap-1">
+                <Field label={form.profile.noPhone ? t('case.phone') : `${t('case.phone')} *`} error={show('phone')}>
+                  <TextInput
+                    inputMode="numeric"
+                    maxLength={10}
+                    disabled={form.profile.noPhone}
+                    value={form.profile.noPhone ? '' : form.guardianPhone}
+                    onChange={(event) => update({ guardianPhone: event.target.value.replace(/\D/g, '') })}
+                  />
                 </Field>
-                <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-                  <MapPin size={14} aria-hidden className="shrink-0 text-brand-700" />
-                  {t('case.geo')}: {form.lat.toFixed(3)}, {form.lng.toFixed(3)}. {t('form.geoHelp')}
-                </p>
+                <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" className="h-4 w-4" checked={form.profile.noPhone} onChange={(event) => updateProfile({ noPhone: event.target.checked })} />
+                  {t('form.noPhone')}
+                </label>
               </div>
             </div>
-          </section>
-
-          <section id="sec-family" className={card}>
-            {sectionHead(2)}
-            <div className="grid gap-4 p-4 sm:p-5">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={`${t('case.guardian')} *`}>
-                  <TextInput value={form.guardianName} onChange={(event) => update({ guardianName: event.target.value })} />
+            <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+              <legend className="px-1 text-sm font-bold">{t('profile.addressTitle')}</legend>
+              <Field label={`${t('profile.village')} *`} error={show('village')}>
+                <TextInput value={form.profile.village} onChange={(event) => updateProfile({ village: event.target.value })} />
+              </Field>
+              <Field label={t('profile.panchayat')}>
+                <TextInput value={form.profile.panchayat} onChange={(event) => updateProfile({ panchayat: event.target.value })} />
+              </Field>
+              <Field label={`${t('profile.homeDistrict')} *`} error={show('homeDistrict')}>
+                <TextInput value={form.profile.homeDistrict} onChange={(event) => updateProfile({ homeDistrict: event.target.value })} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t('profile.homeState')}>
+                  <TextInput value={form.profile.homeState} onChange={(event) => updateProfile({ homeState: event.target.value })} />
                 </Field>
-                <Field label={t('case.relation')}>
-                  <SelectInput value={form.guardianRelation} onChange={(event) => update({ guardianRelation: event.target.value as Relation })}>
-                    {relations.map((item) => (
-                      <option key={item} value={item}>
-                        {t(`relation.${item}`)}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </Field>
-                <Field label={t('case.phone')}>
-                  <TextInput inputMode="numeric" value={form.guardianPhone} onChange={(event) => update({ guardianPhone: event.target.value })} />
+                <Field label={t('profile.pincode')} error={show('pincode')}>
+                  <TextInput inputMode="numeric" maxLength={6} value={form.profile.pincode} onChange={(event) => updateProfile({ pincode: event.target.value.replace(/\D/g, '') })} />
                 </Field>
               </div>
-              <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-4">
-                <legend className="px-1 text-xs font-bold uppercase tracking-wide text-slate-600">{t('profile.addressTitle')}</legend>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label={t('profile.village')}>
-                    <TextInput value={form.profile.village} onChange={(event) => updateProfile({ village: event.target.value })} />
-                  </Field>
-                  <Field label={t('profile.panchayat')}>
-                    <TextInput value={form.profile.panchayat} onChange={(event) => updateProfile({ panchayat: event.target.value })} />
-                  </Field>
-                  <Field label={t('profile.pincode')}>
-                    <TextInput inputMode="numeric" maxLength={6} value={form.profile.pincode} onChange={(event) => updateProfile({ pincode: event.target.value.replace(/\D/g, '') })} />
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t('profile.homeDistrict')}>
-                    <TextInput value={form.profile.homeDistrict} onChange={(event) => updateProfile({ homeDistrict: event.target.value })} />
-                  </Field>
-                  <Field label={t('profile.homeState')} hint={t('profile.homeStateHint')}>
-                    <TextInput value={form.profile.homeState} placeholder={HOME_STATE} onChange={(event) => updateProfile({ homeState: event.target.value })} />
-                  </Field>
-                </div>
-              </fieldset>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label={t('case.income')}>
-                  <TextInput inputMode="numeric" value={form.familyIncome} onChange={(event) => update({ familyIncome: event.target.value })} />
+            </fieldset>
+            <Fold title={t('form.more')} note={t('form.moreFamily')} open={Boolean(show('income'))}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('profile.father')}>
+                  <TextInput value={form.profile.fatherName} onChange={(event) => updateProfile({ fatherName: event.target.value })} />
                 </Field>
-                <Field label={t('case.aadhaar')} hint={t('form.aadhaarOptional')}>
-                  <TextInput inputMode="numeric" maxLength={4} value={form.aadhaarLast4} onChange={(event) => update({ aadhaarLast4: event.target.value })} />
+                <Field label={t('profile.mother')}>
+                  <TextInput value={form.profile.motherName} onChange={(event) => updateProfile({ motherName: event.target.value })} />
+                </Field>
+                <Field label={t('case.income')} hint={t('form.incomeHint')} error={show('income')}>
+                  <TextInput inputMode="numeric" value={form.familyIncome} onChange={(event) => update({ familyIncome: event.target.value.trim() })} />
                 </Field>
                 <Field label={t('case.bank')}>
                   <TextInput value={form.bankAccount} onChange={(event) => update({ bankAccount: event.target.value })} />
                 </Field>
                 <Field label={t('case.ifsc')}>
-                  <TextInput value={form.ifsc} onChange={(event) => update({ ifsc: event.target.value })} />
+                  <TextInput value={form.ifsc} onChange={(event) => update({ ifsc: event.target.value.toUpperCase() })} />
                 </Field>
               </div>
-            </div>
-          </section>
+            </Fold>
+          </>
+        ) : null}
 
-          <section id="sec-docs" className={card}>
-            {sectionHead(3)}
-            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-              <FileField label={t('files.memo')} hint={t('files.hint')} action={t('files.choose')} value={form.memoFileName} onPick={(fileName) => update({ memoFileName: fileName })} />
-              <FileField label={t('files.fir')} hint={t('files.hint')} action={t('files.choose')} value={form.firFileName} onPick={(fileName) => update({ firFileName: fileName })} />
+        {step === 'legal' ? (
+          <>
+            <fieldset data-invalid={errors.acts ? '' : undefined}>
+              <legend className="mb-2 text-xs font-semibold tracking-wide text-slate-700">{t('case.acts')} *</legend>
+              <div className="grid gap-2 md:grid-cols-2">
+                {acts.map((act) => {
+                  const on = form.acts.includes(act.id)
+                  return (
+                    <label key={act.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm ${on ? 'border-brand-600 bg-brand-50 font-semibold' : 'border-slate-300'}`}>
+                      <input type="checkbox" className="h-4 w-4 shrink-0" checked={on} onChange={(event) => update({ acts: event.target.checked ? [...form.acts, act.id] : form.acts.filter((item) => item !== act.id) })} />
+                      {pickText(locale, act.name, act.nameHi)}
+                    </label>
+                  )
+                })}
+              </div>
+              {errors.acts ? <p className="mt-1 text-sm font-semibold text-red-800">{t(errors.acts)}</p> : null}
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('case.fir')} hint={t('form.firHint')}>
+                <TextInput value={form.firNo} onChange={(event) => update({ firNo: event.target.value })} />
+              </Field>
+              <FileField label={t('files.fir')} hint={t('files.hint')} action={t('files.choose')} value={form.firFileName} onPick={(firFileName) => update({ firFileName })} />
             </div>
-          </section>
+            <fieldset className="grid gap-4 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+              <legend className="px-1 text-sm font-bold">{t('form.referral')}</legend>
+              <div>
+                <p className="mb-1 text-xs font-semibold tracking-wide text-slate-700">{t('form.referredTo')}</p>
+                <p className="flex min-h-10 items-center font-semibold">{committee}</p>
+              </div>
+              <Field label={`${t('form.referredOn')} *`} hint={t('form.referredHint')} error={show('referredOn')}>
+                <TextInput type="date" value={form.referredOn} onChange={(event) => update({ referredOn: event.target.value })} />
+              </Field>
+            </fieldset>
+            <Fold title={t('form.more')} note={t('form.moreLegal')}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('relief.ipc')}>
+                  <TextInput value={form.lawSections} onChange={(event) => update({ lawSections: event.target.value })} />
+                </Field>
+                <Field label={t('relief.otherLaws')}>
+                  <TextInput value={form.otherLaws} onChange={(event) => update({ otherLaws: event.target.value })} />
+                </Field>
+              </div>
+            </Fold>
+          </>
+        ) : null}
 
-          <div className="no-print sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
-            <p className="mr-auto text-xs text-slate-500">{t('form.doneOf', { done: doneCount, total: sections.length })}</p>
+        {step === 'check' ? (
+          <Review
+            form={form}
+            age={age}
+            committee={committee}
+            problems={problems}
+            onChange={(target) => setParams({ step: target })}
+            qr={existing ? `${window.location.origin}${publicUrl(`/verify/${existing.childId}`)}` : ''}
+          />
+        ) : null}
+      </section>
+
+      <div className="no-print sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-lg">
+        <div className="flex flex-wrap gap-2">
+          {index > 0 ? (
+            <Button variant="secondary" className="rounded-lg" onClick={() => go(STEPS[index - 1], false)}>
+              <ArrowLeft size={16} aria-hidden /> {t('form.back')}
+            </Button>
+          ) : null}
+          {step === 'check' ? (
             <Button variant="secondary" className="rounded-lg" onClick={() => window.print()}>
               <Printer size={16} aria-hidden /> {t('form.print')}
             </Button>
-            {!existing || existing.status === 'draft' ? (
-              <Button variant="secondary" className="rounded-lg" onClick={() => save(true)}>
-                {t('form.saveDraft')}
+          ) : null}
+          {!correcting && step !== 'check' ? (
+            <Button variant="ghost" className="rounded-lg" onClick={() => finish('draft')}>
+              {t('form.saveDraft')}
+            </Button>
+          ) : null}
+        </div>
+        {step === 'check' ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant={maySend ? 'secondary' : 'primary'} className="rounded-lg" onClick={() => finish('register')}>
+              {t(correcting ? 'common.save' : maySend ? 'form.registerOnly' : 'form.register')}
+            </Button>
+            {maySend ? (
+              <Button className="rounded-lg" onClick={() => finish('send')}>
+                {t(correcting ? 'form.saveSend' : 'form.registerSend')} <ArrowRight size={16} aria-hidden />
               </Button>
             ) : null}
-            <Button className="rounded-lg" onClick={() => save(false)}>
-              {existing && existing.status !== 'draft' ? t('common.save') : t('form.register')}
-            </Button>
           </div>
-        </div>
+        ) : (
+          <Button className="rounded-lg" onClick={() => go(STEPS[index + 1], true)}>
+            {t('form.next')} <ArrowRight size={16} aria-hidden />
+          </Button>
+        )}
       </div>
+    </div>
+  )
+}
+
+function Choice({ value, options, text, onChange }: { value: string; options: readonly string[]; text: (item: string) => string; onChange: (value: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <SelectInput value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{t('common.select')}</option>
+      {options.map((item) => (
+        <option key={item} value={item}>
+          {text(item)}
+        </option>
+      ))}
+    </SelectInput>
+  )
+}
+
+function Picker({ value, rows, locale, onChange }: { value: string; rows: Array<{ id: string; name: string; nameHi: string }>; locale: 'en' | 'hi'; onChange: (id: string) => void }) {
+  return <Choice value={value} options={rows.map((item) => item.id)} text={(id) => { const row = rows.find((item) => item.id === id); return row ? pickText(locale, row.name, row.nameHi) : id }} onChange={onChange} />
+}
+
+/** Earlier records that may be this child. A child of another district is shown by ID, district and year only. */
+function RepeatRescue({
+  matches,
+  linked,
+  rescueDate,
+  onLink,
+  onReject,
+}: {
+  matches: ChildCase[]
+  linked: string
+  rescueDate: string
+  onLink: (childId: string) => void
+  onReject: (caseId: string) => void
+}) {
+  const { t } = useTranslation()
+  const { user, locale } = useStore()
+  if (!user) return null
+  if (linked) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-700 bg-brand-50 px-3 py-2 text-sm font-semibold">
+        <Link2 size={16} aria-hidden /> {t('form.repeat.linked', { id: linked })}
+        <button type="button" className="ml-auto min-h-8 cursor-pointer font-semibold text-brand-800 underline underline-offset-2" onClick={() => onLink('')}>
+          {t('form.repeat.unlink')}
+        </button>
+      </div>
+    )
+  }
+  if (matches.length === 0) return null
+  return (
+    <div className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3" role="status">
+      <p className="font-bold">{t('form.repeat.title')}</p>
+      {matches.slice(0, 3).map((item) => (
+        <div key={item.id} className="flex flex-wrap items-center gap-2 border-t border-amber-200 pt-2 text-sm">
+          <p className="min-w-0 flex-1 basis-60">
+            {canViewCase(user, item) ? (
+              <>
+                <span className="font-semibold">{pickText(locale, item.name, item.nameHi)}</span> · {t('case.years', { age: item.age })} · {t('step.rescuedOn', { date: formatDate(item.rescueDate, locale) })} ·{' '}
+              </>
+            ) : (
+              <>{t('form.repeat.elsewhere', { district: districtLabel(item.districtId, locale), year: item.rescueDate.slice(0, 4) })} · </>
+            )}
+            <span className="font-mono">{item.childId}</span>
+            {rescueDate && item.rescueDate === rescueDate ? <span className="block font-semibold text-red-800">{t('form.repeat.sameDay')}</span> : null}
+          </p>
+          <Button variant="secondary" className="rounded-lg" onClick={() => onLink(item.childId)}>
+            {t('form.repeat.same')}
+          </Button>
+          <Button variant="ghost" className="rounded-lg" onClick={() => onReject(item.id)}>
+            {t('form.repeat.different')}
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Everything typed, on one page, with a way back to each step. This is also what prints. */
+function Review({
+  form,
+  age,
+  committee,
+  problems,
+  onChange,
+  qr,
+}: {
+  form: FormState
+  age: number
+  committee: string
+  problems: Record<Step, Errors>
+  onChange: (step: Step) => void
+  qr: string
+}) {
+  const { t } = useTranslation()
+  const { locale } = useStore()
+  const none = t('common.none')
+  const p = form.profile
+  const pick = (rows: Array<{ id: string; name: string; nameHi: string }>, id: string) => {
+    const row = rows.find((item) => item.id === id)
+    return row ? pickText(locale, row.name, row.nameHi) : none
+  }
+  const date = (value: string) => (value ? formatDate(value, locale) : none)
+  const blocks: Array<{ step: Step; rows: [string, string][] }> = [
+    {
+      step: 'child',
+      rows: [
+        [t('case.name'), form.name || none],
+        [p.dobAvailable ? t('case.dob') : t('profile.ageAssessed'), [p.dobAvailable && form.dob ? date(form.dob) : '', age ? t('case.years', { age }) : ''].filter(Boolean).join(' · ') || none],
+        [t('case.gender'), form.gender ? t(`gender.${form.gender}`) : none],
+        [t('case.religion'), form.religion ? t(`religion.${form.religion}`) : none],
+        [t('case.caste'), [form.caste ? t(`caste.${form.caste}`) : '', p.casteName].filter(Boolean).join(' · ') || none],
+        [t('case.aadhaar'), form.aadhaarLast4 || none],
+        [t('files.photo'), form.photoDataUrl || form.photoFileName ? t('files.attached') : p.photoReason ? t(`form.photoReason.${p.photoReason}`) : none],
+        [t('profile.education'), t(`education.${p.education}`)],
+        ...(p.previousChildId ? ([[t('profile.previous'), p.previousChildId]] as [string, string][]) : []),
+      ],
+    },
+    {
+      step: 'rescue',
+      rows: [
+        [t('case.rescueDate'), `${date(form.rescueDate)}${p.rescueTime ? ` · ${p.rescueTime}` : ''}`],
+        [t('case.agency'), form.rescueAgency ? t(`agency.${form.rescueAgency}`) : none],
+        [t('case.place'), form.rescuePlace || none],
+        [t('case.district'), form.districtId ? districtLabel(form.districtId, locale) : none],
+        [t('case.block'), pick(blocksFor(form.districtId), form.blockId)],
+        [t('case.station'), pick(stationsFor(form.districtId), form.stationId)],
+        [t('case.employer'), form.employerName || none],
+        [t('case.work'), form.natureOfWork || none],
+        [t('files.memo'), form.memoFileName || none],
+      ],
+    },
+    {
+      step: 'family',
+      rows: [
+        [t('case.guardian'), `${form.guardianName || none}${form.guardianRelation ? ` (${t(`relation.${form.guardianRelation}`)})` : ''}`],
+        [t('case.phone'), p.noPhone ? t('form.noPhone') : form.guardianPhone || none],
+        [t('profile.addressTitle'), [p.village, p.panchayat, p.homeDistrict, p.homeState, p.pincode].filter(Boolean).join(', ') || none],
+        [t('case.income'), form.familyIncome ? formatMoney(Number(form.familyIncome), locale) : none],
+        [t('case.bank'), [form.bankAccount, form.ifsc].filter(Boolean).join(' · ') || none],
+      ],
+    },
+    {
+      step: 'legal',
+      rows: [
+        [t('case.acts'), form.acts.map((id) => pick(acts, id)).join(' · ') || none],
+        [t('case.fir'), form.firNo || none],
+        [t('files.fir'), form.firFileName || none],
+        [t('relief.ipc'), [form.lawSections, form.otherLaws].filter(Boolean).join(' · ') || none],
+        [t('form.referredTo'), committee],
+        [t('form.referredOn'), date(form.referredOn)],
+      ],
+    },
+  ]
+  return (
+    <div className="grid gap-4">
+      {blocks.map((block): ReactNode => {
+        const missing = Object.values(problems[block.step]).filter((key): key is string => Boolean(key))
+        return (
+          <div key={block.step} className="grid gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold">{t(`form.steps.${block.step}`)}</h3>
+              <button type="button" className="no-print min-h-8 cursor-pointer text-sm font-semibold text-brand-800 underline underline-offset-2" aria-label={`${t('form.change')}: ${t(`form.steps.${block.step}`)}`} onClick={() => onChange(block.step)}>
+                {t('form.change')}
+              </button>
+            </div>
+            {missing.length > 0 ? <Notice tone="danger">{missing.map((key) => t(key)).join(' ')}</Notice> : null}
+            <DetailGrid rows={block.rows} />
+          </div>
+        )
+      })}
+      {qr ? <QRCodeSVG value={qr} size={72} marginSize={0} className="hidden print:block" /> : null}
     </div>
   )
 }

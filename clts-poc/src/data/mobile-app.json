@@ -7,12 +7,13 @@
     "path": "/mobile/",
     "publicUrl": "",
     "themeColor": "#0a5a41",
-    "portalPath": "/login"
+    "portalPath": "/app"
   },
   "storage": {
     "sharedKey": "clts-poc-v1",
     "sessionKey": "clts-mobile-session-v1",
-    "note": "Cases, audit, alerts and the outbox live under sharedKey and are shared live with the web portal. The phone keeps its own sign-in under sessionKey."
+    "portalSessionKey": "clts-portal-session-v1",
+    "note": "Cases, audit, alerts and the outbox live under sharedKey and are shared live with the web portal. Sign-ins are kept apart from the records: the portal's under portalSessionKey, the phone's under sessionKey."
   },
   "sync": {
     "stepMs": 700,
@@ -31,7 +32,7 @@
     "nodal_social": { "features": ["cases", "alerts"] },
     "dm": { "features": ["cases", "alerts"] }
   },
-  "demoAccounts": ["leo-gaya", "ls-gaya", "cwc-gaya", "cci-gaya", "dcpu-gaya", "edu-gaya", "health-gaya", "sw-gaya"],
+  "demoAccounts": ["leo-gaya", "ls-gaya", "cwc-gaya", "cwc-patna", "cci-gaya", "dcpu-gaya", "edu-gaya", "health-gaya", "sw-gaya"],
   "notifications": {
     "bannerMs": 6000,
     "maxBanners": 3,
@@ -59,11 +60,11 @@
         "title": "Saved on this phone",
         "titleHi": "इस फ़ोन पर सहेजा गया",
         "body": "{{name}} will be sent when the network returns.",
-        "bodyHi": "नेटवर्क लौटने पर {{name}} का रिकॉर्ड भेजा जाएगा।"
+        "bodyHi": "नेटवर्क लौटने पर {{name}} का अभिलेख भेजा जाएगा।"
       },
       "synced": {
         "title": "Records sent to the server",
-        "titleHi": "रिकॉर्ड सर्वर पर भेजे गए",
+        "titleHi": "अभिलेख सर्वर पर भेजे गए",
         "body": "New Child ID: {{ids}}",
         "bodyHi": "नई बाल आईडी: {{ids}}"
       }

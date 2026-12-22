@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useStore } from '../store/Store.tsx'
 import { Shell } from './Shell.tsx'
 import { AboutPage, ContactPage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
@@ -7,18 +7,21 @@ import { AccessibilityPage, FaqPage, GalleryPage, TendersPage, TrackPage } from 
 import { LoginPage } from '../features/auth/LoginPage.tsx'
 import { VerifyPage } from '../features/card/CardPages.tsx'
 import { RoleHome } from '../features/dashboard/Dashboards.tsx'
-import { DistrictRoute } from '../features/dashboard/Dashboards.tsx'
+import { ChartsPage, DistrictRoute } from '../features/dashboard/Dashboards.tsx'
+import { TrackingBoard } from '../features/dashboard/TrackingBoard.tsx'
 import { CaseList } from '../features/cases/CaseList.tsx'
 import { CaseForm } from '../features/cases/CaseForm.tsx'
 import { CaseDetail } from '../features/cases/CaseDetail.tsx'
 import { CardPage } from '../features/card/CardPages.tsx'
-import { SearchPage } from '../features/search/SearchPage.tsx'
 import { ArchitecturePage } from '../features/cms/ArchitecturePage.tsx'
 import { FieldApp } from '../features/field/FieldApp.tsx'
 import { ReportsHome, ReportsPage } from '../features/reports/ReportsPage.tsx'
+import { OfficersPage } from '../features/admin/OfficersPage.tsx'
 import { AlertsPage } from '../features/alerts/AlertsPage.tsx'
 import { AuditPage } from '../features/audit/AuditPage.tsx'
-import { AccessPage, ProfilePage } from '../features/admin/AdminPages.tsx'
+import { ProfilePage } from '../features/admin/AdminPages.tsx'
+import { UsersPage } from '../features/admin/UsersPage.tsx'
+import { SettingsPage } from '../features/admin/SettingsPage.tsx'
 import { MastersPage } from '../features/admin/MastersPage.tsx'
 import { RegistersPage } from '../features/registers/RegistersPage.tsx'
 import { useEffect, type ReactNode } from 'react'
@@ -53,6 +56,12 @@ function Guard({ screen, children }: { screen: Screen; children: ReactNode }) {
   )
 }
 
+/** Search is now part of Children; old links keep their query. */
+function SearchMoved() {
+  const { search } = useLocation()
+  return <Navigate to={`/app/cases${search}`} replace />
+}
+
 function RequireAuth() {
   const { user } = useStore()
   if (!user) return <Navigate to="/login" replace />
@@ -82,21 +91,26 @@ export function App() {
       <Route path="/verify/:childId" element={<VerifyPage />} />
       <Route path="/app" element={<RequireAuth />}>
         <Route index element={<RoleHome />} />
+        <Route path="tracking" element={<Guard screen="tracking"><TrackingBoard /></Guard>} />
+        <Route path="officers" element={<Guard screen="officers"><OfficersPage /></Guard>} />
         <Route path="cases" element={<Guard screen="cases"><CaseList /></Guard>} />
         <Route path="cases/new" element={<Guard screen="register"><CaseForm /></Guard>} />
         <Route path="cases/:id" element={<Guard screen="cases"><CaseDetail /></Guard>} />
         <Route path="cases/:id/edit" element={<Guard screen="cases"><CaseForm /></Guard>} />
         <Route path="cases/:id/card" element={<Guard screen="cases"><CardPage /></Guard>} />
         <Route path="district/:districtId" element={<DistrictRoute />} />
-        <Route path="search" element={<Guard screen="search"><SearchPage /></Guard>} />
+        <Route path="search" element={<SearchMoved />} />
         <Route path="reports" element={<Guard screen="reports"><ReportsHome /></Guard>} />
+        <Route path="reports/charts" element={<Guard screen="reports"><ChartsPage /></Guard>} />
         <Route path="reports/:reportId" element={<Guard screen="reports"><ReportsPage /></Guard>} />
         <Route path="field" element={<Guard screen="field"><FieldApp /></Guard>} />
         <Route path="alerts" element={<Guard screen="alerts"><AlertsPage /></Guard>} />
         <Route path="audit" element={<Guard screen="audit"><AuditPage /></Guard>} />
         <Route path="registers" element={<Guard screen="registers"><RegistersPage /></Guard>} />
         <Route path="masters" element={<Guard screen="masters"><MastersPage /></Guard>} />
-        <Route path="access" element={<Guard screen="access"><AccessPage /></Guard>} />
+        <Route path="users" element={<Guard screen="users"><UsersPage /></Guard>} />
+        <Route path="settings" element={<Guard screen="settings"><SettingsPage /></Guard>} />
+        <Route path="access" element={<Navigate to="/app/users?tab=access" replace />} />
         <Route path="profile" element={<Guard screen="profile"><ProfilePage /></Guard>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
