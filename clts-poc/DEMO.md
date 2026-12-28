@@ -1,101 +1,207 @@
-# CLTS demonstration script
+# CLTS demo guide
 
-Open the app, then follow these steps. On the sign-in page, every role is listed. Click a person to fill `demo123`, then enter the one-time password shown on screen (or choose **Fill demo code**). The role list at the top switches users without signing out or OTP. Use **Restore records** at the bottom of the menu if you need the starting cases again. **Reset once after updating the app** so the new seed data (a closed case, prosecution and compensation stages) loads. Each switch opens that person's own first screen, in every open portal tab. The sign-in page and the list at the top show only the 14 main accounts; the top list starts with the Gaya officers in the order they handle a child. The officers of the other districts are invented samples, marked **Sample** and listed only under **Users**, so that every case has a named officer. To see a post with nobody in it, switch an account off under **Users**. A build with `VITE_DEMO_MODE=off` has no sample officers.
+CLTS (Child Labour Tracking System) follows one rescued child from rescue to a closed case. Every officer works on the same child's record. This guide shows how to run the demo.
 
-1. On the public page, the language is Hindi. Switch to English, then back to Hindi. The notices change language. Open **Technical architecture** from the footer to show the seven-layer design. Green dots mark what is working in this demo.
-2. Sign in as **Demo Labour Commissioner** (`lc.state`). An OTP step appears first; a wrong code is refused. The **Overview** shows four numbers, the cases that need action, the map and pending cases at each level. Choose **Gaya** in the district list. Choose **See all charts and trends** for the month-on-month chart and compensation recovery.
-   - For the state picture on one screen, sign in as the **Labour Commissioner** or the **System Administrator** and open **Tracking dashboard**. Every number is counted from the children's records. Choose a district on the map, or a rescue period, and the charts follow. **Table** shows the same counts for all 38 districts; **Full screen** suits a meeting room display.
-3. Switch the demo role to **Ramesh Kumar** (Labour Extension Officer). His home is **My work**: records sent back, ready to send and unfinished. Under *Ready to send*, open **Rani Kumari**, `BR-CLTS-2026-00041`. Choose **Send for verification**. The record locks.
-4. Switch to **Sunita Devi** (Labour Superintendent). Open the same child. The page has three tabs: **Next step**, **Child's details** and **Case file**, under a five-phase bar. In **Next step**, choose **Verify record**, or **Send back** with a reason to show the correction loop. The main facts of the record are shown above the button. Under *You can also*, open **Legal** to move the prosecution stage to *Under investigation*, and **Compensation** to record *Notice issued to employer* with the amount and notice number.
-5. Switch to **Anil Prasad** (Child Welfare Committee). The order form is on **Next step**, with the production record and the investigation report folded inside it. If the date of production is not recorded yet, fill it and choose **Save production details**. Write a short inquiry note, choose **Child care institution**, pick **Children's Home, Gaya** in the list, and pass the order. Only that institution's officer sees the child.
-6. Switch to **Kavita Kumari** (Education). Tick **Enrolled** for the school scheme, add the sanction order number and choose **Save benefit**. The child stays on this officer's list until **Benefit completed** is ticked; that needs the money to be *Credited*, or *No money in this benefit*.
-7. Switch back to **Anil Prasad**. Choose **Approve entitlement card**. Open the card, then **Open the check page**. The QR uses the same address.
-8. Switch to **Rajeev Ranjan** (District Child Protection Unit), open the same child and record a **follow-up visit**: date, kind of contact, who the child lives with, what you found and the next visit date. Visits are added, never overwritten, and are listed under **Case file → Follow-up**. The first visit after the card starts the follow-up stage; a case cannot be closed before it. Then open **Close the case** under *You can also* (it moves to the top once every benefit is completed and no visit is due), pick a reason (for example *Reintegrated with family*), write a closing note and close. The five-phase bar is complete and the record locks. **Case file → History** lists each step.
-9. Switch to **Demo CID Desk**. The home page is the **Prosecution tracker**: open prosecutions first, then stage counts and cases by act.
-10. Switch to the Labour Commissioner. Open **Reports**, pick *Pending cases by level* or *Compensation recovery*, and choose **Download Excel** or **Print or save PDF**.
-11. Type `00041` in the search box at the top; it opens **Cases** with that child. The bell shows only the alerts the signed-in officer can act on. Open **Activity log** (a link on the commissioner's **Reports** page, or the administrator's menu). The lines just created show the OTP sign-in, prosecution, compensation, close and export.
-12. Switch to **System Administrator**. The **Overview** follows the child's journey in six steps, with the late cases at each step, then what needs attention, the alerts by reason, officers' work, accounts by role, recent activity and time limits. Every block opens its own screen. **Cases past their time limit** lists the longest delays with the department and officer who must act. The menu holds every main screen in three groups: work, insight and administration. **Cases** shows each child's time limit (SLA): the list is divided into **More than 30 days late**, **Late, up to 30 days**, **Due in 3 days or less**, **Follow-up visit due**, **Within time** and **Closed**, each under a softly coloured heading that folds and shows its first five cases, with **Show more** for the rest. Every case has its due date, department and officer's name. The counts at the top filter the list; **Alerts** is grouped the same way; search also finds a department or an officer; downloads carry the same columns. The days allowed at each step are set under **Settings**. **Officers' work** (also for the Labour Commissioner, the State Child Protection Society and the District Magistrate) lists what waits with each officer and the districts where children wait without one. The **app icon** beside an officer opens the phone app as that officer; the portal stays signed in as the administrator, and the switch is written to the activity log.
-    - For now the system accepts any date: dates only have to be filled in. Put the date checks back before real use.
-13. Open **Settings**. Change the days allowed at a step, download a backup, or choose **Show the timeout warning**. After the set minutes without activity (30 to start with), this warning counts down 60 seconds and signs the officer out.
+The same guide is a web page for big screens and phones: open `/guide/` after the demo address. It also has the architecture diagram.
 
-**Field app (Android app shown in a phone frame).** As **Ramesh Kumar**, open **Field app** from the profile button at the top right:
+| Part | Use it to |
+|---|---|
+| [1. Start the demo](#1-start-the-demo) | Open the app and sign in |
+| [2. How a case moves](#2-how-a-case-moves) | See the whole process in one flow chart |
+| [3. Who does what](#3-who-does-what) | Find the right account |
+| [4. Main demo](#4-main-demo-one-child-from-start-to-close) | Take Rani Kumari from registration to closing |
+| [5. Supervisor and administrator screens](#5-supervisor-and-administrator-screens) | Show dashboards, reports and settings |
+| [6. Phone app](#6-phone-app) | Show an offline rescue |
+| [7. Extra demos](#7-extra-demos) | Answer "what if" questions |
+| [8. If something goes wrong](#8-if-something-goes-wrong) | Fix common problems |
 
-1. Tap the **Online** pill so the phone goes **Offline**. A yellow banner confirms no network.
-2. Open **Rescue**. Location falls back to a sample position if the browser does not share GPS. Tap **Take photo** (camera on a phone or tablet) or **Sample photo**; the picture is stamped with the officer, time and GPS. Fill the essentials and tap **Save on this phone**.
-3. The record waits in **Outbox** (badge on the tab). It survives closing the browser.
-4. Tap **Offline** to go back online. The Outbox sends by itself and shows the new Child ID.
-5. Open **Cases** on the web: the record is a **Draft** marked "Captured in the field app", with the stamped photo. Finish the registration there.
-6. As **Sunita Devi** or **Anil Prasad**, open the Field app → **Cases** → a case waiting for them, and **Verify record** or **Approve entitlement card** with one tap.
+## 1. Start the demo
 
-On a real phone, open the same address; the field app fills the screen.
+1. Open the demo address you were given.
+2. Choose **English** or **हिन्दी** at the top.
+3. Open the sign-in page, choose **All roles and users** and click a person. The username and password (`demo123`) fill in.
+4. Choose **Sign in**, then **Use this code**, then **Verify and sign in**.
+5. Choose **Restore records** at the bottom of the menu. This gives you the starting cases. Do it before every demo.
 
-Optional, transfer between committees: as **Anil Prasad** (Gaya), open a case that is *With committee*, write a note, choose **Transfer to another committee**, pick **Patna** and transfer. Switch to **Nirmala Sinha** (Patna committee), open the same case and pass the order there.
+**To change officer**, use the **Demo** list at the top. No new sign-in is needed. The officer's own home page opens each time.
 
-Optional, accounts: as **System Administrator**, open **Users → Add an account**. Fill in the name, role, district, username and phone. The temporary password is shown once. Sign in as that person: **Profile** asks them to choose their own password. **Switch off** signs an officer out at once, on the portal and the phone. **What each role can do** is a read-only tab.
+## 2. How a case moves
 
-Optional, institution: after step 5, switch to **Meera Singh** (Children's Home, Gaya). Only the children placed there are listed. Add a care note with education, health, counselling, behaviour and progress.
+![Flow chart of the nine phases: field capture, sending to two offices at once, verification by the committee, then shelter care, investigation and the legal track side by side, the final order with the card, the departments, and long-term tracking](docs/demo-flow.svg)
 
-Optional, recommendation: as the **Labour Commissioner**, open any open case and use **You can also → Recommend** to write to the child protection unit or the Labour Superintendent. It comes first on that officer's **My work** until they answer. The **Recommendations** report lists all of them.
+The numbers match the nine steps at the top of each child's page. The **Who does what** tab on that page shows the same steps for one child, in two groups that run side by side: **A. The child's care** and **B. Legal action**. Below them, **One record across every agency** shows the case by office and by the six phases of the tender (Form 7b), with how far this child is.
 
-Optional, registration: as the labour extension officer, choose **Register a child** and **Fill from rescue memo**. **Sample** adds a portrait for the ID card. Go through the four steps (**Child**, **Rescue**, **Family**, **Legal and committee**), choose a photograph or a reason there is none, then **Register and send for verification**. Every step is saved as a draft.
+**Every child's page answers three questions:**
 
-Optional, repeat rescue: register **Manoj Pasvan**, date of birth 15/06/2013. The form asks whether he is already on record; choose **Same child** to link the two rescues.
+- **Who is working on this child now?** The cards at the top name each officer, the job and the time left. *Open as* changes to that officer and keeps the same child open.
+- **What do I do?** The tab **What to do now** shows one green box with your job and its form. If it is not your turn, it says *Nothing for you to do now* and names your next job.
+- **What else is mine?** Your other forms are below, each with the list of what has been added so far. You never see another officer's form.
 
-A closed case is already in the seed data: **Meera Kumari**, `BR-CLTS-2026-00003` (Patna).
+| Phase | When | Who | What happens | Where in the demo |
+|---|---|---|---|---|
+| 1. Add the rescued child | At the rescue, also without a network | Labour Enforcement Officer | Name, age, photo, religion, GPS and ID if available. The record gets a Child ID when it is sent. A child already on record keeps the first Child ID | Phone app: **New rescue**, **Offline sync queue** |
+| 2. Send the record to two offices | At once | The system | The record goes to the committee as *Provisional* and to the Labour Superintendent for enforcement. Nobody has to check it in between | **My work**: *Pending verification*; *Enforcement and FIR queue* |
+| 3. Verify the record and decide the stay | Within 24 hours of the rescue | Child Welfare Committee | The child is produced. The committee checks and locks the record, decides where the child stays for now, adds remarks, and requests the investigation report | **What to do now**: *Request for SIR* |
+| 4. Admit the child and give care | Day 1 to 2 after the placement | Child Care Institution | Admission, first health check, nutrition, attendance, individual care plan (ICP) | **My work**: *Admissions to record*; *Attendance and care note due* |
+| 5. Investigate the family (SIR) | Within 15 days | Probation Officer, Child Welfare Officer or Social Worker (District Child Protection Unit login) | Family, school and community visits. A late report raises an alert for the District Magistrate | **My work**: *Investigation reports pending* |
+| 6. FIR, court case and compensation | Ongoing, beside the care | Labour Superintendent, Labour Enforcement Officer, CID | FIR, prosecution, wages, compensation, relief fund | **What to do now**: *File the FIR*; *Recover compensation*; *Labour relief*; *Court case* |
+| 7. Pass the final order and issue the card | Within 4 months of the first production | Child Welfare Committee | The committee reviews the report and passes the final order. The QR card is issued with it | **What to do now**: *Pass final order and issue card* |
+| 8. Give school, health and welfare benefits | About month 1 to 4 | Education, Health, Social Welfare | Each recommended scheme is a task in its own department's queue, with proof | **Department work queue** |
+| 9. Follow up to the age of 18 | Up to the age of 18 and beyond | Committee, institution, District Child Protection Unit | School, health, skills and visits. A child rescued again is flagged, and the cause must be recorded | **My work**: *Long-term tracking*; *Re-rescue alerts*; *Out of school* |
 
-To print the card, open it and choose **Print or save PDF**.
+Good to know:
 
-## Trial with officers and Hindi review
+- Phases 4, 5 and 6 run side by side. A missing FIR never holds up the child's care.
+- Until the committee verifies the record, the labour officer can add missing details and correct it. The committee does not edit: it writes remarks.
+- The record is append-only. Once it is sent, a correction keeps the old value, the officer and the time under **Child's details**, *Changes to this record*.
+- Bank account and IFSC are hidden for now. They wait for a later requirement.
+- The committee's limits follow the Juvenile Justice Act, section 36. The administrator can make them shorter, not longer.
+- The final order needs the investigation report first. A transfer to another committee does not.
+- Visits are monthly for 6 months, then every 3 months. This schedule is for the department to confirm.
+- A case can be closed only after follow-up has started.
+- Alerts appear inside the portal and the phone app. SMS and email are planned for the final system.
 
-The folder `Phase5_Trial` holds what is needed:
+**Child ID:** `BR-CLTS-GAYA-TEK-2026-00041` is state, system, district (Gaya), sub-district (Tekari), year and a number used only once in the state. The district headquarters block is written `SDR` (Sadar).
 
-- `Task_Sheets.pdf`: a guide for the person running the trial, one task sheet per officer (Hindi and English) and a result sheet. Use one computer and one browser, because the demo keeps its data there.
-- `Hindi_Review.xlsx`: every Hindi line beside its English, with a column for corrections. To put the corrections into the app, run `python scripts/hindi_review.py apply <file>` in `clts-poc`. To make a fresh file, use `export`.
+## 3. Who does what
 
-## CLTS Field: the standalone mobile web app
+All accounts use the password `demo123`. District officers see only their own district. The institution sees only the children placed with it.
 
-The same field app also runs on its own at **`/mobile/`** (for example `http://127.0.0.1:5173/mobile/`). The sign-in page and the portal's Field app screen show this address with a QR code.
+| Person | Role | Username | Work on a child |
+|---|---|---|---|
+| Ramesh Kumar | Labour Enforcement Officer, Gaya | `leo.gaya` | Registers and sends, corrects until verified |
+| Sunita Devi | Labour Superintendent, Gaya | `ls.gaya` | Files the FIR, recovers wages and compensation, gives labour relief |
+| Anil Prasad | Child Welfare Committee, Gaya | `cwc.gaya` | Verifies with the child present, passes the final order with the card |
+| Nirmala Sinha | Child Welfare Committee, Patna | `cwc.patna` | Receives transferred cases |
+| Meera Singh | Child Care Institution, Gaya | `cci.gaya` | Records admission, attendance and care |
+| Kavita Kumari | Education, Gaya | `edu.gaya` | School benefits |
+| Imtiaz Khan | Health, Gaya | `health.gaya` | Health check and nutrition |
+| Priya Bharti | Social Welfare, Gaya | `sw.gaya` | Social welfare benefits |
+| Rajeev Ranjan | District Child Protection Unit, Gaya | `dcpu.gaya` | Files the investigation report, records visits, closes the case |
+| Vikash Kumar | CID / Home Department | `cid.state` | Updates the prosecution |
+| Suresh Prasad | Labour Commissioner | `lc.state` | Watches the state, sends recommendations |
+| Arun Kumar | District Magistrate, Gaya | `dm.gaya` | View only |
+| Anita Singh | State Child Protection Society (SCPS) | `scps.state` | View only |
+| System Administrator | Administrator | `admin` | Accounts, lists, settings, activity log |
 
-- **On a phone** it fills the screen and can be installed: browser menu → *Install app* / *Add to Home screen*. It then opens full screen with its own icon.
-- **On a computer** it is shown at phone size, with the QR code beside it.
-- **To change officer**, tap the round initial at the top right and pick a name under *Switch officer*. No new sign-in is needed in the demo. *Open the web portal* goes back to the portal with the officer who is signed in there.
-- **Home** has *New rescue*, the open work and new alerts, records waiting to be sent, and *Do these first*: the late cases come first.
-- **To open it on a phone on the same Wi-Fi**, start the demo with `npm run dev:mobile` and use the network address Vite prints (for example `http://192.168.1.20:5173/mobile/`).
+Other districts have invented officers marked **Sample**. They are listed under **Users**.
 
-**Shared data, linked sign-in.** The app uses the same cases, users, audit log and outbox as the portal (one store, the same seed JSON). When the officer is changed in the portal (the list at the top, or signing in), the phone app in the same browser changes to that officer too, and signing out of the portal signs out the phone app. Changing the officer on the phone, or opening it from the app icon under **Users**, does not change the portal, so the two can still hold different officers: choose the portal's officer first, then the phone's. Changes made on either side appear on the other immediately, in any open tab.
+## 4. Main demo: one child from start to close
 
-**Try the end-to-end flow:**
+The child is **Rani Kumari**, `BR-CLTS-GAYA-TEK-2026-00041`. Open her once from **My work**. Then use **Open as** on the cards at the top of her page to change officer: she stays open, and the green box shows that officer's job. An officer who is not on the cards is in the **Demo** list; open Rani again by typing `00041` in **Find a child**. **My work** shows all records with the latest change on top, then the same children by type of work. The form to fill is on the **What to do now** tab.
 
-1. Sign in to the portal as **Ramesh Kumar**. In another tab, open `/mobile/`, tap the round initial and pick **Sunita Devi** under *Switch officer*. In the same panel, turn on notifications.
-2. In the portal tab, open **Rani Kumari** (`BR-CLTS-2026-00041`) and choose **Send for verification**.
-3. Back on the phone, a banner says **New case waiting for you**. If the phone tab was in the background, a system notification appears instead; tapping it brings the app forward.
-4. Open the case on the phone and tap **Verify record**. The portal tab updates at once, and the audit log marks the step **Mobile app**.
-5. Sign in on the phone as **Ramesh Kumar** to capture a rescue offline. A sample record is already waiting in the **Outbox** after **Reset demo data**. Going back online sends it, and a banner shows the new Child ID.
+| Step | Phase | Change to | Do this | Result |
+|---|---|---|---|---|
+| 1 | 1, 2 | Ramesh Kumar | Choose **Send record** | The committee and the Labour Superintendent both have the case |
+| 2 | 6 | Sunita Devi | Rani is in *Enforcement and FIR queue*. Enter an FIR number and choose **Save FIR** | The FIR is on file while the committee works |
+| 3 | 3 | Anil Prasad | Read the record. Under *Where does the child stay for now?* choose **Interim stay in a child care institution**, then *Children's Home, Gaya*. Add **Remarks** if needed. Choose **Request for SIR** | The record locks and the 15 days start |
+| 4 | 4 | Meera Singh | Fill the health check and the care plan, then choose **Record admission**. Then write a care note and choose **Save care note** | The child is admitted |
+| 5 | 5 | Rajeev Ranjan | Choose who investigated, fill all eight parts and choose **Save** | The report is with the committee |
+| 6 | 7 | Anil Prasad | Read the report, write an **Inquiry note** and choose **Pass final order and issue card**. Then **Open card** and **Open the check page** | The card has a QR code that anyone can check; the name is masked for the public |
+| 7 | 8 | Kavita Kumari | For each benefit: tick **Enrolled**, set **Benefit transfer** to *Credited*, tick **Benefit completed**. Choose **Save benefit** | Education is complete |
+| 8 | 8 | Imtiaz Khan, then Priya Bharti | Do the same for their benefits | All three departments are complete |
+| 9 | 6 | Sunita Devi | Set the status to *Paid to the child*, enter the amount, choose **Save compensation** | Compensation is complete |
+| 10 | 9 | Rajeev Ranjan | Under **Follow-up visit**: choose who the child lives with and the schooling, write what you found, untick **Another visit is needed**, choose **Save visit** | The case is in long-term tracking |
+| 11 | 9 | Rajeev Ranjan | Under **Close the case**: choose a reason, write a closing note, choose **Close case** | The case is closed |
 
-**Configuration (plug-and-play)** is in `src/data/mobile-app.json`:
+**Finish on the Who does what tab.** It shows the nine steps and how far each one is. Open **Detailed record** at the bottom: it lists every officer, what they did and when. It also shows work that was never recorded. *Officer posted* means the record does not say who did the work. Each role sees only what it is allowed to see.
 
-- the roles that may use the app, and what each role sees;
-- the demonstration accounts on the phone sign-in page;
-- notification wording (English and Hindi), banner timing and vibration;
-- sync behaviour and the sample outbox record;
-- the storage keys and the public address of the app (`app.publicUrl`; or set `VITE_MOBILE_URL` at build time).
+The other tabs are **Child's details** (the registration) and **Case file** (everything recorded, with the history).
 
-`npm run build` produces both pages: `dist/index.html` (portal) and `dist/mobile/` (app, manifest, service worker, icons). When hosting, serve `/mobile/` from `dist/mobile/index.html`.
+## 5. Supervisor and administrator screens
 
-## Fields and reports carried over from the earlier Bihar CLTS (cpmis.org)
+| Sign in as | Open | What to show |
+|---|---|---|
+| Suresh Prasad (Labour Commissioner) | **Overview** | Urgent cases, the Bihar map, and cases waiting at each level. Choose **Gaya**, then **See all charts and trends** |
+| Suresh Prasad | **Tracking dashboard** | The state on one screen. Choose a district or a period and the charts follow. **Table** lists all 38 districts |
+| Suresh Prasad | **Reports** | **Look at these first** shows late jobs, jobs due in 7 days, children who need attention, and missing information. Open a tile, then choose an office or a status |
+| Suresh Prasad | **Reports**, *District performance* | Which districts keep the time limits. *Work of each officer* shows who has late work |
+| Suresh Prasad | **Reports** | **Tracking reports in one Excel file** gives one workbook for the review meeting, with a sheet for each report |
+| Rajeev Ranjan (Child Protection Unit) | **Reports**, *Who must do what now* | It opens on the officer's own office. Set **Office** to all to see the others |
+| Suresh Prasad | **Officers' work** | How many children wait for each officer, and districts with no officer |
+| Vikash Kumar (CID) | **My work** | The prosecution tracker: open cases, stages, and cases by act |
+| System Administrator | **Overview** | The child's journey in six steps, grouped from the nine phases, with the late cases at each step |
+| System Administrator | **Cases** | Every case, the latest change first, with the officers who must act. The tiles on top show only the late ones, or any other time-limit group |
+| System Administrator | **Users** | Add an account, switch one off, and see **What each role can do** |
+| System Administrator | **Settings** | Days allowed at each step, backup, and **Show the timeout warning** |
+| System Administrator | **Activity log** | Who did what, when, and from the portal or the phone |
 
-Based on the Labour Commissioner's 2017 presentation of the earlier system. **Reset demo data once** so the cases load the new fields.
+### Which report for which question
 
-- **Registration** (Register a child), in four steps and a last check. A photograph (or the reason there is none), the home address, a phone number (or "The family has no phone"), and the date of referral to the committee are required. Time of rescue, education, caste name, marital status, parents' names, income, bank account and sections applied are under **More details**. The committee records the date of production, not the labour officer.
-- **Case page** (forms under **Next step**, what is recorded under **Case file**; compensation from the employer is one record, kept by the Labour Superintendent):
-  - **Labour department relief and compliance**, edited by LEO, LS or the Labour Commissioner: the ₹1,800/₹3,000 relief package, the ₹5,000 DCRWA deposit, back wages under the Minimum Wages Act, and the **CM Relief Fund** (verification, demand, bank, transfer, FD number).
-  - **Production before the committee and preliminary order**, edited by the CWC: the date of production (needed before the order), who produced the child, the interim order, and registration on Track the Child.
-  - **Sections applied and other laws**, entered at registration and updated under **Legal**.
-  - **Social investigation report**, edited by the CWC or DCPU: eight parts (education, health, family, economy, reasons, status, habits, social).
-  - **Type of final order**: the eight options of the earlier final-order screen.
-- **Registers** (menu): middlemen and agents (the "Gunda Panji"), NGOs, and Mukhias. Middlemen link to the cases they are named in.
-- **Reports**: twelve more, from the earlier MIS list: age-wise, category-wise, education-wise, within/outside the state, repeat rescues, delay in production and order, card generation time, CMRF transactions, labour department rehabilitation, collected wages, children sent to a CCI, and middlemen.
-- **Dashboard**: **Cumulative statistics** (this month against last month, with the trend). For the Labour Commissioner, SCPS and the administrator, the **2017 baseline** (3,659 registered; 2,125 by LEO/LS; 473 by the committee; 1,524 cards) shown beside today's shares.
-- **Migrated records**: three cases carry IDs from the earlier system (for example `BIH_GAYA_2016_102318`). **Manoj Paswan** (`BR-CLTS-2026-00116`) shows a repeat rescue of a child first rescued in 2016.
+| Question | Report | Who can open it |
+|---|---|---|
+| What must be done now, and by whom? | Who must do what now | Every officer except CID |
+| What is late? | Late work | Every officer except CID |
+| What must be finished this week? | Due in the next 7 days | Every officer except CID |
+| How far is each child? | Nine-step progress of each child | Labour offices, committee, Child Protection Unit, supervisors, administrator |
+| Which children are at risk? | Children who need attention | Committee, Child Protection Unit, supervisors, administrator |
+| Which records are not complete? | Missing information | Labour offices, committee, Child Protection Unit, District Magistrate, Labour Commissioner, administrator |
+| Where does the legal work stand? | Legal work tracker | The same officers as Missing information, and CID |
+| Which officer has too much or late work? | Work of each officer | Supervisors and administrator |
+| Which district falls behind? | District performance | Supervisors and administrator |
+| Which department has not given a benefit? | Benefits waiting with departments | Departments, Labour Superintendent, committee, Child Protection Unit, supervisors, administrator |
+| Is there a free bed? | Beds and care in institutions | Institution, committee, Child Protection Unit, supervisors, administrator |
+| Is the work growing? | Month by month | Labour Superintendent, committee, Child Protection Unit, supervisors, administrator |
 
-The seed fields are generated by `python scripts/enrich_seed.py` (safe to run again). Children's and middlemen's names are fictional.
+Supervisors are the District Magistrate, the Labour Commissioner and the State Child Protection Society. Every report shows only the children the officer may see. The Child ID in a row opens the child.
+
+## 6. Phone app
+
+Open `/mobile/` after the demo address. On a phone, scan the QR code on the sign-in page.
+
+**How it helps field officers**
+
+- **No signal:** the officer records the rescue on the spot. The photo is stamped with the officer's name, the time and the GPS position. The record waits in the **Offline sync queue**, even if the app is closed.
+- **Weak signal:** if sending stops halfway, the record stays in the queue and is sent again when the signal returns. Nothing is typed twice.
+- **Signal is back:** waiting records are sent by themselves. The officer sees the new Child ID, and the committee and the superintendent have the record at once.
+- **Every day:** the home screen shows late cases first, the **Cases** tab shows all records with the newest first, alerts arrive on the phone, and the committee, the superintendent, the institution and the protection unit can fill their forms on the phone.
+
+In this demo the phone app and the portal share the data of one browser, so the link to the server is simulated.
+
+**Rescue without a network**
+
+1. As **Ramesh Kumar**, tap **Online** so that it shows **Offline**.
+2. Open **New rescue** and fill in the child and the rescue.
+3. Tap **Take photo** or **Sample photo**, then **Save on this phone**.
+4. The record waits in the **Offline sync queue**, even if the browser is closed.
+5. Tap **Offline** to go back online. The record is sent and gets a Child ID.
+6. In the portal, change to **Anil Prasad**. The child is under *Pending verification*. Change to **Sunita Devi**: the child is also in the *Enforcement and FIR queue*.
+
+**Portal and phone together**
+
+1. Restore the records. Sign in to the portal as **Ramesh Kumar**.
+2. In a second tab, open the phone app. Tap the round initial and pick **Anil Prasad** under **Switch officer**.
+3. In the portal, send **Rani Kumari** with **Send record**.
+4. The phone shows a new case. Open it, choose where the child stays and tap **Request for SIR**. The portal updates at once.
+
+Choose the portal's officer first, then the phone's. Changing the portal's officer also changes the phone's.
+
+## 7. Extra demos
+
+| To show | Do this |
+|---|---|
+| **A new registration** | As Ramesh Kumar, choose **Register a child** and complete the four steps. The rescue date, time and referral date are already filled with the present day and time; change them only if needed. The date of birth has separate day, month and year lists. Under **IPC / BNS sections**, tap or type as many sections as apply. Choose **Register and send**. The case page shows both offices under *Department and officer*, and the child is on top of the list for the committee and for the superintendent |
+| **A correction after sending** | Before step 3, as Ramesh Kumar, choose **Edit details** under **Child's details**, change a field and save. Then open **Child's details**, *Changes to this record*: the old and the new value are both there |
+| **The same child rescued again** | On the phone, as Ramesh Kumar, record *Manoj Paswan*, born 15/06/2013. He keeps the Child ID of 2016 and is marked **Re-rescue**. On the portal form, choose **Same child** when asked |
+| **Why the first rehabilitation failed** | As Rajeev Ranjan, open *Manoj Paswan* under **Re-rescue alerts** and record the cause |
+| **A late investigation report** | As Arun Kumar (District Magistrate), open the bell. *Savita Kumari* is past the 15 days |
+| **A transfer to another district** | As Anil Prasad, open a case under *Ready for the final order* or *Waiting for the investigation report*. Write a note, choose **Transfer to another committee**, pick **Patna**, choose **Transfer this case**. Continue as Nirmala Sinha |
+| **A recommendation** | As Suresh Prasad, open a case and use **Recommend**. The answer comes from Rajeev Ranjan or Sunita Devi |
+| **The court case** | As Vikash Kumar, open a case, change the stage and choose **Save stage**. This also works after the case is closed |
+| **Links to other records** | On **Child's details**, see **Linked to this child**: other rescues, middlemen, NGOs and the Mukhia. The labour officer, superintendent and CID can add or remove middlemen and NGOs until the case is closed |
+| **A closed case** | Open Meera Kumari, `BR-CLTS-PATN-PHU-2026-00003`, as Suresh Prasad |
+
+## 8. If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| Rani Kumari is already sent or closed | Choose **Restore records**. Your accounts and settings stay |
+| Names or cases look old after an update | Choose **Restore records** once in that browser |
+| You cannot find a child | The officer may be from another district, or the case was transferred |
+| The order is refused | Read the red message. Usually the note, the institution or the investigation report is missing |
+| **Benefit completed** cannot be ticked | Tick **Enrolled** first, then choose *Credited* or *No money in this benefit* |
+| **Close the case** is not shown | Save a follow-up visit after the card is approved |
+| You were signed out | This happens after 30 minutes without activity. Sign in again |
+| A change is missing on another computer | The demo keeps its data in one browser. Use the same browser for the whole demo |
+
+**Limits of this demo:** the one-time code is shown on screen, not sent by SMS. Dates are not checked against each other yet; add those checks before real use. Names of children and middlemen are fictional.

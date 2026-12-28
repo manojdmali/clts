@@ -4,6 +4,19 @@ import type { RoleId, User } from '../store/types.ts'
 /** Demo tools (the account switcher and "Restore records"). Build with VITE_DEMO_MODE=off to hide them. */
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'off'
 
+let nextPath = ''
+
+/** In the demo, the next officer opens this page instead of their own first screen. */
+export const stayOnPage = (path: string) => {
+  nextPath = path
+}
+
+export function takeNextPath() {
+  const path = nextPath
+  nextPath = ''
+  return path || '/app'
+}
+
 /** Sample accounts offered on the sign-in pages: active, and still on the password they were shipped with. Sample officers and accounts added later are never listed. */
 export function demoAccounts(users: User[]) {
   return users.filter((user) => user.active && !user.sample && seedUsers.some((seed) => seed.id === user.id && seed.username === user.username && seed.password === user.password))

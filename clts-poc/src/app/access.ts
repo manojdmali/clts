@@ -51,11 +51,31 @@ export function dataScope(role: RoleId): 'state' | 'district' {
   return STATE_ROLES.includes(role) ? 'state' : 'district'
 }
 
+const WATCHERS: RoleId[] = ['dm', 'lc', 'scps', 'admin']
+const DAILY: RoleId[] = ['leo', 'ls', 'cwc', 'cci', 'dcpu', 'nodal_education', 'nodal_health', 'nodal_social', ...WATCHERS]
+/** Tracking reports, each for the officers who can act on it and for those who watch over the work. */
+const TRACKING_ACCESS: Record<string, RoleId[] | undefined> = {
+  work: DAILY,
+  overdue: DAILY,
+  week: DAILY,
+  steps: ['leo', 'ls', 'cwc', 'dcpu', ...WATCHERS],
+  risk: ['cwc', 'dcpu', ...WATCHERS],
+  gaps: ['leo', 'ls', 'cwc', 'dcpu', 'dm', 'lc', 'admin'],
+  legalTrack: ['leo', 'ls', 'cwc', 'dcpu', 'cid', 'dm', 'lc', 'admin'],
+  officerWork: WATCHERS,
+  scorecard: WATCHERS,
+  departmentWork: ['ls', 'cwc', 'dcpu', 'nodal_education', 'nodal_health', 'nodal_social', ...WATCHERS],
+  institutions: ['cwc', 'cci', 'dcpu', ...WATCHERS],
+  monthly: ['ls', 'cwc', 'dcpu', ...WATCHERS],
+}
+
 /** Reports that need a screen of their own: the audit report follows the activity log, the agents report follows the registers. */
 export function canSeeReport(role: RoleId, reportId: string) {
   if (reportId === 'audit') return canOpen(role, 'audit')
   if (reportId === 'middlemen') return canOpen(role, 'registers')
   if (reportId === 'visits') return ['dcpu', 'cwc', 'dm', 'lc', 'scps', 'admin'].includes(role)
+  const allowed = TRACKING_ACCESS[reportId]
+  if (allowed) return allowed.includes(role)
   if (reportId === 'recommendations') return ['ls', 'dcpu', 'dm', 'lc', 'scps', 'admin'].includes(role)
   return true
 }

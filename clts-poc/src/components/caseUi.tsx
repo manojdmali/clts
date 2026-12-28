@@ -1,17 +1,22 @@
 import { Link } from 'react-router-dom'
-import { Building2, Calendar, ChevronRight, Clock3, FileText, MapPin, UserRound } from 'lucide-react'
+import { Building2, Calendar, ChevronRight, Clock3, FileText, History, MapPin, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { DataTable, type Column, type Filter } from './DataTable.tsx'
 import { ResponsibleList, SlaCell } from './Sla.tsx'
 import { SLA_GROUPS, responsibleFor, slaGroup, slaOf, slaRank } from '../store/sla.ts'
 import { SLA_LOOK } from './slaLook.ts'
-import type { CaseStatus, ChildCase, ProsecutionStage } from '../store/types.ts'
+import type { CaseStatus, ChildCase, ProsecutionStage, RescueAgency } from '../store/types.ts'
 import { PROSECUTION_ORDER, STATUS_ORDER } from '../store/types.ts'
+import { casePhases, type PhaseState } from '../store/phases.ts'
+import { isReRescue } from '../store/workflow.ts'
 import { useStore } from '../store/Store.tsx'
 import { departmentLabel, departments, districtById } from '../data/masters.ts'
 import { formatDate, pickText } from '../lib/format.ts'
 import { publicUrl } from '../lib/publicUrl.ts'
+
+export const PHASE_COLOR: Record<PhaseState, string> = { done: 'bg-brand-700', now: 'bg-amber-400', later: 'bg-slate-200', none: 'border border-dashed border-slate-400' }
 
 const statusClass: Record<CaseStatus, string> = {
   draft: 'bg-slate-200 text-slate-900',
@@ -130,6 +135,7 @@ export function CaseTable({
   title,
   initialQuery,
   initialFilters,
+  byDelay = false,
 }: {
   rows: ChildCase[]
   emptyKey?: string
@@ -138,6 +144,8 @@ export function CaseTable({
   title?: ReactNode
   initialQuery?: string
   initialFilters?: Record<string, string>
+  /** The most delayed first, under a heading for each time-limit group. Otherwise one list, the latest change on top. */
+  byDelay?: boolean
 }) {
   const { t } = useTranslation()
   const { locale, settings, users } = useStore()
@@ -154,6 +162,7 @@ export function CaseTable({
             {childLabel(row, locale)}
           </Link>
           <div className="font-mono text-[11px] text-slate-600">{row.childId}</div>
+          <ReRescueTag childCase={row} />
           <div className="text-xs text-slate-600">{t('case.years', { age: row.age })} · {t(`gender.${row.gender}`)}</div>
           {row.demoLead && row.status === 'registered' ? <div className="mt-0.5 text-xs font-semibold text-brand-800">{t('common.startHere')}</div> : null}
         </div>
@@ -190,6 +199,13 @@ export function CaseTable({
       header: <span className="inline-flex items-center gap-1.5"><Calendar aria-hidden size={14} className="shrink-0" />{t('table.rescue')}</span>,
       sort: (row) => row.rescueDate,
       cell: (row) => <span className="whitespace-nowrap">{formatDate(row.rescueDate, locale)}</span>,
+    },
+    {
+      key: 'updated',
+      header: <span className="inline-flex items-center gap-1.5"><History aria-hidden size={14} className="shrink-0" />{t('table.updated')}</span>,
+      sort: (row) => Date.parse(row.updatedAt) || 0,
+      search: () => '',
+      cell: (row) => <span className="whitespace-nowrap">{formatDate(row.updatedAt.slice(0, 10), locale)}</span>,
     },
     {
       key: 'fir',
@@ -233,13 +249,13 @@ export function CaseTable({
       filters={filters.filter((filter) => filter.options.length > 1)}
       pageSize={pageSize}
       pageSizes={[...new Set([pageSize, 10, 25, 50])].sort((a, b) => a - b)}
-      initialSort={{ key: 'sla', dir: 'asc' }}
-      minWidth="62rem"
-      groups={SLA_GROUPS.map((key) => {
+      initialSort={byDelay ? { key: 'sla', dir: 'asc' } : { key: 'updated', dir: 'desc' }}
+      minWidth="68rem"
+      groups={!byDelay ? undefined : SLA_GROUPS.map((key) => {
         const { icon: Icon, head, text } = SLA_LOOK[key]
         return { key, label: t(`sla.group_${key}`), className: head, icon: <Icon aria-hidden size={16} className={`shrink-0 ${text}`} /> }
       })}
-      groupOf={(row) => slaGroup(slaOf(row, settings))}
+      groupOf={byDelay ? (row) => slaGroup(slaOf(row, settings)) : undefined}
       searchPlaceholder={t('table.dtCaseSearch')}
       empty={t(emptyKey)}
       toolbar={toolbar}
@@ -250,43 +266,47 @@ export function CaseTable({
   )
 }
 
-/** The nine internal stages, as the five phases officers see. */
-export const PHASES: CaseStatus[][] = [['draft', 'registered'], ['forwarded_locked'], ['ls_verified'], ['cwc_ordered', 'rehab_in_progress', 'card_issued'], ['monitoring', 'closed']]
-
-export function phaseState(index: number, status: CaseStatus) {
-  const now = PHASES.findIndex((phase) => phase.includes(status))
-  return status === 'closed' || index < now ? 'done' : index === now ? 'now' : 'later'
-}
-
-export function PhaseBar({ status }: { status: CaseStatus }) {
+/** The nine phases of the case. Several can be under way at once. */
+export function PhaseBar({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
+  const { settings } = useStore()
   return (
-    <ol className="grid grid-cols-5 gap-1.5" aria-label={t('step.phases')}>
-      {PHASES.map((phase, index) => {
-        const state = phaseState(index, status)
-        return (
-          <li key={phase[0]} aria-current={state === 'now' ? 'step' : undefined} className="grid content-start gap-1">
-            <span aria-hidden className={`h-1.5 rounded-full ${state === 'now' ? 'bg-amber-400' : state === 'done' ? 'bg-brand-700' : 'bg-slate-200'}`} />
-            <span className={`text-[11px] leading-tight sm:text-sm ${state === 'now' ? 'font-bold text-ink' : state === 'done' ? 'font-semibold text-brand-800' : 'text-slate-600'}`}>
-              {index + 1}. {t(`step.phase.${index + 1}`)}
-              {state === 'done' ? <span className="sr-only"> ({t('step.phaseDone')})</span> : null}
-            </span>
-          </li>
-        )
-      })}
+    <ol className="grid grid-cols-3 gap-x-1.5 gap-y-2 lg:grid-cols-9" aria-label={t('step.phases')}>
+      {casePhases(childCase, settings).map(({ key, state }, index) => (
+        <li key={key} aria-current={state === 'now' ? 'step' : undefined} className="grid content-start gap-1">
+          <span aria-hidden className={`h-1.5 rounded-full ${PHASE_COLOR[state]}`} />
+          <span className={`text-xs leading-tight ${state === 'now' ? 'font-bold text-ink' : state === 'done' ? 'font-semibold text-brand-800' : 'text-slate-600'}`}>
+            {index + 1}. {t(`phases.short.${key}`)}
+            {state === 'done' || state === 'none' ? <span className="sr-only"> ({t(`phases.state.${state}`)})</span> : null}
+          </span>
+        </li>
+      ))}
     </ol>
   )
 }
 
+/** The child was rescued before, so the first rehabilitation did not hold. */
+export function ReRescueTag({ childCase }: { childCase: ChildCase }) {
+  const { t } = useTranslation()
+  if (!isReRescue(childCase)) return null
+  return <span className="inline-flex rounded-md bg-red-700 px-2 py-0.5 text-xs font-bold text-white">{t('failure.tag')}</span>
+}
+
+/** Everyone who took part in the rescue, on one line. */
+export function agencyNames(agencies: RescueAgency[], t: TFunction) {
+  return agencies.length > 0 ? agencies.map((item) => t(`agency.${item}`)).join(', ') : t('agency.unknown')
+}
+
 /** One foldable section with a short line that says what is inside. */
-export function Fold({ title, note, open, children }: { title: string; note?: string; open?: boolean; children: ReactNode }) {
+export function Fold({ title, note, added, open, oneLine = false, children }: { title: string; note?: string; /** What has been recorded so far; readable without opening the section. */ added?: ReactNode; open?: boolean; /** Title and note side by side, for a short form. */ oneLine?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group/fold rounded-xl border border-slate-200 bg-white">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className={`flex cursor-pointer list-none items-center gap-3 px-3 ${oneLine ? 'min-h-10 py-1.5' : 'min-h-11 py-2'} [&::-webkit-details-marker]:hidden`}>
         <ChevronRight aria-hidden size={16} className="shrink-0 transition-transform group-open/fold:rotate-90" />
-        <span className="min-w-0 flex-1">
+        <span className={`min-w-0 flex-1 ${oneLine ? 'flex flex-wrap items-baseline gap-x-3' : ''}`}>
           <span className="block font-semibold">{title}</span>
           {note ? <span className="block text-sm text-slate-600">{note}</span> : null}
+          {added}
         </span>
       </summary>
       <div className="grid gap-3 border-t border-slate-100 p-3">{children}</div>

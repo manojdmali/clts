@@ -156,7 +156,7 @@ export function HomePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { locale, cases } = useStore()
-  const [cardId, setCardId] = useState('BR-CLTS-2026-00018')
+  const [cardId, setCardId] = useState('BR-CLTS-ECHA-SDR-2026-00018')
   const notices = cms.items.filter((item) => item.kind === 'notice').slice(0, 3)
   const rescued = cases.length
   const cards = cases.filter((item) => item.cwc?.cardApproved).length
@@ -721,7 +721,6 @@ export function SitemapPage() {
     ['/about', 'cms.navAbout'],
     ['/resources', 'cms.resources'],
     ['/tenders', 'cms.tenders'],
-    ['/gallery', 'cms.gallery'],
     ['/faq', 'cms.faq'],
     ['/track', 'cms.track'],
     ['/accessibility', 'cms.accessibility'],

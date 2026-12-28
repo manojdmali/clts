@@ -12,6 +12,7 @@ import registers from '../../data/registers.json'
 import { pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
 import { canViewCase } from '../../store/workflow.ts'
+import { childrenOf } from '../../store/childWork.ts'
 import { districtLabel } from '../../components/caseUi.tsx'
 import { Notice, ScreenBar } from '../../components/ui.tsx'
 import { DataTable } from '../../components/DataTable.tsx'
@@ -36,9 +37,9 @@ export function RegistersPage() {
 
   if (!user) return null
   /** Linked cases this officer may open; children of other districts are not named. */
-  const linkedCases = (caseIds: string[]) => cases.filter((row) => caseIds.includes(row.id) && canViewCase(user, row))
-  const caseLinks = (caseIds: string[]) =>
-    linkedCases(caseIds).map((row) => (
+  const linkedCases = (kind: Tab, id: string) => childrenOf(kind, id, cases).filter((row) => canViewCase(user, row))
+  const caseLinks = (kind: Tab, id: string) =>
+    linkedCases(kind, id).map((row) => (
       <Link key={row.id} className="font-mono text-xs font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${row.id}`}>
         {row.childId}
       </Link>
@@ -64,7 +65,7 @@ export function RegistersPage() {
         [t('registers.route'), pickText(locale, item.route, item.routeHi)],
         [t('registers.modus'), pickText(locale, item.modus, item.modusHi)],
         [t('registers.statusLabel'), t(`registers.status.${item.status}`)],
-        [t('registers.linked'), linkedCases(item.caseIds).map((row) => row.childId).join(', ') || '—'],
+        [t('registers.linked'), linkedCases(kind, id).map((row) => row.childId).join(', ') || '—'],
       ]
     }
     if (kind === 'ngos') {
@@ -78,6 +79,7 @@ export function RegistersPage() {
         [t('registers.contact'), item.contact],
         [t('registers.phone'), item.phone],
         [t('registers.rescues'), String(item.rescues)],
+        [t('childwork.children'), linkedCases(kind, id).map((row) => row.childId).join(', ') || '—'],
       ]
     }
     const item = registers.mukhias.find((row) => row.id === id)
@@ -90,6 +92,7 @@ export function RegistersPage() {
       [t('registers.phone'), item.phone],
       [t('registers.households'), String(item.vulnerableHouseholds)],
       [t('registers.note'), pickText(locale, item.note, item.noteHi)],
+      [t('childwork.children'), linkedCases(kind, id).map((row) => row.childId).join(', ') || '—'],
     ]
   }
   const idsOf = (kind: Tab) => (kind === 'middlemen' ? registers.middlemen : kind === 'ngos' ? registers.ngos : registers.mukhias).map((row) => row.id)
@@ -115,6 +118,15 @@ export function RegistersPage() {
       <Eye size={14} aria-hidden /> {t('reports.view')}
     </button>
   )
+  const linkedLabel = (kind: Tab) => t(kind === 'middlemen' ? 'registers.linked' : 'childwork.children')
+  const linkedColumn = (kind: Tab) => ({
+    key: 'linked',
+    header: linkedLabel(kind),
+    sort: (item: { id: string }) => linkedCases(kind, item.id).length,
+    cell: (item: { id: string }) => (
+      <span className="flex flex-wrap gap-1.5">{linkedCases(kind, item.id).length ? caseLinks(kind, item.id) : <span className="text-slate-400">{t('common.none')}</span>}</span>
+    ),
+  })
   const toolbar = (
     <span className="flex gap-1.5">
       <button type="button" onClick={() => download(tab, 'xlsx')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -188,12 +200,7 @@ export function RegistersPage() {
             { key: 'route', header: t('registers.route'), search: (item) => `${item.route} ${item.routeHi}`, cell: (item) => pickText(locale, item.route, item.routeHi), hideBelow: 'md' },
             { key: 'modus', header: t('registers.modus'), search: (item) => `${item.modus} ${item.modusHi}`, cell: (item) => <span className="line-clamp-2 max-w-xs">{pickText(locale, item.modus, item.modusHi)}</span>, hideBelow: 'lg' },
             { key: 'status', header: t('table.dtStatus'), sort: (item) => item.status, cell: (item) => <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusTone[item.status] ?? ''}`}>{t(`registers.status.${item.status}`)}</span> },
-            {
-              key: 'linked',
-              header: t('registers.linked'),
-              sort: (item) => linkedCases(item.caseIds).length,
-              cell: (item) => <span className="flex flex-wrap gap-1.5">{linkedCases(item.caseIds).length ? caseLinks(item.caseIds) : <span className="text-slate-400">{t('common.none')}</span>}</span>,
-            },
+            linkedColumn('middlemen'),
             { key: 'view', header: '', cell: (item) => viewButton('middlemen', item.id) },
           ]}
         />
@@ -216,6 +223,7 @@ export function RegistersPage() {
             { key: 'focus', header: t('registers.focus'), search: (item) => `${item.focus} ${item.focusHi}`, cell: (item) => pickText(locale, item.focus, item.focusHi), hideBelow: 'lg' },
             { key: 'contact', header: t('registers.contact'), search: (item) => `${item.contact} ${item.phone}`, cell: (item) => <span>{item.contact}<span className="block text-xs text-slate-500">{item.phone}</span></span> },
             { key: 'rescues', header: t('registers.rescues'), sort: (item) => item.rescues, cell: (item) => <span className="font-bold tabular-nums">{item.rescues}</span>, className: 'text-right' },
+            linkedColumn('ngos'),
             { key: 'view', header: '', cell: (item) => viewButton('ngos', item.id) },
           ]}
         />
@@ -238,6 +246,7 @@ export function RegistersPage() {
             { key: 'mukhia', header: t('registers.mukhia'), search: (item) => `${item.name} ${item.phone}`, cell: (item) => <span>{item.name}<span className="block text-xs text-slate-500">{item.phone}</span></span> },
             { key: 'households', header: t('registers.households'), sort: (item) => item.vulnerableHouseholds, cell: (item) => <span className="font-bold tabular-nums">{item.vulnerableHouseholds}</span> },
             { key: 'note', header: t('registers.note'), search: (item) => `${item.note} ${item.noteHi}`, cell: (item) => <span className="line-clamp-2 max-w-xs">{pickText(locale, item.note, item.noteHi)}</span>, hideBelow: 'lg' },
+            linkedColumn('mukhias'),
             { key: 'view', header: '', cell: (item) => viewButton('mukhias', item.id) },
           ]}
         />
@@ -265,12 +274,12 @@ export function RegistersPage() {
       >
         {viewing ? (
           <div className="grid gap-3">
-            <DetailList items={fieldsOf(viewing.tab, viewing.id).filter(([label]) => viewing.tab !== 'middlemen' || label !== t('registers.linked')).map(([label, value]): [string, ReactNode] => [label, value])} />
-            {viewing.tab === 'middlemen' ? (
+            <DetailList items={fieldsOf(viewing.tab, viewing.id).filter(([label]) => label !== linkedLabel(viewing.tab)).map(([label, value]): [string, ReactNode] => [label, value])} />
+            {linkedCases(viewing.tab, viewing.id).length > 0 ? (
               <div>
-                <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{t('registers.linked')}</h3>
+                <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{linkedLabel(viewing.tab)}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {caseLinks(registers.middlemen.find((row) => row.id === viewing.id)?.caseIds ?? [])}
+                  {caseLinks(viewing.tab, viewing.id)}
                 </div>
               </div>
             ) : null}

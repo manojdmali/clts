@@ -33,7 +33,7 @@ function nameAt(index: number): Name {
 }
 
 const POSTS: Array<{ role: RoleId; key: string; post: Name }> = [
-  { role: 'leo', key: 'leo', post: ['Labour Extension Officer', 'श्रम विस्तार पदाधिकारी'] },
+  { role: 'leo', key: 'leo', post: ['Labour Enforcement Officer', 'श्रम प्रवर्तन पदाधिकारी'] },
   { role: 'ls', key: 'ls', post: ['Labour Superintendent', 'श्रम अधीक्षक'] },
   { role: 'cwc', key: 'cwc', post: ['Chairperson, Child Welfare Committee', 'अध्यक्ष, बाल कल्याण समिति'] },
   { role: 'cci', key: 'cci', post: ['Superintendent, child care institution', 'अधीक्षक, बाल देखभाल संस्था'] },

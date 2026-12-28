@@ -25,7 +25,7 @@ OFFICE = {
 SHEETS = ("1 Officer screens", "2 Admin and reports", "3 Public page")
 AREAS = {
     "common": "Used everywhere", "nav": "Menu", "roles": "Role names", "status": "Case stages", "next": "Next step", "duty": "Next step",
-    "step": "Next step", "work": "My work", "login": "Sign in", "otp": "Sign in", "session": "Sign out", "case": "Child's record",
+    "step": "Next step", "childwork": "Everyone's work", "work": "My work", "login": "Sign in", "otp": "Sign in", "session": "Sign out", "case": "Child's record",
     "form": "Registration form", "errors": "Registration form", "profile": "Profile and family", "cwc": "Committee order",
     "legal": "Legal", "prosecution": "Legal", "rehab": "Benefits", "dbt": "Benefits", "converge": "Benefits", "dept": "Benefits",
     "cci": "Care notes", "dcpu": "Follow-up visits", "visitKind": "Follow-up visits", "livingWith": "Follow-up visits",
@@ -42,7 +42,7 @@ AREAS = {
 
 # (what it means, used now, other word, why it is asked)
 TERMS = [
-    ("Labour Extension Officer (LEO)", "{leo}", "श्रम प्रवर्तन पदाधिकारी", "Which post name does the department use, in Hindi and in English (Extension or Enforcement)?"),
+    ("Labour Enforcement Officer (LEO)", "{leo}", "श्रम प्रवर्तन पदाधिकारी", "Which post name does the department use, in Hindi and in English (Extension or Enforcement)?"),
     ("Labour Superintendent", "{ls}", "", "Is this the name used on office orders?"),
     ("Child Care Institution", "{cci}", "बाल देखरेख संस्था", "Which one is used in the Juvenile Justice Act papers?"),
     ("Rescue", "बचाव", "विमुक्ति", "Some reports used the second word. All screens now use the first."),

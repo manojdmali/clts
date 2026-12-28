@@ -3,7 +3,7 @@ import { useStore } from '../store/Store.tsx'
 import { Shell } from './Shell.tsx'
 import { AboutPage, ContactPage, LegalPage, NoticesPage, ResourcesPage, SitemapPage } from '../features/cms/HomePage.tsx'
 import { PortalHome } from '../features/cms/PortalHome.tsx'
-import { AccessibilityPage, FaqPage, GalleryPage, TendersPage, TrackPage } from '../features/cms/MorePages.tsx'
+import { AccessibilityPage, FaqPage, TendersPage, TrackPage } from '../features/cms/MorePages.tsx'
 import { LoginPage } from '../features/auth/LoginPage.tsx'
 import { VerifyPage } from '../features/card/CardPages.tsx'
 import { RoleHome } from '../features/dashboard/Dashboards.tsx'
@@ -76,7 +76,8 @@ export function App() {
       <Route path="/resources" element={<ResourcesPage />} />
       <Route path="/notices" element={<NoticesPage />} />
       <Route path="/tenders" element={<TendersPage />} />
-      <Route path="/gallery" element={<GalleryPage />} />
+      {/* The photo gallery is hidden for now: to bring it back, show GalleryPage here and restore its links. */}
+      <Route path="/gallery" element={<Navigate to="/" replace />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/accessibility" element={<AccessibilityPage />} />
       <Route path="/track" element={<TrackPage />} />

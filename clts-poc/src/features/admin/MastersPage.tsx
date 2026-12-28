@@ -23,6 +23,7 @@ import {
 } from '../../data/masterStore.ts'
 import { pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
+import { livesIn } from '../../store/workflow.ts'
 import type { Act, Block, Committee, Department, District, Institution, InstitutionKind, Scheme, SchemeDept, Station } from '../../store/types.ts'
 
 const ICON: Record<MasterTable, LucideIcon> = { districts: MapPinned, blocks: Building2, stations: Shield, committees: Scale, institutions: House, departments: Briefcase, acts: Gavel, schemes: HandCoins }
@@ -147,7 +148,7 @@ export function MastersPage() {
   const rows = masterRows(table) as AnyRow[]
   const counts = Object.fromEntries(MASTER_TABLES.map((key) => [key, masterRows(key).length])) as Record<MasterTable, number>
   const label = (row: AnyRow) => pickText(locale, row.name, row.nameHi)
-  const living = (id: string) => cases.filter((item) => item.status !== 'closed' && item.cwc?.placement === 'cci' && item.cwc.institutionId === id).length
+  const living = (id: string) => cases.filter((item) => item.status !== 'closed' && livesIn(item) === id).length
   const fixed = FIXED_TABLES.includes(table)
   const usedCount = (row: AnyRow) => usage(table, row.id).reduce((sum, [, n]) => sum + n, 0)
 

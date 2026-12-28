@@ -14,16 +14,15 @@ import { parsePersisted } from '../../store/storage.ts'
 import { useStore } from '../../store/Store.tsx'
 import type { Persisted, Settings } from '../../store/types.ts'
 
-const STEPS = ['leo', 'ls', 'cwc', 'departments'] as const
-type Draft = Record<(typeof STEPS)[number] | 'idleMinutes' | 'visitDays' | 'careNoteDays', string>
+const STEPS = ['leo', 'cwc', 'departments'] as const
+const OTHERS = ['orderMonths', 'visitDays', 'visitDaysLater', 'careNoteDays', 'idleMinutes'] as const
+type Draft = Record<(typeof STEPS)[number] | (typeof OTHERS)[number], string>
 
 const toDraft = (settings: Settings): Draft => ({
-  idleMinutes: String(settings.idleMinutes),
-  visitDays: String(settings.visitDays),
-  careNoteDays: String(settings.careNoteDays),
+  ...(Object.fromEntries(OTHERS.map((key) => [key, String(settings[key])])) as Record<(typeof OTHERS)[number], string>),
   ...(Object.fromEntries(STEPS.map((key) => [key, String(settings.stepDays[key])])) as Record<(typeof STEPS)[number], string>),
 })
-const rangeOf = (key: keyof Draft) => (key === 'idleMinutes' || key === 'visitDays' || key === 'careNoteDays' ? SETTING_RANGE[key] : SETTING_RANGE.stepDays)
+const rangeOf = (key: keyof Draft) => (key === 'cwc' ? SETTING_RANGE.reportDays : key === 'leo' || key === 'departments' ? SETTING_RANGE.stepDays : SETTING_RANGE[key])
 
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -72,11 +71,17 @@ function LimitsForm() {
     <div className="grid gap-4">
       <Section title={t('settings.stepsTitle')}>
         <p className="mb-3 text-sm text-slate-700">{t('settings.stepsLede')}</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map((key) => input(key, t(`settings.step_${key}`)))}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {input('leo', t('settings.step_leo'))}
+          {input('cwc', t('settings.step_cwc'), t('settings.fromProduction', { max: SETTING_RANGE.reportDays[1] }))}
+          {input('orderMonths', t('settings.orderMonths'), t('settings.fromProduction', { max: SETTING_RANGE.orderMonths[1] }))}
+          {input('departments', t('settings.step_departments'))}
+        </div>
       </Section>
       <Section title={t('settings.remindersTitle')}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {input('visitDays', t('settings.visitDays'), t('settings.visitDaysHint'))}
+          {input('visitDaysLater', t('settings.visitDaysLater'), t('settings.visitDaysHint'))}
           {input('careNoteDays', t('settings.careNoteDays'))}
           {input('idleMinutes', t('settings.idleMinutes'))}
         </div>
@@ -88,9 +93,11 @@ function LimitsForm() {
             saveSettings({
               ...settings,
               idleMinutes: n('idleMinutes'),
+              orderMonths: n('orderMonths'),
               visitDays: n('visitDays'),
+              visitDaysLater: n('visitDaysLater'),
               careNoteDays: n('careNoteDays'),
-              stepDays: { leo: n('leo'), ls: n('ls'), cwc: n('cwc'), departments: n('departments') },
+              stepDays: { leo: n('leo'), cwc: n('cwc'), departments: n('departments') },
             })
           }
         >

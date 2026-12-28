@@ -2,31 +2,38 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FileText, IdCard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { blockById, committeeLabel, stationById } from '../../data/masters.ts'
+import { committeeLabel, placeName } from '../../data/masters.ts'
+import { BANK_ACCOUNT } from '../../data/memoScan.ts'
 import { formatDate, formatDateTime, formatMoney, pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
-import { slaGroup, slaOf } from '../../store/sla.ts'
-import { SLA_LOOK } from '../../components/slaLook.ts'
 import type { ChildCase, User } from '../../store/types.ts'
 import { canEditRegistration, canViewCase, caseView, rescueDistrictId } from '../../store/workflow.ts'
-import { ChildPortrait, PhaseBar, StatusPill, childLabel, districtLabel } from '../../components/caseUi.tsx'
-import { ResponsibleList, SlaCell } from '../../components/Sla.tsx'
+import { ChildPortrait, Fold, PhaseBar, ReRescueTag, StatusPill, agencyNames, childLabel, districtLabel } from '../../components/caseUi.tsx'
 import { DetailGrid, Notice, Section } from '../../components/ui.tsx'
+import { ChangeList } from './Added.tsx'
 import { CaseFile } from './CaseFile.tsx'
+import { ChildWork, LinkedRecords } from './ChildWork.tsx'
+import { FlowMap } from './FlowMap.tsx'
 import { NextStep } from './NextStep.tsx'
 import { profileRows } from './RecordPanels.tsx'
+import { StepsBoard } from './StepsBoard.tsx'
+import { WorkingNow } from './WorkingNow.tsx'
 
-const TABS = ['next', 'details', 'file'] as const
+const TABS = ['next', 'steps', 'details', 'file'] as const
+/** These officers fill no form on a child, so they start at the nine steps. */
+const WATCHERS = ['dm', 'scps', 'admin']
 
 export function CaseDetail() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
-  const { user, cases, locale, logView, users, settings } = useStore()
+  const { user, cases, locale, logView, users } = useStore()
   const childCase = cases.find((item) => item.id === id)
-  // Another child or another officer starts at the next step again.
+  const watches = Boolean(user && WATCHERS.includes(user.role))
+  const tabs = watches ? TABS.filter((key) => key !== 'next') : TABS
+  // Another child or another officer starts at the first tab again.
   const seat = `${id}|${user?.id}`
-  const [chosen, setChosen] = useState<{ seat: string; tab: (typeof TABS)[number] }>({ seat, tab: 'next' })
-  const tab = chosen.seat === seat ? chosen.tab : 'next'
+  const [chosen, setChosen] = useState<{ seat: string; tab: (typeof TABS)[number] }>({ seat, tab: tabs[0] })
+  const tab = chosen.seat === seat ? chosen.tab : tabs[0]
 
   useEffect(() => {
     if (childCase && user && canViewCase(user, childCase)) logView(childCase.id)
@@ -53,6 +60,7 @@ export function CaseDetail() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ReRescueTag childCase={childCase} />
             <StatusPill status={childCase.status} />
             {view.card ? (
               <Link className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-brand-800 hover:border-brand-600" to={`/app/cases/${childCase.id}/card`}>
@@ -62,19 +70,8 @@ export function CaseDetail() {
             ) : null}
           </div>
         </div>
-        <PhaseBar status={childCase.status} />
-        {childCase.status !== 'closed' ? (
-          <div className={`flex flex-wrap items-start gap-x-8 gap-y-3 rounded-lg border p-3 ${SLA_LOOK[slaGroup(slaOf(childCase, settings))].head}`}>
-            <div className="grid gap-1.5">
-              <h2 className="text-sm font-bold">{t('sla.title')}</h2>
-              <SlaCell childCase={childCase} />
-            </div>
-            <div className="grid min-w-0 flex-1 basis-64 gap-1.5">
-              <h2 className="text-sm font-bold">{t('sla.responsible')}</h2>
-              <ResponsibleList childCase={childCase} wide />
-            </div>
-          </div>
-        ) : null}
+        <PhaseBar childCase={childCase} />
+        <WorkingNow childCase={childCase} />
       </section>
       {childCase.closure ? (
         <Notice tone="ok">
@@ -86,8 +83,8 @@ export function CaseDetail() {
           {childCase.closure.note ? ` ${childCase.closure.note}` : ''}
         </Notice>
       ) : null}
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:justify-self-start" role="tablist" aria-label={childLabel(childCase, locale)}>
-        {TABS.map((key) => (
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:flex sm:justify-self-start" role="tablist" aria-label={childLabel(childCase, locale)}>
+        {tabs.map((key) => (
           <button
             key={key}
             id={`tab-${key}`}
@@ -105,8 +102,17 @@ export function CaseDetail() {
       <div id="case-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {/* Stays mounted, so text typed in a form is still there after a look at the other tabs. */}
         <div hidden={tab !== 'next'}>
-          <NextStep key={`${childCase.id}-${user.id}`} childCase={childCase} />
+          {watches ? null : <NextStep key={`${childCase.id}-${user.id}`} childCase={childCase} />}
         </div>
+        {tab === 'steps' ? (
+          <div className="grid gap-3">
+            <StepsBoard childCase={childCase} />
+            <FlowMap childCase={childCase} />
+            <Fold title={t('steps.record')} note={t('steps.recordNote')}>
+              <ChildWork key={seat} childCase={childCase} />
+            </Fold>
+          </div>
+        ) : null}
         {tab === 'details' ? <ChildDetails user={user} childCase={childCase} /> : null}
         {tab === 'file' ? <CaseFile childCase={childCase} /> : null}
       </div>
@@ -121,7 +127,7 @@ function ChildDetails({ user, childCase }: { user: User; childCase: ChildCase })
   const memoEvent = childCase.legalEvents.find((event) => /memo|ज्ञापन/i.test(`${event.title} ${event.titleHi}`))
   const documents: Array<{ key: string; label: string; name: string; missing?: string }> = [
     { key: 'photo', label: t('files.photo'), name: childCase.photoFileName || (childCase.photoDataUrl ? t('files.attached') : ''), missing: childCase.profile.photoReason ? t(`form.photoReason.${childCase.profile.photoReason}`) : '' },
-    { key: 'memo', label: t('files.memo'), name: childCase.memoFileName || (memoEvent ? pickText(locale, memoEvent.title, memoEvent.titleHi) : '') },
+    ...(childCase.memoFileName || memoEvent ? [{ key: 'memo', label: t('files.memo'), name: childCase.memoFileName || (memoEvent ? pickText(locale, memoEvent.title, memoEvent.titleHi) : '') }] : []),
     { key: 'fir', label: t('files.fir'), name: childCase.firFileName || childCase.firNo },
     ...(childCase.sir.fileName ? [{ key: 'sir', label: t('cwc.sir'), name: childCase.sir.fileName }] : []),
     ...childCase.legalEvents
@@ -159,15 +165,19 @@ function ChildDetails({ user, childCase }: { user: User; childCase: ChildCase })
                 ? ([
                     [t('case.aadhaar'), childCase.aadhaarLast4 || t('common.none')],
                     [t('case.income'), childCase.familyIncome == null ? t('common.notRecorded') : formatMoney(childCase.familyIncome, locale)],
-                    [t('case.bank'), childCase.bankAccount || t('common.none')],
-                    [t('case.ifsc'), childCase.ifsc || t('common.none')],
+                    ...(BANK_ACCOUNT
+                      ? [
+                          [t('case.bank'), childCase.bankAccount || t('common.none')],
+                          [t('case.ifsc'), childCase.ifsc || t('common.none')],
+                        ]
+                      : []),
                   ] as [string, string][])
                 : []),
               ...(view.family
                 ? ([
                     [t('case.guardian'), `${childCase.guardianName} (${t(`relation.${childCase.guardianRelation}`)})`],
                     [t('case.phone'), childCase.guardianPhone || (childCase.profile.noPhone ? t('form.noPhone') : t('common.none'))],
-                    ...profileRows(childCase, t),
+                    ...profileRows(childCase, t, locale),
                   ] as [string, string][])
                 : []),
             ]}
@@ -186,11 +196,11 @@ function ChildDetails({ user, childCase }: { user: User; childCase: ChildCase })
                     [t('profile.rescueTime'), childCase.profile.rescueTime || t('common.none')],
                     [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi)],
                     [t('case.district'), districtLabel(rescueDistrictId(childCase), locale)],
-                    [t('case.block'), blockName(childCase.blockId, locale)],
-                    [t('case.station'), stationName(childCase.stationId, locale)],
+                    [t('case.block'), placeName('block', childCase.blockId, locale) || t('common.none')],
+                    [t('case.station'), placeName('station', childCase.stationId, locale) || t('common.none')],
                     [t('case.employer'), childCase.employerName],
                     [t('case.work'), pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi)],
-                    [t('case.agency'), t(`agency.${childCase.rescueAgency}`)],
+                    [t('case.agency'), agencyNames(childCase.rescueAgencies, t)],
                     [t('form.referredTo'), `${committeeLabel(childCase.referral.districtId, locale)}${childCase.referral.date ? ` · ${formatDate(childCase.referral.date, locale)}` : ''}`],
                     [t('case.geo'), childCase.lat ? `${pickText(locale, childCase.geoLabel, childCase.geoLabelHi)} (${childCase.lat.toFixed(3)}, ${childCase.lng.toFixed(3)})` : t('common.notRecorded')],
                   ]
@@ -213,16 +223,13 @@ function ChildDetails({ user, childCase }: { user: User; childCase: ChildCase })
           </ul>
         </Section>
       ) : null}
+      {childCase.status === 'draft' || childCase.status === 'registered' ? null : (
+        <Section title={t('changes.title')}>
+          <p className="text-sm text-slate-700">{t('changes.lede')}</p>
+          <ChangeList childCase={childCase} />
+        </Section>
+      )}
+      <LinkedRecords childCase={childCase} />
     </div>
   )
-}
-
-function blockName(id: string, locale: 'en' | 'hi') {
-  const block = blockById(id)
-  return block ? pickText(locale, block.name, block.nameHi) : id || '—'
-}
-
-function stationName(id: string, locale: 'en' | 'hi') {
-  const station = stationById(id)
-  return station ? pickText(locale, station.name, station.nameHi) : id || '—'
 }

@@ -1,7 +1,7 @@
 [
   {
     "id": "case-rani",
-    "childId": "BR-CLTS-2026-00041",
+    "childId": "BR-CLTS-GAYA-TEK-2026-00041",
     "name": "Rani Kumari",
     "nameHi": "रानी कुमारी",
     "dob": "2014-04-12",
@@ -29,7 +29,7 @@
     "status": "registered",
     "locked": false,
     "returnReason": "",
-    "firNo": "Gaya PS 112/2026",
+    "firNo": "",
     "acts": [
       "clpra",
       "jj"
@@ -43,18 +43,9 @@
         "detail": "Flying squad rescued the child and wrote the memo.",
         "detailHi": "फ्लाइंग स्क्वाड ने बच्चे को बचाया और ज्ञापन लिखा।",
         "actId": "clpra"
-      },
-      {
-        "id": "le-rani-2",
-        "date": "2026-12-03",
-        "title": "FIR registered",
-        "titleHi": "प्राथमिकी दर्ज",
-        "detail": "FIR Gaya PS 112/2026 was registered at Tekari.",
-        "detailHi": "टेकारी में प्राथमिकी गया PS 112/2026 दर्ज हुई।",
-        "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-03",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -69,14 +60,13 @@
     "demoLead": true,
     "createdBy": "leo-gaya",
     "updatedAt": "2026-12-03T09:30:00.000Z",
-    "prosecutionStage": "fir",
+    "prosecutionStage": "not_started",
     "compensationStatus": "not_due",
     "closure": null,
     "profile": {
       "rescueTime": "09:00",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Ramesh Manjhi",
       "motherName": "Shanti Devi",
@@ -132,11 +122,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-savita",
-    "childId": "BR-CLTS-2026-00042",
+    "childId": "BR-CLTS-GAYA-TEK-2026-00042",
     "name": "Savita Kumari",
     "nameHi": "सविता कुमारी",
     "dob": "2015-03-18",
@@ -165,7 +156,10 @@
     "locked": true,
     "returnReason": "",
     "firNo": "Gaya PS 118/2026",
-    "acts": ["clpra", "jj"],
+    "acts": [
+      "clpra",
+      "jj"
+    ],
     "legalEvents": [
       {
         "id": "le-savita-1",
@@ -199,7 +193,6 @@
       "rescueTime": "08:40",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Shyam Manjhi",
       "motherName": "Meena Devi",
@@ -255,11 +248,12 @@
       "habits": "",
       "social": "",
       "updatedOn": "2026-12-06"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-kishore",
-    "childId": "BR-CLTS-2026-00043",
+    "childId": "BR-CLTS-GAYA-BGA-2026-00043",
     "name": "Kishore Kumar",
     "nameHi": "किशोर कुमार",
     "dob": "2013-08-09",
@@ -288,7 +282,10 @@
     "locked": true,
     "returnReason": "",
     "firNo": "Gaya PS 121/2026",
-    "acts": ["clpra", "jj"],
+    "acts": [
+      "clpra",
+      "jj"
+    ],
     "legalEvents": [
       {
         "id": "le-kishore-1",
@@ -308,8 +305,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-12-02",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-12-02"
     },
     "rehab": [],
     "cciNotes": [],
@@ -322,7 +320,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "cwc-gaya",
+    "createdBy": "leo-gaya",
     "updatedAt": "2026-12-02T12:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -331,7 +329,6 @@
       "rescueTime": "16:10",
       "dobAvailable": true,
       "education": "class_6_7",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Raju Paswan",
       "motherName": "Kamla Devi",
@@ -387,11 +384,12 @@
       "habits": "No addictions reported.",
       "social": "School headmaster will take the child back.",
       "updatedOn": "2026-12-01"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-karan",
-    "childId": "BR-CLTS-2026-00007",
+    "childId": "BR-CLTS-GAYA-BGA-2026-00007",
     "name": "Karan Kumar",
     "nameHi": "करण कुमार",
     "dob": "2014-12-01",
@@ -446,7 +444,6 @@
       "rescueTime": "10:13",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Shyam Paswan",
       "motherName": "Lalita Devi",
@@ -502,11 +499,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-amit",
-    "childId": "BR-CLTS-2026-00038",
+    "childId": "BR-CLTS-MUZA-SDR-2026-00038",
     "name": "Amit Kumar",
     "nameHi": "अमित कुमार",
     "dob": "2012-02-02",
@@ -532,7 +530,7 @@
     "bankAccount": "XXXXXX2210",
     "ifsc": "SBIN0002210",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "Muzaffarpur PS 88/2026",
     "acts": [
@@ -551,7 +549,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-01",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -564,7 +562,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-muzaffarpur",
     "updatedAt": "2026-12-01T11:00:00.000Z",
     "prosecutionStage": "investigation",
     "compensationStatus": "not_due",
@@ -573,7 +571,6 @@
       "rescueTime": "11:26",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Ravidas",
       "fatherName": "Ramesh Paswan",
       "motherName": "Rekha Devi",
@@ -629,11 +626,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-neha",
-    "childId": "BR-CLTS-2026-00044",
+    "childId": "BR-CLTS-NALA-SDR-2026-00044",
     "name": "Neha Kumari",
     "nameHi": "नेहा कुमारी",
     "dob": "2013-05-05",
@@ -659,7 +657,7 @@
     "bankAccount": "XXXXXX7741",
     "ifsc": "PUNB0077410",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "Nalanda PS 41/2026",
     "acts": [
@@ -676,7 +674,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-03",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -689,7 +687,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-nalanda",
     "updatedAt": "2026-12-03T08:10:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -698,7 +696,6 @@
       "rescueTime": "12:39",
       "dobAvailable": false,
       "education": "class_6_7",
-      "maritalStatus": "unmarried",
       "casteName": "Rajak",
       "fatherName": "Suresh Yadav",
       "motherName": "Sabina Khatoon",
@@ -754,11 +751,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-sita",
-    "childId": "BR-CLTS-2026-00033",
+    "childId": "BR-CLTS-PURN-SDR-2026-00033",
     "name": "Sita Kumari",
     "nameHi": "सीता कुमारी",
     "dob": "2015-06-01",
@@ -815,7 +813,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-purnia",
     "updatedAt": "2026-12-02T15:00:00.000Z",
     "prosecutionStage": "investigation",
     "compensationStatus": "notice_issued",
@@ -824,7 +822,6 @@
       "rescueTime": "13:52",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Dom",
       "fatherName": "Mohan Sahni",
       "motherName": "Shabnam Khatoon",
@@ -880,11 +877,19 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
+    },
+    "admission": {
+      "institutionId": "cci-purnia",
+      "date": "2026-12-03",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-rahul",
-    "childId": "BR-CLTS-2026-00029",
+    "childId": "BR-CLTS-DARB-SDR-2026-00029",
     "name": "Rahul Paswan",
     "nameHi": "राहुल पासवान",
     "dob": "2016-01-15",
@@ -936,8 +941,9 @@
       "placement": "cci",
       "fitPersonName": "",
       "orderDate": "2026-11-22",
-      "cardApproved": false,
-      "finalOrderType": "institutional"
+      "cardApproved": true,
+      "finalOrderType": "institutional",
+      "cardDate": "2026-11-22"
     },
     "rehab": [],
     "cciNotes": [],
@@ -950,7 +956,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-darbhanga",
     "updatedAt": "2026-11-22T12:00:00.000Z",
     "prosecutionStage": "investigation",
     "compensationStatus": "notice_issued",
@@ -959,7 +965,6 @@
       "rescueTime": "14:05",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Dinanath Ravidas",
       "motherName": "Mina Devi",
@@ -1001,7 +1006,7 @@
       "producedBy": "leo",
       "interimOrder": "cci_interim",
       "trackChild": false,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00029.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-DARB-SDR-2026-00029.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -1015,11 +1020,19 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-11-20"
+    },
+    "admission": {
+      "institutionId": "cci-darbhanga",
+      "date": "2026-11-20",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-vikash",
-    "childId": "BR-CLTS-2026-00015",
+    "childId": "BR-CLTS-AURA-SDR-2026-00015",
     "name": "Vikash Kumar",
     "nameHi": "विकास कुमार",
     "dob": "2010-08-08",
@@ -1072,8 +1085,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-11-05",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-11-05"
     },
     "rehab": [],
     "cciNotes": [],
@@ -1086,7 +1100,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-aurangabad",
     "updatedAt": "2026-11-05T10:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "notice_issued",
@@ -1095,7 +1109,6 @@
       "rescueTime": "15:18",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Suresh Sao",
       "motherName": "Urmila Devi",
@@ -1137,7 +1150,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00015.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-AURA-SDR-2026-00015.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -1151,11 +1164,12 @@
       "habits": "No addictions reported.",
       "social": "Family belongs to a Mahadalit tole; no Panchayat scheme benefits yet.",
       "updatedOn": "2026-11-03"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-pooja",
-    "childId": "BR-CLTS-2026-00022",
+    "childId": "BR-CLTS-BHAG-SDR-2026-00022",
     "name": "Pooja Devi",
     "nameHi": "पूजा देवी",
     "dob": "2013-09-09",
@@ -1217,8 +1231,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-11-14",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-11-14"
     },
     "rehab": [
       {
@@ -1248,7 +1263,7 @@
     "compensation": 30000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-bhagalpur",
     "updatedAt": "2026-11-25T09:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "notice_issued",
@@ -1257,7 +1272,6 @@
       "rescueTime": "16:31",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Ravidas",
       "fatherName": "Jitendra Kumar",
       "motherName": "Rekha Devi",
@@ -1299,7 +1313,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00022.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-BHAG-SDR-2026-00022.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -1313,11 +1327,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-11-12"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-imran",
-    "childId": "BR-CLTS-2026-00018",
+    "childId": "BR-CLTS-ECHA-SDR-2026-00018",
     "name": "Imran Ansari",
     "nameHi": "इमरान अंसारी",
     "dob": "2011-03-03",
@@ -1442,7 +1457,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-east_champaran",
     "updatedAt": "2026-11-08T09:00:00.000Z",
     "prosecutionStage": "trial",
     "compensationStatus": "recovered",
@@ -1451,7 +1466,6 @@
       "rescueTime": "17:44",
       "dobAvailable": false,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Rajak",
       "fatherName": "Md. Salim",
       "motherName": "Nazma Khatoon",
@@ -1493,7 +1507,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00018.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-ECHA-SDR-2026-00018.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -1507,11 +1521,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-10-14"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-lakshmi",
-    "childId": "BR-CLTS-2026-00011",
+    "childId": "BR-CLTS-PATN-PHU-2026-00011",
     "name": "Lakshmi Kumari",
     "nameHi": "लक्ष्मी कुमारी",
     "dob": "2017-07-07",
@@ -1657,7 +1672,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-patna",
     "updatedAt": "2026-11-20T09:00:00.000Z",
     "prosecutionStage": "trial",
     "compensationStatus": "paid",
@@ -1666,7 +1681,6 @@
       "rescueTime": "09:57",
       "dobAvailable": true,
       "education": "class_8_10",
-      "maritalStatus": "unmarried",
       "casteName": "Dom",
       "fatherName": "Raju Mallah",
       "motherName": "Savitri Devi",
@@ -1708,7 +1722,7 @@
       "producedBy": "leo",
       "interimOrder": "cci_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00011.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-PATN-PHU-2026-00011.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -1722,11 +1736,19 @@
       "habits": "No addictions reported.",
       "social": "Family belongs to a Mahadalit tole; no Panchayat scheme benefits yet.",
       "updatedOn": "2026-09-04"
+    },
+    "admission": {
+      "institutionId": "cci-patna",
+      "date": "2026-09-04",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-meera",
-    "childId": "BR-CLTS-2026-00003",
+    "childId": "BR-CLTS-PATN-PHU-2026-00003",
     "name": "Meera Kumari",
     "nameHi": "मीरा कुमारी",
     "dob": "2012-02-14",
@@ -1859,7 +1881,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-patna",
     "updatedAt": "2026-11-28T10:00:00.000Z",
     "prosecutionStage": "convicted",
     "compensationStatus": "paid",
@@ -1873,7 +1895,6 @@
       "rescueTime": "10:10",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Naresh Rajak",
       "motherName": "Ramvati Devi",
@@ -1915,7 +1936,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": false,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00003.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-PATN-PHU-2026-00003.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -1929,11 +1950,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-07-18"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-101",
-    "childId": "BR-CLTS-2026-00101",
+    "childId": "BR-CLTS-PATN-SDR-2026-00101",
     "name": "Anjali Kumari",
     "nameHi": "अंजली कुमारी",
     "dob": "2015-06-15",
@@ -1977,7 +1999,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-04",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -1990,7 +2012,7 @@
     "compensation": 15000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-patna",
     "updatedAt": "2026-12-04T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -1999,7 +2021,6 @@
       "rescueTime": "11:23",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Umesh Prasad",
       "motherName": "Shanti Devi",
@@ -2055,11 +2076,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-102",
-    "childId": "BR-CLTS-2026-00102",
+    "childId": "BR-CLTS-MUZA-SDR-2026-00102",
     "name": "Rohit Kumar",
     "nameHi": "रोहित कुमार",
     "dob": "2013-06-15",
@@ -2085,7 +2107,7 @@
     "bankAccount": "XXXXXX0102",
     "ifsc": "SBIN0000142",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "MUZAFFARPUR PS 102/2026",
     "acts": [
@@ -2102,7 +2124,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-11-28",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -2115,7 +2137,7 @@
     "compensation": 17500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-muzaffarpur",
     "updatedAt": "2026-11-28T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -2124,7 +2146,6 @@
       "rescueTime": "12:36",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Ravidas",
       "fatherName": "Ramesh Manjhi",
       "motherName": "Ram Prasad",
@@ -2180,11 +2201,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-103",
-    "childId": "BR-CLTS-2026-00103",
+    "childId": "BR-CLTS-PURN-SDR-2026-00103",
     "name": "Fatima Khatoon",
     "nameHi": "फातिमा खातून",
     "dob": "2017-06-15",
@@ -2240,7 +2262,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-purnia",
     "updatedAt": "2026-12-01T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -2249,7 +2271,6 @@
       "rescueTime": "13:49",
       "dobAvailable": false,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Rajak",
       "fatherName": "Shyam Paswan",
       "motherName": "Shanti Devi",
@@ -2305,11 +2326,19 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
+    },
+    "admission": {
+      "institutionId": "cci-purnia",
+      "date": "2026-12-02",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-extra-104",
-    "childId": "BR-CLTS-2026-00104",
+    "childId": "BR-CLTS-DARB-SDR-2026-00104",
     "name": "Suresh Paswan",
     "nameHi": "सुरेश पासवान",
     "dob": "2012-06-15",
@@ -2361,8 +2390,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-10-18",
-      "cardApproved": false,
-      "finalOrderType": "transferred"
+      "cardApproved": true,
+      "finalOrderType": "transferred",
+      "cardDate": "2026-10-18"
     },
     "rehab": [],
     "cciNotes": [],
@@ -2375,7 +2405,7 @@
     "compensation": 22500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-darbhanga",
     "updatedAt": "2026-10-18T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -2384,7 +2414,6 @@
       "rescueTime": "14:02",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Dom",
       "fatherName": "Bhola Ram",
       "motherName": "Ram Prasad",
@@ -2426,7 +2455,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00104.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-DARB-SDR-2026-00104.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -2440,11 +2469,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-10-16"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-105",
-    "childId": "BR-CLTS-2026-00105",
+    "childId": "BR-CLTS-BHAG-SDR-2026-00105",
     "name": "Priya Devi",
     "nameHi": "प्रिया देवी",
     "dob": "2014-06-15",
@@ -2495,8 +2525,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-09-12",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-09-12"
     },
     "rehab": [
       {
@@ -2519,7 +2550,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-bhagalpur",
     "updatedAt": "2026-09-12T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -2528,7 +2559,6 @@
       "rescueTime": "15:15",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Suresh Yadav",
       "motherName": "Shanti Devi",
@@ -2570,7 +2600,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": false,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00105.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-BHAG-SDR-2026-00105.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -2584,11 +2614,12 @@
       "habits": "No addictions reported.",
       "social": "Family belongs to a Mahadalit tole; no Panchayat scheme benefits yet.",
       "updatedOn": "2026-09-10"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-106",
-    "childId": "BR-CLTS-2026-00106",
+    "childId": "BR-CLTS-KATI-SDR-2026-00106",
     "name": "Mohammad Irfan",
     "nameHi": "मोहम्मद इरफान",
     "dob": "2011-06-15",
@@ -2664,7 +2695,7 @@
     "compensation": 27500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-katihar",
     "updatedAt": "2026-08-04T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -2673,7 +2704,6 @@
       "rescueTime": "16:28",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Mohan Sahni",
       "motherName": "Ram Prasad",
@@ -2715,7 +2745,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00106.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-KATI-SDR-2026-00106.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -2729,11 +2759,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-08-02"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-107",
-    "childId": "BR-CLTS-2026-00107",
+    "childId": "BR-CLTS-WCHA-SDR-2026-00107",
     "name": "Sunita Kumari",
     "nameHi": "सुनीता कुमारी",
     "dob": "2016-06-15",
@@ -2810,7 +2841,7 @@
     "compensation": 15000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-west_champaran",
     "updatedAt": "2026-07-22T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "recovered",
@@ -2819,7 +2850,6 @@
       "rescueTime": "17:41",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Kushwaha",
       "fatherName": "Dinanath Ravidas",
       "motherName": "Shanti Devi",
@@ -2861,7 +2891,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00107.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-WCHA-SDR-2026-00107.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -2875,11 +2905,26 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-07-20"
-    }
+    },
+    "admission": null,
+    "followUps": [
+      {
+        "id": "visit-sunita-1",
+        "date": "2026-11-20",
+        "kind": "home",
+        "livingWith": "family",
+        "schooling": "dropped_out",
+        "health": "Well",
+        "note": "She has not gone to school for three weeks. She looks after a younger brother.",
+        "noteHi": "वह तीन सप्ताह से स्कूल नहीं गई है। वह छोटे भाई की देखभाल करती है।",
+        "nextDate": "2026-12-20",
+        "byUserId": ""
+      }
+    ]
   },
   {
     "id": "case-extra-108",
-    "childId": "BR-CLTS-2026-00108",
+    "childId": "BR-CLTS-NALA-SDR-2026-00108",
     "name": "Ajay Kumar",
     "nameHi": "अजय कुमार",
     "dob": "2018-06-15",
@@ -2925,7 +2970,7 @@
     "compensation": 17500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-nalanda",
     "updatedAt": "2026-12-02T10:00:00.000Z",
     "prosecutionStage": "not_started",
     "compensationStatus": "not_due",
@@ -2934,7 +2979,6 @@
       "rescueTime": "09:54",
       "dobAvailable": false,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Kurmi",
       "fatherName": "Kailash Mahto",
       "motherName": "Ram Prasad",
@@ -2990,11 +3034,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-109",
-    "childId": "BR-CLTS-2026-00109",
+    "childId": "BR-CLTS-AURA-SDR-2026-00109",
     "name": "Kavita Devi",
     "nameHi": "कविता देवी",
     "dob": "2013-06-15",
@@ -3060,7 +3105,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-aurangabad",
     "updatedAt": "2026-06-15T10:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "paid",
@@ -3074,7 +3119,6 @@
       "rescueTime": "10:07",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Teli",
       "fatherName": "Jitendra Kumar",
       "motherName": "Shanti Devi",
@@ -3116,7 +3160,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00109.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-AURA-SDR-2026-00109.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -3130,11 +3174,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-06-13"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-110",
-    "childId": "BR-CLTS-2026-00110",
+    "childId": "BR-CLTS-SAMA-SDR-2026-00110",
     "name": "Rakesh Kumar",
     "nameHi": "राकेश कुमार",
     "dob": "2010-06-15",
@@ -3178,7 +3223,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-11-02",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -3191,7 +3236,7 @@
     "compensation": 22500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-samastipur",
     "updatedAt": "2026-11-02T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -3200,7 +3245,6 @@
       "rescueTime": "11:20",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Yadav",
       "fatherName": "Md. Salim",
       "motherName": "Ram Prasad",
@@ -3256,11 +3300,16 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "referral": {
+      "districtId": "samastipur",
+      "date": "2026-11-02"
+    },
+    "admission": null
   },
   {
     "id": "case-extra-111",
-    "childId": "BR-CLTS-2026-00111",
+    "childId": "BR-CLTS-VAIS-SDR-2026-00111",
     "name": "Nisha Kumari",
     "nameHi": "निशा कुमारी",
     "dob": "2015-06-15",
@@ -3286,7 +3335,7 @@
     "bankAccount": "XXXXXX0111",
     "ifsc": "SBIN0000142",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "VAISHALI PS 111/2026",
     "acts": [
@@ -3303,7 +3352,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-01",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -3316,7 +3365,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-vaishali",
     "updatedAt": "2026-12-01T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -3325,7 +3374,6 @@
       "rescueTime": "12:33",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Kushwaha",
       "fatherName": "Raju Mallah",
       "motherName": "Shanti Devi",
@@ -3381,11 +3429,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-112",
-    "childId": "BR-CLTS-2026-00112",
+    "childId": "BR-CLTS-SAHA-SDR-2026-00112",
     "name": "Imran Ali",
     "nameHi": "इमरान अली",
     "dob": "2012-06-15",
@@ -3441,7 +3490,7 @@
     "compensation": 27500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-saharsa",
     "updatedAt": "2026-10-30T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -3450,7 +3499,6 @@
       "rescueTime": "13:46",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Kurmi",
       "fatherName": "Naresh Rajak",
       "motherName": "Ram Prasad",
@@ -3506,11 +3554,19 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
+    },
+    "admission": {
+      "institutionId": "cci-saharsa",
+      "date": "2026-10-31",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-extra-113",
-    "childId": "BR-CLTS-2026-00113",
+    "childId": "BR-CLTS-ROHT-SDR-2026-00113",
     "name": "Poonam Devi",
     "nameHi": "पूनम देवी",
     "dob": "2014-06-15",
@@ -3562,8 +3618,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-09-20",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-09-20"
     },
     "rehab": [],
     "cciNotes": [],
@@ -3576,7 +3633,7 @@
     "compensation": 15000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-rohtas",
     "updatedAt": "2026-09-20T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -3585,7 +3642,6 @@
       "rescueTime": "14:59",
       "dobAvailable": false,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Teli",
       "fatherName": "Umesh Prasad",
       "motherName": "Shanti Devi",
@@ -3627,7 +3683,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00113.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-ROHT-SDR-2026-00113.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -3641,11 +3697,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-09-18"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-114",
-    "childId": "BR-CLTS-2026-00114",
+    "childId": "BR-CLTS-SITA-SDR-2026-00114",
     "name": "Deepak Kumar",
     "nameHi": "दीपक कुमार",
     "dob": "2017-06-15",
@@ -3696,8 +3753,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-08-28",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-08-28"
     },
     "rehab": [
       {
@@ -3720,7 +3778,7 @@
     "compensation": 17500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-sitamarhi",
     "updatedAt": "2026-08-28T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -3729,7 +3787,6 @@
       "rescueTime": "15:12",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Yadav",
       "fatherName": "Ramesh Manjhi",
       "motherName": "Ram Prasad",
@@ -3771,7 +3828,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00114.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-SITA-SDR-2026-00114.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -3785,11 +3842,12 @@
       "habits": "No addictions reported.",
       "social": "Family belongs to a Mahadalit tole; no Panchayat scheme benefits yet.",
       "updatedOn": "2026-08-26"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-115",
-    "childId": "BR-CLTS-2026-00115",
+    "childId": "BR-CLTS-MDHB-SDR-2026-00115",
     "name": "Shabnam Khatoon",
     "nameHi": "शबनम खातून",
     "dob": "2011-06-15",
@@ -3865,7 +3923,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-madhubani",
     "updatedAt": "2026-07-11T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -3874,7 +3932,6 @@
       "rescueTime": "16:25",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Kushwaha",
       "fatherName": "Shyam Paswan",
       "motherName": "Shanti Devi",
@@ -3916,7 +3973,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": false,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00115.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-MDHB-SDR-2026-00115.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -3930,11 +3987,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-07-09"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-116",
-    "childId": "BR-CLTS-2026-00116",
+    "childId": "BR-CLTS-GAYA-SDR-2016-00061",
     "name": "Manoj Paswan",
     "nameHi": "मनोज पासवान",
     "dob": "2013-06-15",
@@ -4020,7 +4078,6 @@
       "rescueTime": "17:38",
       "dobAvailable": true,
       "education": "class_6_7",
-      "maritalStatus": "unmarried",
       "casteName": "Kurmi",
       "fatherName": "Bhola Ram",
       "motherName": "Ram Prasad",
@@ -4030,7 +4087,7 @@
       "homeDistrict": "Gaya",
       "homeState": "Bihar",
       "legacyId": "",
-      "previousChildId": "BR-CLTS-2016-00061"
+      "previousChildId": "BR-CLTS-GAYA-SDR-2016-00061"
     },
     "relief": {
       "packageProvided": true,
@@ -4062,7 +4119,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00116.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-GAYA-SDR-2016-00061-2026.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -4076,11 +4133,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-10-03"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-117",
-    "childId": "BR-CLTS-2026-00117",
+    "childId": "BR-CLTS-JEHA-SDR-2026-00117",
     "name": "Rekha Kumari",
     "nameHi": "रेखा कुमारी",
     "dob": "2016-06-15",
@@ -4123,7 +4181,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-11-15",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -4136,7 +4194,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-jehanabad",
     "updatedAt": "2026-11-15T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -4145,7 +4203,6 @@
       "rescueTime": "09:51",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Teli",
       "fatherName": "Suresh Yadav",
       "motherName": "Shanti Devi",
@@ -4201,11 +4258,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-118",
-    "childId": "BR-CLTS-2026-00118",
+    "childId": "BR-CLTS-ECHA-SDR-2026-00118",
     "name": "Arjun Kumar",
     "nameHi": "अर्जुन कुमार",
     "dob": "2014-06-15",
@@ -4231,7 +4289,7 @@
     "bankAccount": "XXXXXX0118",
     "ifsc": "SBIN0000142",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "EAST_CHAMPARAN PS 118/2026",
     "acts": [
@@ -4248,7 +4306,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-11-25",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -4261,7 +4319,7 @@
     "compensation": 27500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-east_champaran",
     "updatedAt": "2026-11-25T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -4270,7 +4328,6 @@
       "rescueTime": "10:04",
       "dobAvailable": false,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Yadav",
       "fatherName": "Mohan Sahni",
       "motherName": "Ram Prasad",
@@ -4326,11 +4383,16 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "referral": {
+      "districtId": "east_champaran",
+      "date": "2026-11-25"
+    },
+    "admission": null
   },
   {
     "id": "case-extra-119",
-    "childId": "BR-CLTS-2026-00119",
+    "childId": "BR-CLTS-BEGU-SDR-2026-00119",
     "name": "Lalita Devi",
     "nameHi": "ललिता देवी",
     "dob": "2012-06-15",
@@ -4377,7 +4439,7 @@
     "compensation": 15000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-begusarai",
     "updatedAt": "2026-12-03T10:00:00.000Z",
     "prosecutionStage": "not_started",
     "compensationStatus": "not_due",
@@ -4386,7 +4448,6 @@
       "rescueTime": "11:17",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Kushwaha",
       "fatherName": "Dinanath Ravidas",
       "motherName": "Shanti Devi",
@@ -4442,11 +4503,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-120",
-    "childId": "BR-CLTS-2026-00120",
+    "childId": "BR-CLTS-BHOJ-SDR-2026-00120",
     "name": "Vikram Singh",
     "nameHi": "विक्रम सिंह",
     "dob": "2015-06-15",
@@ -4502,7 +4564,7 @@
     "compensation": 17500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-bhojpur",
     "updatedAt": "2026-10-08T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -4511,7 +4573,6 @@
       "rescueTime": "12:30",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Not recorded",
       "fatherName": "Kailash Mahto",
       "motherName": "Ram Prasad",
@@ -4567,11 +4628,19 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
+    },
+    "admission": {
+      "institutionId": "cci-bhojpur",
+      "date": "2026-10-09",
+      "health": "Mild anaemia, no injury. Vaccination card checked.",
+      "nutrition": "Iron-rich diet, milk daily.",
+      "plan": "Bridge classes, weekly counselling, contact with the family every two weeks.",
+      "byUserId": ""
     }
   },
   {
     "id": "case-extra-121",
-    "childId": "BR-CLTS-2026-00121",
+    "childId": "BR-CLTS-NAWA-SDR-2026-00121",
     "name": "Asha Kumari",
     "nameHi": "आशा कुमारी",
     "dob": "2018-06-15",
@@ -4622,8 +4691,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-09-01",
-      "cardApproved": false,
-      "finalOrderType": "transferred"
+      "cardApproved": true,
+      "finalOrderType": "transferred",
+      "cardDate": "2026-09-01"
     },
     "rehab": [],
     "cciNotes": [],
@@ -4636,7 +4706,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-nawada",
     "updatedAt": "2026-09-01T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -4645,7 +4715,6 @@
       "rescueTime": "13:43",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Not recorded",
       "fatherName": "Jitendra Kumar",
       "motherName": "Shanti Devi",
@@ -4687,7 +4756,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00121.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-NAWA-SDR-2026-00121.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -4701,11 +4770,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-08-30"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-122",
-    "childId": "BR-CLTS-2026-00122",
+    "childId": "BR-CLTS-KISH-SDR-2026-00122",
     "name": "Salim Ansari",
     "nameHi": "सलीम अंसारी",
     "dob": "2010-06-15",
@@ -4757,8 +4827,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-08-16",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-08-16"
     },
     "rehab": [
       {
@@ -4781,7 +4852,7 @@
     "compensation": 22500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-kishanganj",
     "updatedAt": "2026-08-16T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -4790,7 +4861,6 @@
       "rescueTime": "14:56",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Not recorded",
       "fatherName": "Md. Salim",
       "motherName": "Ram Prasad",
@@ -4832,7 +4902,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00122.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-KISH-SDR-2026-00122.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -4846,11 +4916,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-08-14"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-123",
-    "childId": "BR-CLTS-2026-00123",
+    "childId": "BR-CLTS-MUNG-SDR-2026-00123",
     "name": "Geeta Devi",
     "nameHi": "गीता देवी",
     "dob": "2013-06-15",
@@ -4926,7 +4997,7 @@
     "compensation": 25000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-munger",
     "updatedAt": "2026-07-30T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -4935,7 +5006,6 @@
       "rescueTime": "15:09",
       "dobAvailable": false,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Not recorded",
       "fatherName": "Raju Mallah",
       "motherName": "Shanti Devi",
@@ -4977,7 +5047,7 @@
       "producedBy": "leo",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00123.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-MUNG-SDR-2026-00123.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -4991,11 +5061,12 @@
       "habits": "No addictions reported.",
       "social": "Family belongs to a Mahadalit tole; no Panchayat scheme benefits yet.",
       "updatedOn": "2026-07-28"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-124",
-    "childId": "BR-CLTS-2026-00124",
+    "childId": "BR-CLTS-SIWA-SDR-2026-00124",
     "name": "Bhola Kumar",
     "nameHi": "भोला कुमार",
     "dob": "2016-06-15",
@@ -5061,7 +5132,7 @@
     "compensation": 27500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-siwan",
     "updatedAt": "2026-06-02T10:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "paid",
@@ -5075,7 +5146,6 @@
       "rescueTime": "16:22",
       "dobAvailable": true,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Not recorded",
       "fatherName": "Naresh Rajak",
       "motherName": "Ram Prasad",
@@ -5117,7 +5187,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00124.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-SIWA-SDR-2026-00124.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -5131,11 +5201,12 @@
       "habits": "Chews tobacco; counselling advised.",
       "social": "Ward member supportive of restoration.",
       "updatedOn": "2026-05-31"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-125",
-    "childId": "BR-CLTS-2026-00125",
+    "childId": "BR-CLTS-ARAR-SDR-2026-00125",
     "name": "Ruksana Parveen",
     "nameHi": "रुकसाना परवीन",
     "dob": "2014-06-15",
@@ -5161,7 +5232,7 @@
     "bankAccount": "XXXXXX0125",
     "ifsc": "SBIN0000142",
     "status": "forwarded_locked",
-    "locked": true,
+    "locked": false,
     "returnReason": "",
     "firNo": "ARARIA PS 125/2026",
     "acts": [
@@ -5179,7 +5250,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-11-20",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -5192,7 +5263,7 @@
     "compensation": 15000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-araria",
     "updatedAt": "2026-11-20T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -5201,7 +5272,6 @@
       "rescueTime": "17:35",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Kahar",
       "fatherName": "Umesh Prasad",
       "motherName": "Shanti Devi",
@@ -5257,11 +5327,16 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "referral": {
+      "districtId": "araria",
+      "date": "2026-11-20"
+    },
+    "admission": null
   },
   {
     "id": "case-extra-126",
-    "childId": "BR-CLTS-2026-00126",
+    "childId": "BR-CLTS-SUPA-SDR-2026-00126",
     "name": "Santosh Yadav",
     "nameHi": "संतोष यादव",
     "dob": "2011-06-15",
@@ -5304,7 +5379,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-12-04",
+    "producedOn": "",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -5317,7 +5392,7 @@
     "compensation": 17500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-supaul",
     "updatedAt": "2026-12-04T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -5326,7 +5401,6 @@
       "rescueTime": "09:48",
       "dobAvailable": true,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Mallah",
       "fatherName": "Ramesh Manjhi",
       "motherName": "Ram Prasad",
@@ -5382,11 +5456,12 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-extra-127",
-    "childId": "BR-CLTS-2026-00127",
+    "childId": "BR-CLTS-BANK-SDR-2026-00127",
     "name": "Meena Kumari",
     "nameHi": "मीना कुमारी",
     "dob": "2017-06-15",
@@ -5429,7 +5504,7 @@
         "actId": "clpra"
       }
     ],
-    "producedOn": "2026-10-22",
+    "producedOn": "2026-10-23",
     "cwc": null,
     "rehab": [],
     "cciNotes": [],
@@ -5442,7 +5517,7 @@
     "compensation": 20000,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-banka",
     "updatedAt": "2026-10-22T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "not_due",
@@ -5451,7 +5526,6 @@
       "rescueTime": "10:01",
       "dobAvailable": true,
       "education": "class_1_5",
-      "maritalStatus": "unmarried",
       "casteName": "Nai",
       "fatherName": "Shyam Paswan",
       "motherName": "Shanti Devi",
@@ -5491,7 +5565,7 @@
     },
     "production": {
       "producedBy": "leo",
-      "interimOrder": "cci_interim",
+      "interimOrder": "restored_interim",
       "trackChild": false,
       "orderFileName": ""
     },
@@ -5507,11 +5581,16 @@
       "habits": "",
       "social": "",
       "updatedOn": ""
-    }
+    },
+    "referral": {
+      "districtId": "banka",
+      "date": "2026-10-22"
+    },
+    "admission": null
   },
   {
     "id": "case-extra-128",
-    "childId": "BR-CLTS-2026-00128",
+    "childId": "BR-CLTS-JAMU-SDR-2026-00128",
     "name": "Rahul Paswan",
     "nameHi": "राहुल पासवान",
     "dob": "2013-06-15",
@@ -5563,8 +5642,9 @@
       "placement": "parent",
       "fitPersonName": "",
       "orderDate": "2026-09-08",
-      "cardApproved": false,
-      "finalOrderType": "restored_family"
+      "cardApproved": true,
+      "finalOrderType": "restored_family",
+      "cardDate": "2026-09-08"
     },
     "rehab": [],
     "cciNotes": [],
@@ -5577,7 +5657,7 @@
     "compensation": 22500,
     "source": "manual",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-jamui",
     "updatedAt": "2026-09-08T10:00:00.000Z",
     "prosecutionStage": "fir",
     "compensationStatus": "notice_issued",
@@ -5586,7 +5666,6 @@
       "rescueTime": "11:14",
       "dobAvailable": false,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Santhal",
       "fatherName": "Bhola Ram",
       "motherName": "Ram Prasad",
@@ -5628,7 +5707,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2026-00128.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-JAMU-SDR-2026-00128.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -5642,11 +5721,12 @@
       "habits": "No addictions reported.",
       "social": "Neighbours report earlier migration of children from the tole.",
       "updatedOn": "2026-09-06"
-    }
+    },
+    "admission": null
   },
   {
     "id": "case-legacy-manoj",
-    "childId": "BR-CLTS-2016-00061",
+    "childId": "BR-CLTS-GAYA-SDR-2016-00061",
     "name": "Manoj Paswan",
     "nameHi": "मनोज पासवान",
     "dob": "",
@@ -5784,7 +5864,6 @@
       "rescueTime": "12:27",
       "dobAvailable": false,
       "education": "not_specified",
-      "maritalStatus": "unmarried",
       "casteName": "Dom",
       "fatherName": "Suresh Yadav",
       "motherName": "Ram Prasad",
@@ -5826,7 +5905,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2016-00061.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-GAYA-SDR-2016-00061.pdf"
     },
     "sir": {
       "schoolStatus": "dropped_out",
@@ -5843,11 +5922,12 @@
     },
     "photoFileName": "",
     "memoFileName": "BIH_GAYA_2016_102318-memo.pdf",
-    "firFileName": "BIH_GAYA_2016_102318-fir.pdf"
+    "firFileName": "BIH_GAYA_2016_102318-fir.pdf",
+    "admission": null
   },
   {
     "id": "case-legacy-sabina",
-    "childId": "BR-CLTS-2016-00062",
+    "childId": "BR-CLTS-PATN-PHU-2016-00062",
     "name": "Sabina Khatoon",
     "nameHi": "सबीना खातून",
     "dob": "",
@@ -5971,7 +6051,7 @@
     "compensation": 20000,
     "source": "legacy",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-patna",
     "updatedAt": "2016-11-03T10:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "paid",
@@ -5985,7 +6065,6 @@
       "rescueTime": "13:40",
       "dobAvailable": false,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Musahar",
       "fatherName": "Mohan Sahni",
       "motherName": "Shabnam Khatoon",
@@ -6027,7 +6106,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": false,
-      "orderFileName": "cwc-interim-BR-CLTS-2016-00062.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-PATN-PHU-2016-00062.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -6044,11 +6123,12 @@
     },
     "photoFileName": "",
     "memoFileName": "BIH_PATNA_2016_102371-memo.pdf",
-    "firFileName": "BIH_PATNA_2016_102371-fir.pdf"
+    "firFileName": "BIH_PATNA_2016_102371-fir.pdf",
+    "admission": null
   },
   {
     "id": "case-legacy-bittu",
-    "childId": "BR-CLTS-2017-00063",
+    "childId": "BR-CLTS-SITA-SDR-2017-00063",
     "name": "Bittu Kumar",
     "nameHi": "बिट्टू कुमार",
     "dob": "",
@@ -6172,7 +6252,7 @@
     "compensation": 20000,
     "source": "legacy",
     "demoLead": false,
-    "createdBy": "leo-gaya",
+    "createdBy": "leo-sitamarhi",
     "updatedAt": "2017-03-21T10:00:00.000Z",
     "prosecutionStage": "chargesheet",
     "compensationStatus": "paid",
@@ -6181,7 +6261,6 @@
       "rescueTime": "14:53",
       "dobAvailable": false,
       "education": "illiterate",
-      "maritalStatus": "unmarried",
       "casteName": "Paswan",
       "fatherName": "Dinanath Ravidas",
       "motherName": "Kamla Devi",
@@ -6223,7 +6302,7 @@
       "producedBy": "police",
       "interimOrder": "restored_interim",
       "trackChild": true,
-      "orderFileName": "cwc-interim-BR-CLTS-2017-00063.pdf"
+      "orderFileName": "cwc-interim-BR-CLTS-SITA-SDR-2017-00063.pdf"
     },
     "sir": {
       "schoolStatus": "never",
@@ -6240,6 +6319,7 @@
     },
     "photoFileName": "",
     "memoFileName": "BIH_SITAM_2017_102402-memo.pdf",
-    "firFileName": "BIH_SITAM_2017_102402-fir.pdf"
+    "firFileName": "BIH_SITAM_2017_102402-fir.pdf",
+    "admission": null
   }
 ]

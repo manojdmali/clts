@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Clock, FileText, IdCard, Printer, QrCode, Ruler, ShieldCheck } from 'lucide-react'
-import { actById, blockById, stationById, departmentLabel, institutionLabel } from '../../data/masters.ts'
+import { actById, placeName, departmentLabel, institutionLabel } from '../../data/masters.ts'
+import { BANK_ACCOUNT } from '../../data/memoScan.ts'
 import type { ChildCase } from '../../store/types.ts'
 import { IdCardBack, IdCardFront } from './ChildIdCard.tsx'
 import { useTranslation } from 'react-i18next'
@@ -8,9 +9,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../../store/Store.tsx'
 import { canViewCase, isStateRole, rescueDistrictId } from '../../store/workflow.ts'
 import { formatDate, formatMoney, pickText } from '../../lib/format.ts'
+import { matchesChildId } from '../../lib/childId.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import { schemeById } from '../../lib/schemes.ts'
-import { demoPortrait, districtLabel } from '../../components/caseUi.tsx'
+import { agencyNames, demoPortrait, districtLabel } from '../../components/caseUi.tsx'
 import { Button, Notice, PageHeading } from '../../components/ui.tsx'
 import { PublicShell } from '../../components/PublicBar.tsx'
 import { BrandLogo } from '../../components/Brand.tsx'
@@ -132,11 +134,11 @@ function AdminRecord({ childCase, photo, demoPhoto, url, issued }: { childCase: 
         [t('case.rescueDate'), `${date(childCase.rescueDate)}${p.rescueTime ? ` · ${p.rescueTime}` : ''}`],
         [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi) || none],
         [t('case.district'), districtLabel(rescueDistrictId(childCase), locale)],
-        [t('case.block'), (() => { const b = blockById(childCase.blockId); return b ? pickText(locale, b.name, b.nameHi) : none })()],
-        [t('case.station'), (() => { const s = stationById(childCase.stationId); return s ? pickText(locale, s.name, s.nameHi) : none })()],
+        [t('case.block'), placeName('block', childCase.blockId, locale) || none],
+        [t('case.station'), placeName('station', childCase.stationId, locale) || none],
         [t('case.employer'), childCase.employerName || none],
         [t('case.work'), pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi) || none],
-        [t('case.agency'), t(`agency.${childCase.rescueAgency}`)],
+        [t('case.agency'), agencyNames(childCase.rescueAgencies, t)],
         [t('case.fir'), childCase.firNo || none],
         [t('case.acts'), childCase.acts.map((actId) => { const act = actById(actId); return act ? pickText(locale, act.name, act.nameHi) : actId }).join('; ') || none],
       ],
@@ -149,7 +151,7 @@ function AdminRecord({ childCase, photo, demoPhoto, url, issued }: { childCase: 
         [t('profile.addressTitle'), [p.village, p.panchayat, p.homeDistrict, p.homeState, p.pincode].filter(Boolean).join(', ') || none],
         [t('case.income'), childCase.familyIncome ? formatMoney(childCase.familyIncome, locale) : none],
         [t('case.aadhaar'), childCase.aadhaarLast4 ? `XXXX XXXX ${childCase.aadhaarLast4}` : none],
-        [t('case.bank'), childCase.bankAccount ? `XXXXXX${childCase.bankAccount.slice(-4)} · ${childCase.ifsc}` : none],
+        ...(BANK_ACCOUNT ? ([[t('case.bank'), childCase.bankAccount ? `XXXXXX${childCase.bankAccount.slice(-4)} · ${childCase.ifsc}` : none]] as [string, string][]) : []),
       ],
     },
     {
@@ -291,7 +293,9 @@ export function VerifyPage() {
   const { childId = '' } = useParams()
   const { t } = useTranslation()
   const { user, cases, locale } = useStore()
-  const childCase = cases.find((item) => item.childId === childId)
+  const childCase = cases
+    .filter((item) => matchesChildId(item.childId, childId))
+    .sort((a, b) => Number(Boolean(b.cwc?.cardApproved)) - Number(Boolean(a.cwc?.cardApproved)) || b.rescueDate.localeCompare(a.rescueDate))[0]
   const full = Boolean(user && childCase && (isStateRole(user.role) || user.districtId === childCase.districtId))
   return (
     <PublicShell showEnter={!user}>

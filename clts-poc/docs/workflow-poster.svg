@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2020 1428" font-family="Segoe UI, Noto Sans, Arial, sans-serif" role="img" aria-label="Swimlane chart of the nine steps of a child's case, by role and time limit">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#475569"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#b91c1c"/></marker></defs>
+<rect width="2020" height="1428" fill="#ffffff"/>
+<text x="24" y="48" font-size="34" font-weight="700" fill="#10243f" text-anchor="start">Child Labour Tracking System: from rescue to a safe future</text>
+<text x="24" y="82" font-size="18" font-weight="400" fill="#475569" text-anchor="start">Nine steps, who does each one, and by when. After step 2 the child&#x27;s care (track A) and the legal action (track B) go on at the same time.</text>
+<rect x="182" y="108" width="201" height="42" rx="6" fill="#e2e8f0"/>
+<text x="282.5" y="135" font-size="16" font-weight="700" fill="#10243f" text-anchor="middle">At the rescue</text>
+<rect x="387" y="108" width="186" height="42" rx="6" fill="#e2e8f0"/>
+<text x="480.0" y="135" font-size="16" font-weight="700" fill="#10243f" text-anchor="middle">Immediately</text>
+<rect x="577" y="108" width="336" height="42" rx="6" fill="#10243f"/>
+<text x="745.0" y="135" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Within 24 hours</text>
+<rect x="917" y="108" width="186" height="42" rx="6" fill="#e2e8f0"/>
+<text x="1010.0" y="135" font-size="16" font-weight="700" fill="#10243f" text-anchor="middle">Day 1 to 2</text>
+<rect x="1107" y="108" width="196" height="42" rx="6" fill="#10243f"/>
+<text x="1205.0" y="135" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Within 15 days</text>
+<rect x="1307" y="108" width="326" height="42" rx="6" fill="#10243f"/>
+<text x="1470.0" y="135" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Within 4 months</text>
+<rect x="1637" y="108" width="171" height="42" rx="6" fill="#e2e8f0"/>
+<text x="1722.5" y="135" font-size="16" font-weight="700" fill="#10243f" text-anchor="middle">Month 1 to 4+</text>
+<rect x="1812" y="108" width="191" height="42" rx="6" fill="#10243f"/>
+<text x="1907.5" y="135" font-size="14.5" font-weight="700" fill="#ffffff" text-anchor="middle">Until age 18 and beyond</text>
+<rect x="15" y="160" width="1990" height="125" fill="#f0f9ff" stroke="#cbd5e1"/>
+<rect x="15" y="160" width="150" height="125" fill="#0369a1"/>
+<text x="90" y="207.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Labour</text>
+<text x="90" y="227.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Enforcement</text>
+<text x="90" y="247.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Officer (LEO)</text>
+<rect x="15" y="285" width="1990" height="140" fill="#f1f5f9" stroke="#cbd5e1"/>
+<rect x="15" y="285" width="150" height="140" fill="#475569"/>
+<text x="90" y="350.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">The system</text>
+<text x="90" y="370.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">(automatic)</text>
+<rect x="15" y="425" width="1990" height="140" fill="#ecfaf3" stroke="#cbd5e1"/>
+<rect x="15" y="425" width="150" height="140" fill="#0a5a41"/>
+<text x="90" y="480.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Child Welfare</text>
+<text x="90" y="500.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Committee</text>
+<text x="90" y="520.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">(CWC)</text>
+<rect x="15" y="565" width="1990" height="120" fill="#fff7ed" stroke="#cbd5e1"/>
+<rect x="15" y="565" width="150" height="120" fill="#c2410c"/>
+<text x="90" y="610.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Child Care</text>
+<text x="90" y="630.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Institution</text>
+<text x="90" y="650.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">(CCI)</text>
+<rect x="15" y="685" width="1990" height="120" fill="#f5f3ff" stroke="#cbd5e1"/>
+<rect x="15" y="685" width="150" height="120" fill="#6d28d9"/>
+<text x="90" y="730.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Probation</text>
+<text x="90" y="750.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Officer / Social</text>
+<text x="90" y="770.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Worker</text>
+<rect x="15" y="805" width="1990" height="120" fill="#fefce8" stroke="#cbd5e1"/>
+<rect x="15" y="805" width="150" height="120" fill="#a16207"/>
+<text x="90" y="860.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Department</text>
+<text x="90" y="880.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Nodal Officers</text>
+<rect x="15" y="925" width="1990" height="140" fill="#eff6ff" stroke="#cbd5e1"/>
+<rect x="15" y="925" width="150" height="140" fill="#1e3a8a"/>
+<text x="90" y="980.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">DCPU and</text>
+<text x="90" y="1000.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">District</text>
+<text x="90" y="1020.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Magistrate</text>
+<rect x="15" y="1085" width="1990" height="130" fill="#fff1f2" stroke="#cbd5e1"/>
+<rect x="15" y="1085" width="150" height="130" fill="#be123c"/>
+<text x="90" y="1135.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Labour</text>
+<text x="90" y="1155.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Superintendent</text>
+<text x="90" y="1175.0" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">/ LEO</text>
+<path d="M282 272 V294" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M356 338 H392" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M567 340 H675 V436" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M480 408 V1150 H582" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M765 495 H775" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M912 495 H1010 V573" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1010 495 H1205 V693" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1205 795 V936" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1137 980 H1099" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M1273 980 H1312 V600 H1386 V543" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1454 495 H1462" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1545 440 V411" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1722 408 V811" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1722 921 V995 H1817" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1907 935 V907" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1907 815 V205 H379" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-dasharray="7 5" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M765 1150 H782" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M965 1150 H982" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1165 1150 H1182" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1385 1150 H1402" fill="none" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="192" y="173" width="183" height="99" rx="8" fill="#ffffff" stroke="#0369a1" stroke-width="2.2"/>
+<circle cx="196" cy="177" r="15" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
+<text x="196" y="183" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="215" y="195" font-size="15" font-weight="700" fill="#0369a1" text-anchor="start">Add the child</text>
+<text x="203" y="214" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Details, photo, place, ID.</text>
+<text x="203" y="231" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Works without a network</text>
+<text x="203" y="263" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Field app: New rescue</text>
+<path d="M282 296 L355.0 338.0 L282 380 L209.0 338.0 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="282" y="327.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">Child ID</text>
+<text x="282" y="343.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">already exists?</text>
+<text x="282" y="359.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle"></text>
+<text x="282" y="396" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="middle">Yes: keep the ID, flag it</text>
+<text x="282" y="414" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">No: create a new Child ID</text>
+<rect x="395" y="298" width="172" height="110" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2.2" stroke-dasharray="7 4"/>
+<circle cx="399" cy="302" r="15" fill="#475569" stroke="#ffffff" stroke-width="2"/>
+<text x="399" y="308" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="418" y="320" font-size="15" font-weight="700" fill="#475569" text-anchor="start">Send to two offices</text>
+<text x="406" y="339" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">CWC and the Labour</text>
+<text x="406" y="356" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Superintendent get it at</text>
+<text x="406" y="373" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">once, with an alert</text>
+<text x="406" y="399" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Module: My work</text>
+<rect x="585" y="440" width="180" height="110" rx="8" fill="#ffffff" stroke="#0a5a41" stroke-width="2.2"/>
+<rect x="589" y="444" width="172" height="102" rx="5" fill="none" stroke="#0a5a41" stroke-width="1.2"/>
+<circle cx="589" cy="444" r="15" fill="#0a5a41" stroke="#ffffff" stroke-width="2"/>
+<text x="589" y="450" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="608" y="462" font-size="15" font-weight="700" fill="#0a5a41" text-anchor="start">Verify the record</text>
+<text x="596" y="481" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Meet and check the child,</text>
+<text x="596" y="498" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">decide the stay for now,</text>
+<text x="596" y="515" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">request the SIR</text>
+<text x="596" y="541" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Verify the record</text>
+<path d="M844 451 L912.0 495.0 L844 539 L776.0 495.0 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="844" y="492.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">Record</text>
+<text x="844" y="508.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">approved?</text>
+<text x="776" y="557" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="start">No: LEO corrects, change kept</text>
+<text x="920" y="486" font-size="14" font-weight="700" fill="#0a5a41" text-anchor="start">Yes</text>
+<rect x="925" y="577" width="170" height="98" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="2.2"/>
+<circle cx="929" cy="581" r="15" fill="#c2410c" stroke="#ffffff" stroke-width="2"/>
+<text x="929" y="587" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="948" y="599" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start">Admit the child</text>
+<text x="936" y="618" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Health check, food,</text>
+<text x="936" y="635" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">attendance, care plan</text>
+<text x="936" y="666" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Admit; Care note</text>
+<rect x="1115" y="697" width="180" height="98" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="2.2"/>
+<circle cx="1119" cy="701" r="15" fill="#6d28d9" stroke="#ffffff" stroke-width="2"/>
+<text x="1119" y="707" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1138" y="719" font-size="15" font-weight="700" fill="#6d28d9" text-anchor="start">Investigate (SIR)</text>
+<text x="1126" y="738" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Family, school, reasons</text>
+<text x="1126" y="755" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">for work. File the report</text>
+<text x="1126" y="786" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Investigation report</text>
+<path d="M1205 940 L1273.0 980.0 L1205 1020 L1137.0 980.0 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="1205" y="977.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">SIR filed in</text>
+<text x="1205" y="993.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">15 days?</text>
+<text x="1277" y="972" font-size="14" font-weight="700" fill="#0a5a41" text-anchor="start">Yes</text>
+<text x="1205" y="1050" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="middle">No: automatic escalation</text>
+<rect x="925" y="940" width="171" height="112" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.2"/>
+<text x="936" y="962" font-size="15" font-weight="700" fill="#b91c1c" text-anchor="start">Late report alert</text>
+<text x="936" y="981" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Goes to the DCPU and</text>
+<text x="936" y="998" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">District Magistrate until</text>
+<text x="936" y="1015" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">the report is filed</text>
+<text x="936" y="1042" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Module: Alerts</text>
+<path d="M1386 451 L1454.0 495.0 L1386 539 L1318.0 495.0 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="1386" y="484.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">Family or</text>
+<text x="1386" y="500.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">rehabilitation?</text>
+<text x="1386" y="516.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle"></text>
+<text x="1400" y="578" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="start">Back to the family,</text>
+<text x="1400" y="595" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="start">or to an institution or fit person</text>
+<rect x="1465" y="440" width="160" height="110" rx="8" fill="#ffffff" stroke="#0a5a41" stroke-width="2.2"/>
+<rect x="1469" y="444" width="152" height="102" rx="5" fill="none" stroke="#0a5a41" stroke-width="1.2"/>
+<circle cx="1469" cy="444" r="15" fill="#0a5a41" stroke="#ffffff" stroke-width="2"/>
+<text x="1469" y="450" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">7</text>
+<text x="1488" y="462" font-size="15" font-weight="700" fill="#0a5a41" text-anchor="start">Final order</text>
+<text x="1476" y="481" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Review the SIR,</text>
+<text x="1476" y="498" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">pass the order,</text>
+<text x="1476" y="515" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">issue the card</text>
+<text x="1476" y="541" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Pass the final order</text>
+<rect x="1465" y="298" width="335" height="110" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="1476" y="320" font-size="15" font-weight="700" fill="#475569" text-anchor="start">QR card and department tasks</text>
+<text x="1476" y="339" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Digital Entitlement Card with a QR code. The public</text>
+<text x="1476" y="356" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">check hides personal details. Each approved benefit</text>
+<text x="1476" y="373" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">becomes a task for its department</text>
+<text x="1476" y="399" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Entitlement card; Department work queue</text>
+<rect x="1645" y="815" width="155" height="106" rx="8" fill="#ffffff" stroke="#a16207" stroke-width="2.2"/>
+<circle cx="1649" cy="819" r="15" fill="#a16207" stroke="#ffffff" stroke-width="2"/>
+<text x="1649" y="825" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">8</text>
+<text x="1668" y="837" font-size="15" font-weight="700" fill="#a16207" text-anchor="start">Give benefits</text>
+<text x="1656" y="856" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">School, health,</text>
+<text x="1656" y="873" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">money and schemes.</text>
+<text x="1656" y="890" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Upload the proof</text>
+<text x="1656" y="912" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Give the benefits</text>
+<rect x="1820" y="935" width="175" height="126" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.2"/>
+<circle cx="1824" cy="939" r="15" fill="#1e3a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="1824" y="945" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">9</text>
+<text x="1843" y="957" font-size="15" font-weight="700" fill="#1e3a8a" text-anchor="start">Follow up</text>
+<text x="1831" y="976" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">With CWC and CCI:</text>
+<text x="1831" y="993" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">school, health, skills.</text>
+<text x="1831" y="1010" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Out of school: alert.</text>
+<text x="1831" y="1027" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Next visit is planned</text>
+<text x="1831" y="1052" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Follow-up visit</text>
+<path d="M1907 818 L1972.0 861.0 L1907 904 L1842.0 861.0 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="1907" y="858.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">Rescued</text>
+<text x="1907" y="874.0" font-size="13.5" font-weight="700" fill="#10243f" text-anchor="middle">again?</text>
+<text x="1897" y="780" font-size="13.5" font-weight="700" fill="#0a5a41" text-anchor="end">No: visits go on</text>
+<text x="1897" y="797" font-size="13.5" font-weight="700" fill="#0a5a41" text-anchor="end">until 18, then close</text>
+<rect x="700" y="190" width="700" height="30" fill="#f0f9ff"/>
+<text x="1050" y="211" font-size="14.5" font-weight="700" fill="#b91c1c" text-anchor="middle">Yes, rescued again: same Child ID, flagged as a failed rehabilitation, cause recorded. Back to step 1</text>
+<rect x="585" y="1101" width="180" height="98" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="2.2"/>
+<circle cx="589" cy="1105" r="15" fill="#be123c" stroke="#ffffff" stroke-width="2"/>
+<text x="589" y="1111" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
+<text x="608" y="1123" font-size="15" font-weight="700" fill="#be123c" text-anchor="start">File the FIR</text>
+<text x="596" y="1142" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">FIR number, copy and</text>
+<text x="596" y="1159" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">sections of law</text>
+<text x="596" y="1190" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">File the FIR</text>
+<rect x="785" y="1101" width="180" height="98" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="2.2"/>
+<text x="796" y="1123" font-size="15" font-weight="700" fill="#be123c" text-anchor="start">Recover money</text>
+<text x="796" y="1142" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Wages and compensation</text>
+<text x="796" y="1159" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">from the employer</text>
+<text x="796" y="1190" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Recover compensation</text>
+<rect x="985" y="1101" width="180" height="98" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="2.2"/>
+<text x="996" y="1123" font-size="15" font-weight="700" fill="#be123c" text-anchor="start">Track the funds</text>
+<text x="996" y="1142" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Labour relief and</text>
+<text x="996" y="1159" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">CM Relief Fund</text>
+<text x="996" y="1190" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Labour relief</text>
+<rect x="1185" y="1101" width="200" height="98" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="2.2"/>
+<text x="1196" y="1123" font-size="15" font-weight="700" fill="#be123c" text-anchor="start">Court case</text>
+<text x="1196" y="1142" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Case against the</text>
+<text x="1196" y="1159" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">employer, fines. With CID</text>
+<text x="1196" y="1190" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Court case</text>
+<rect x="1405" y="1101" width="220" height="98" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="2.2"/>
+<text x="1416" y="1123" font-size="15" font-weight="700" fill="#be123c" text-anchor="start">Link the result</text>
+<text x="1416" y="1142" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">Every legal result is saved</text>
+<text x="1416" y="1159" font-size="13.5" font-weight="400" fill="#10243f" text-anchor="start">under the same Child ID</text>
+<text x="1416" y="1190" font-size="12.5" font-weight="700" fill="#475569" text-anchor="start">Case file</text>
+<text x="1650" y="1140" font-size="15.5" font-weight="700" fill="#be123c" text-anchor="start">No fixed limit: runs beside steps 3 to 9</text>
+<text x="1650" y="1162" font-size="15.5" font-weight="700" fill="#be123c" text-anchor="start">and never holds up the child&#x27;s care.</text>
+<rect x="165" y="425" width="20" height="640" fill="#0a5a41" opacity="0.16"/>
+<text transform="translate(180 745.0) rotate(-90)" font-size="13.5" font-weight="700" fill="#0a5a41" text-anchor="middle">TRACK A: CHILD CARE AND REHABILITATION</text>
+<rect x="165" y="1085" width="20" height="130" fill="#be123c" opacity="0.16"/>
+<text transform="translate(180 1150.0) rotate(-90)" font-size="12.5" font-weight="700" fill="#be123c" text-anchor="middle">TRACK B: LEGAL</text>
+<rect x="15" y="1227" width="1990" height="40" rx="8" fill="#10243f"/>
+<text x="1010" y="1253" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Both tracks update the same Child ID, so the child can be followed for years and a second rescue is noticed.</text>
+<text x="24" y="1298" font-size="17" font-weight="700" fill="#10243f" text-anchor="start">How to read the chart</text>
+<rect x="24" y="1312" width="42" height="26" rx="5" fill="#ffffff" stroke="#10243f" stroke-width="2"/>
+<text x="76" y="1331" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">Done by an officer</text>
+<rect x="250" y="1312" width="42" height="26" rx="5" fill="#ffffff" stroke="#10243f" stroke-width="2"/>
+<rect x="254" y="1316" width="34" height="18" rx="3" fill="none" stroke="#10243f"/>
+<text x="302" y="1331" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">Approval by the committee</text>
+<rect x="520" y="1312" width="42" height="26" rx="5" fill="#ffffff" stroke="#10243f" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="572" y="1331" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">Automatic, by the system</text>
+<path d="M45 1352 L68 1367 L45 1382 L22 1367 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="76" y="1372" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">Decision</text>
+<rect x="250" y="1354" width="42" height="26" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+<text x="302" y="1372" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">Alert or escalation</text>
+<text x="520" y="1372" font-size="15" font-weight="700" fill="#475569" text-anchor="start">Bold grey words in a box: the screen used</text>
+<text x="900" y="1298" font-size="17" font-weight="700" fill="#10243f" text-anchor="start">Automatic notifications</text>
+<text x="900" y="1322" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  New record: committee and Labour Superintendent</text>
+<text x="900" y="1343" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  Child placed: the institution. Report filed: the committee</text>
+<text x="900" y="1364" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  Order passed: each department with a benefit to give</text>
+<text x="900" y="1385" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  Late work, a missed visit or a school dropout: an alert</text>
+<text x="1390" y="1298" font-size="17" font-weight="700" fill="#10243f" text-anchor="start">Time limits</text>
+<text x="1390" y="1322" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  24 hours: the child is before the committee</text>
+<text x="1390" y="1343" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  15 days: investigation report, from that day</text>
+<text x="1390" y="1364" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  4 months: final order, from that day</text>
+<text x="1390" y="1385" font-size="15" font-weight="400" fill="#10243f" text-anchor="start">•  Until 18 and beyond: follow-up visits</text>
+<text x="24" y="1414" font-size="13.5" font-weight="400" fill="#475569" text-anchor="start">These time limits are proposed. The Department must confirm them against the law before use.   DCPU: District Child Protection Unit. SIR: Social Investigation Report. In the demo, the DCPU login files the SIR.</text>
+</svg>

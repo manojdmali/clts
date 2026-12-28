@@ -1,10 +1,10 @@
 import type { ChildCase, RoleId, Settings, User } from './types.ts'
-import { hoursSince } from '../lib/format.ts'
 import { schemeById } from '../lib/schemes.ts'
 import { slaGroup, slaOf } from './sla.ts'
-import { DEPARTMENT_OF, canViewCase, careNoteDue, isLate, nextVisitOn, schemeWaiting, toAnswer, visitDue, waitingRoles, workQueue } from './workflow.ts'
+import { sirFiled } from './records.ts'
+import { DEPARTMENT_OF, awaitsProduction, canViewCase, careNoteDue, droppedOut, failureOpen, isLate, isPastDay, needsAdmission, nextVisitOn, schemeWaiting, stepClock, toAnswer, visitDue, waitingRoles, workQueue } from './workflow.ts'
 
-export type AlertKind = 'cwc_overdue' | 'cwc_due' | 'inquiry_pending' | 'rehab_pending' | 'dbt_pending' | 'step_late' | 'visit_due' | 'care_due' | 'recommendation'
+export type AlertKind = 'cwc_overdue' | 'cwc_due' | 'inquiry_pending' | 'rehab_pending' | 'dbt_pending' | 'step_late' | 'sir_due' | 'sir_late' | 'order_late' | 'admission_due' | 're_rescue' | 'dropout' | 'visit_due' | 'care_due' | 'recommendation'
 
 export interface AlertItem {
   id: string
@@ -21,15 +21,15 @@ export type AlertGroup = (typeof ALERT_GROUPS)[number]
 
 export function alertGroup(alert: AlertItem, childCase: ChildCase | undefined, settings: Settings): AlertGroup {
   if (alert.tone === 'danger') return childCase && slaGroup(slaOf(childCase, settings)) === 'long' ? 'long' : 'recent'
-  return ['inquiry_pending', 'rehab_pending', 'dbt_pending'].includes(alert.kind) ? 'track' : 'now'
+  return ['sir_due', 'inquiry_pending', 'rehab_pending', 'dbt_pending'].includes(alert.kind) ? 'track' : 'now'
 }
 
-function deriveAlerts(user: User, cases: ChildCase[], settings: Settings, now = new Date()): AlertItem[] {
+function deriveAlerts(user: User, cases: ChildCase[], settings: Settings): AlertItem[] {
   const alerts: AlertItem[] = []
   for (const childCase of cases) {
-    const hours = hoursSince(childCase.rescueDate, now)
-    if (childCase.status === 'registered' || childCase.status === 'forwarded_locked') {
-      const overdue = hours >= 24
+    // Runs until the committee records the production, even after the record is verified.
+    if (awaitsProduction(childCase)) {
+      const overdue = isPastDay(childCase)
       alerts.push({
         id: `${childCase.id}:${overdue ? 'cwc_overdue' : 'cwc_due'}`,
         caseId: childCase.id,
@@ -39,21 +39,29 @@ function deriveAlerts(user: User, cases: ChildCase[], settings: Settings, now = 
         at: childCase.rescueDate,
       })
     }
-    // Past the administrator's limit for this step. Before the committee, the 24-hour rule above already says it.
-    const late = ['ls_verified', 'cwc_ordered', 'rehab_in_progress'].includes(childCase.status) && isLate(childCase, settings)
+    // Past the time limit that runs now. While the child waits to be produced, the 24-hour rule above already says it.
+    const late = !awaitsProduction(childCase) && isLate(childCase, settings)
+    const clock = stepClock(childCase, settings)
     const add = (kind: AlertKind, tone: AlertItem['tone'], at: string, key = kind as string) =>
       alerts.push({ id: `${childCase.id}:${key}`, caseId: childCase.id, childId: childCase.childId, kind, tone, at })
-    if (late) add('step_late', 'danger', childCase.statusSince, `step_late:${childCase.status}`)
-    if (visitDue(childCase)) add('visit_due', 'warn', nextVisitOn(childCase) || childCase.statusSince, `visit_due:${nextVisitOn(childCase) || 'first'}`)
+    if (late && clock?.kind === 'sir') add('sir_late', 'danger', clock.dueOn)
+    else if (late && clock?.kind === 'order') add('order_late', 'danger', clock.dueOn)
+    else if (late) add('step_late', 'danger', childCase.statusSince, `step_late:${childCase.status}`)
+    const visitOn = nextVisitOn(childCase, settings)
+    if (visitDue(childCase, settings)) add('visit_due', 'warn', visitOn || childCase.statusSince, `visit_due:${visitOn || 'first'}`)
     if (careNoteDue(childCase, settings)) add('care_due', 'warn', childCase.cwc?.orderDate ?? childCase.updatedAt, `care_due:${childCase.cciNotes.length}`)
+    if (needsAdmission(childCase)) add('admission_due', 'warn', childCase.cwc?.orderDate || childCase.producedOn)
+    if (failureOpen(childCase)) add('re_rescue', 'warn', childCase.rescueDate)
+    if (droppedOut(childCase)) add('dropout', 'warn', childCase.followUps[0].date, `dropout:${childCase.followUps[0].id}`)
     const unanswered = user.role === 'admin' && childCase.status !== 'closed' ? childCase.recommendations.filter((item) => !item.answer) : toAnswer(user, childCase)
     for (const item of unanswered) add('recommendation', 'warn', item.date, item.id)
-    if (childCase.status === 'ls_verified' && !late) {
+    if (childCase.status === 'ls_verified' && !awaitsProduction(childCase) && !late) {
+      const kind = sirFiled(childCase.sir) ? 'inquiry_pending' : 'sir_due'
       alerts.push({
-        id: `${childCase.id}:inquiry_pending`,
+        id: `${childCase.id}:${kind}`,
         caseId: childCase.id,
         childId: childCase.childId,
-        kind: 'inquiry_pending',
+        kind,
         tone: 'warn',
         at: childCase.producedOn || childCase.rescueDate,
       })
@@ -88,19 +96,33 @@ function deriveAlerts(user: User, cases: ChildCase[], settings: Settings, now = 
 function concerns(user: Pick<User, 'role'>, alert: AlertItem, childCase: ChildCase) {
   if (user.role === 'admin') return true
   const department = DEPARTMENT_OF[user.role]
+  // The labour officer brings the child; once the record is sent, the committee has to hear the child.
+  const producers: RoleId[] = childCase.status === 'draft' || childCase.status === 'registered' ? ['leo'] : ['leo', 'cwc']
   switch (alert.kind) {
     case 'cwc_overdue':
       if (['dm', 'lc', 'scps'].includes(user.role)) return true
-      return user.role === (childCase.status === 'registered' ? 'leo' : 'ls')
+      return producers.includes(user.role)
     case 'cwc_due':
-      return user.role === (childCase.status === 'registered' ? 'leo' : 'ls')
+      return producers.includes(user.role)
+    case 'sir_due':
+      return user.role === 'dcpu'
+    case 'sir_late':
+      return ['dm', 'lc', 'scps', 'cwc', 'dcpu'].includes(user.role)
+    case 'admission_due':
+      return user.role === 'cci'
+    case 're_rescue':
+      return ['dm', 'lc', 'scps', 'cwc', 'dcpu'].includes(user.role)
+    case 'dropout':
+      return ['dm', 'cwc', 'dcpu', 'nodal_education'].includes(user.role)
+    case 'order_late':
+      return ['dm', 'lc', 'scps', 'cwc'].includes(user.role)
     case 'inquiry_pending':
       return user.role === 'cwc'
     case 'rehab_pending':
       return user.role === 'dcpu' || Boolean(department && schemeWaiting(childCase, department))
     case 'step_late':
       if (['dm', 'lc', 'scps'].includes(user.role)) return true
-      if (childCase.status === 'ls_verified') return user.role === 'cwc'
+      if (['draft', 'registered'].includes(childCase.status)) return user.role === 'leo'
       return user.role === 'dcpu' || (user.role === 'cwc' && !childCase.cwc?.cardApproved) || Boolean(department && schemeWaiting(childCase, department))
     case 'visit_due':
       return user.role === 'dcpu'

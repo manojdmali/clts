@@ -9,7 +9,7 @@
     "entityId": "case-rani",
     "summaryKey": "audit.created",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00041"
+      "childId": "BR-CLTS-GAYA-TEK-2026-00041"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 14
@@ -40,7 +40,7 @@
     "entityId": "case-rani",
     "summaryKey": "audit.view",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00041"
+      "childId": "BR-CLTS-GAYA-TEK-2026-00041"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -49,14 +49,14 @@
   {
     "id": "aud-seed-8",
     "at": "2026-12-02T12:05:00.000Z",
-    "userId": "ls-gaya",
-    "userName": "Sunita Devi",
-    "role": "ls",
+    "userId": "leo-muzaffarpur",
+    "userName": "Seema Yadav",
+    "role": "leo",
     "action": "lock",
     "entityId": "case-extra-102",
     "summaryKey": "audit.locked",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00102"
+      "childId": "BR-CLTS-MUZA-SDR-2026-00102"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -65,14 +65,14 @@
   {
     "id": "aud-seed-7",
     "at": "2026-12-02T11:15:00.000Z",
-    "userId": "leo-gaya",
-    "userName": "Ramesh Kumar",
+    "userId": "leo-patna",
+    "userName": "Rakesh Verma",
     "role": "leo",
     "action": "create",
     "entityId": "case-extra-101",
     "summaryKey": "audit.created",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00101"
+      "childId": "BR-CLTS-PATN-SDR-2026-00101"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -81,14 +81,14 @@
   {
     "id": "aud-seed-2",
     "at": "2026-12-01T11:05:00.000Z",
-    "userId": "ls-gaya",
-    "userName": "Sunita Devi",
-    "role": "ls",
+    "userId": "leo-muzaffarpur",
+    "userName": "Seema Yadav",
+    "role": "leo",
     "action": "lock",
     "entityId": "case-amit",
     "summaryKey": "audit.locked",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00038"
+      "childId": "BR-CLTS-MUZA-SDR-2026-00038"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 22
@@ -96,14 +96,14 @@
   {
     "id": "aud-seed-9",
     "at": "2026-12-01T09:20:00.000Z",
-    "userId": "cwc-gaya",
-    "userName": "Anil Prasad",
+    "userId": "cwc-darbhanga",
+    "userName": "Ajay Mandal",
     "role": "cwc",
     "action": "cwc",
     "entityId": "case-extra-104",
     "summaryKey": "audit.cwc",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00104"
+      "childId": "BR-CLTS-DARB-SDR-2026-00104"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -112,14 +112,14 @@
   {
     "id": "aud-seed-10",
     "at": "2026-11-28T14:10:00.000Z",
-    "userId": "dcpu-gaya",
-    "userName": "Rajeev Ranjan",
-    "role": "dcpu",
+    "userId": "edu-bhagalpur",
+    "userName": "Shobha Choudhary",
+    "role": "nodal_education",
     "action": "rehab",
     "entityId": "case-extra-105",
     "summaryKey": "audit.rehab",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00105"
+      "childId": "BR-CLTS-BHAG-SDR-2026-00105"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -128,14 +128,14 @@
   {
     "id": "aud-seed-11",
     "at": "2026-11-20T10:30:00.000Z",
-    "userId": "dcpu-gaya",
-    "userName": "Rajeev Ranjan",
-    "role": "dcpu",
+    "userId": "cwc-katihar",
+    "userName": "Poonam Srivastava",
+    "role": "cwc",
     "action": "card",
     "entityId": "case-extra-106",
     "summaryKey": "audit.card",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00106"
+      "childId": "BR-CLTS-KATI-SDR-2026-00106"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -151,7 +151,7 @@
     "entityId": "case-extra-110",
     "summaryKey": "audit.view",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00110"
+      "childId": "BR-CLTS-SAMA-SDR-2026-00110"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -160,14 +160,14 @@
   {
     "id": "aud-seed-3",
     "at": "2026-11-14T12:10:00.000Z",
-    "userId": "cwc-gaya",
-    "userName": "Anil Prasad",
+    "userId": "cwc-bhagalpur",
+    "userName": "Sanjay Mishra",
     "role": "cwc",
     "action": "cwc",
     "entityId": "case-pooja",
     "summaryKey": "audit.cwc",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00022"
+      "childId": "BR-CLTS-BHAG-SDR-2026-00022"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 31
@@ -182,7 +182,7 @@
     "entityId": "case-extra-116",
     "summaryKey": "audit.edited",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00116"
+      "childId": "BR-CLTS-GAYA-SDR-2016-00061"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -191,14 +191,14 @@
   {
     "id": "aud-seed-14",
     "at": "2026-11-08T13:20:00.000Z",
-    "userId": "ls-gaya",
-    "userName": "Sunita Devi",
+    "userId": "ls-purnia",
+    "userName": "Ajay Thakur",
     "role": "ls",
     "action": "verify",
     "entityId": "case-extra-103",
     "summaryKey": "audit.verified",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00103"
+      "childId": "BR-CLTS-PURN-SDR-2026-00103"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -214,7 +214,7 @@
     "entityId": "case-extra-116",
     "summaryKey": "audit.view",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00116"
+      "childId": "BR-CLTS-GAYA-SDR-2016-00061"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 12,
@@ -246,7 +246,7 @@
     "entityId": "case-imran",
     "summaryKey": "audit.view",
     "summaryParams": {
-      "childId": "BR-CLTS-2026-00018"
+      "childId": "BR-CLTS-ECHA-SDR-2026-00018"
     },
     "ip": "127.0.0.1",
     "sessionMinutes": 8

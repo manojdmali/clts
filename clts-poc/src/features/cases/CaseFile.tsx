@@ -17,13 +17,13 @@ const SUB = 'mt-1 text-sm font-bold text-brand-800'
 
 export function CaseFile({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { user, locale, audit, users } = useStore()
+  const { user, locale, users } = useStore()
   if (!user) return null
   const view = caseView(user)
   const none = t('common.none')
   const cwc = childCase.cwc
   const afterVerify = !['draft', 'registered', 'forwarded_locked'].includes(childCase.status)
-  const showSir = ['cwc', 'dcpu', 'ls', 'admin'].includes(user.role) && afterVerify
+  const showSir = ['cwc', 'dcpu', 'ls', 'dm', 'admin'].includes(user.role) && afterVerify
   const showRelief = (view.sensitive || user.role === 'lc') && childCase.status !== 'draft'
   const visible = childCase.rehab.flatMap((entry) => {
     const scheme = schemeById(entry.schemeId)
@@ -32,7 +32,7 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
     return gate.open || gate.reasonKey ? [{ entry, scheme, gate }] : []
   })
   const open = visible.filter((item) => item.gate.open)
-  const history = caseHistory(childCase, audit)
+  const history = caseHistory(childCase)
 
   return (
     <div className="grid gap-2">
@@ -45,6 +45,7 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
               [t('case.acts'), childCase.acts.map((item) => pickText(locale, actById(item)?.name ?? item, actById(item)?.nameHi ?? '')).join(' · ') || none],
               [t('relief.ipc'), childCase.lawSections || none],
               [t('relief.otherLaws'), childCase.otherLaws || none],
+              [t('form.remark'), childCase.profile.legalRemark || none],
             ]}
           />
           <h3 className={SUB}>{t('prosecution.title')}</h3>
@@ -146,12 +147,23 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
 
       {view.care ? (
         <Fold title={t('cci.title')} note={childCase.cciNotes.length ? t('step.notes', { count: childCase.cciNotes.length }) : t('cci.empty')}>
+          {childCase.admission ? (
+            <DetailGrid
+              rows={[
+                [t('admission.date'), `${formatDate(childCase.admission.date, locale)} · ${institutionLabel(childCase.admission.institutionId, locale)}`],
+                [t('admission.health'), childCase.admission.health],
+                [t('admission.nutrition'), childCase.admission.nutrition || none],
+                [t('admission.plan'), childCase.admission.plan],
+              ]}
+            />
+          ) : null}
           {childCase.cciNotes.length === 0 ? <p>{t('cci.empty')}</p> : null}
           {childCase.cciNotes.map((note) => (
             <div key={note.id} className="grid gap-1">
               <h3 className={SUB}>{formatDate(note.date, locale)}</h3>
               <DetailGrid
                 rows={[
+                  ...(note.attendance ? ([[t('admission.attendance'), t(`admission.attend.${note.attendance}`)]] as [string, string][]) : []),
                   [t('cci.education'), pickText(locale, note.education, note.educationHi) || none],
                   [t('cci.health'), pickText(locale, note.health, note.healthHi) || none],
                   [t('cci.counselling'), pickText(locale, note.counselling, note.counsellingHi) || none],
@@ -167,6 +179,14 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
 
       {view.reintegration ? (
         <Fold title={t('step.do.followup')} note={childCase.followUps.length ? t('dcpu.visits', { count: childCase.followUps.length }) : t('dcpu.none')}>
+          {childCase.failureReview ? (
+            <DetailGrid
+              rows={[
+                [t('failure.cause'), `${t(`failure.causes.${childCase.failureReview.cause}`)} · ${formatDate(childCase.failureReview.date, locale)}`],
+                [t('failure.note'), childCase.failureReview.note],
+              ]}
+            />
+          ) : null}
           {childCase.followUps.length === 0 ? <p>{t('dcpu.none')}</p> : null}
           <ol className="grid gap-2">
             {childCase.followUps.map((visit) => (
@@ -176,6 +196,8 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
                   {t(`visitKind.${visit.kind}`)}
                 </p>
                 {visit.livingWith ? <p className={`text-sm ${visit.livingWith === 'not_found' ? 'font-semibold text-red-800' : 'text-slate-700'}`}>{t('dcpu.living')}: {t(`livingWith.${visit.livingWith}`)}</p> : null}
+                {visit.schooling ? <p className={`text-sm ${visit.schooling === 'dropped_out' ? 'font-semibold text-red-800' : 'text-slate-700'}`}>{t('dcpu.schooling')}: {t(`dcpu.school.${visit.schooling}`)}</p> : null}
+                {visit.health ? <p className="text-sm text-slate-700">{t('dcpu.health')}: {visit.health}</p> : null}
                 <p>{pickText(locale, visit.note, visit.noteHi)}</p>
                 <p className="text-sm text-slate-600">
                   {[visit.byUserId ? officer(visit.byUserId) : '', visit.nextDate ? t('dcpu.planned', { date: formatDate(visit.nextDate, locale) }) : ''].filter(Boolean).join(' · ')}
@@ -237,11 +259,8 @@ interface HistoryLine {
 }
 
 /** Dated facts on the record, plus the actions officers logged on it. A logged action replaces its dated fact. */
-function caseHistory(childCase: ChildCase, audit: ReturnType<typeof useStore>['audit']): HistoryLine[] {
-  const logged = audit
-    .filter((entry) => entry.entityId === childCase.id && !['view', 'export', 'navigate'].includes(entry.action))
-    // Each registration step saves the draft: one line for each run of saves is enough here. The audit log keeps them all.
-    .filter((entry, index, all) => entry.summaryKey !== 'audit.draft' || all[index - 1]?.summaryKey !== 'audit.draft')
+function caseHistory(childCase: ChildCase): HistoryLine[] {
+  const logged = childCase.workLog
   const has = (action: string) => logged.some((entry) => entry.action === action)
   const lines: HistoryLine[] = []
   if (childCase.producedOn) lines.push({ key: 'produced', date: childCase.producedOn, text: 'step.event.produced' })

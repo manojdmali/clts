@@ -1,10 +1,16 @@
 import type { Settings } from './types.ts'
 
-/** Starting values. The two one-day limits follow the 24-hour production rule; the others are for the department to confirm. */
+/**
+ * Starting values. The two one-day limits follow the 24-hour production rule. The investigation report (15 days) and
+ * the final order (4 months) follow section 36 of the Juvenile Justice Act and can only be made stricter.
+ * The others, with the follow-up schedule, are for the department to confirm.
+ */
 export const DEFAULT_SETTINGS: Settings = {
   idleMinutes: 30,
-  stepDays: { leo: 1, ls: 1, cwc: 15, departments: 30 },
+  stepDays: { leo: 1, cwc: 15, departments: 30 },
+  orderMonths: 4,
   visitDays: 30,
+  visitDaysLater: 90,
   careNoteDays: 30,
   lastBackupAt: '',
 }
@@ -12,7 +18,10 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SETTING_RANGE = {
   idleMinutes: [5, 120],
   stepDays: [1, 365],
+  reportDays: [1, 15],
+  orderMonths: [1, 4],
   visitDays: [1, 365],
+  visitDaysLater: [1, 365],
   careNoteDays: [1, 365],
 } as const
 
@@ -29,11 +38,12 @@ export function readSettings(raw: unknown): Settings {
     idleMinutes: whole(input.idleMinutes, base.idleMinutes, SETTING_RANGE.idleMinutes),
     stepDays: {
       leo: whole(steps.leo, base.stepDays.leo, SETTING_RANGE.stepDays),
-      ls: whole(steps.ls, base.stepDays.ls, SETTING_RANGE.stepDays),
-      cwc: whole(steps.cwc, base.stepDays.cwc, SETTING_RANGE.stepDays),
+      cwc: whole(steps.cwc, base.stepDays.cwc, SETTING_RANGE.reportDays),
       departments: whole(steps.departments, base.stepDays.departments, SETTING_RANGE.stepDays),
     },
+    orderMonths: whole(input.orderMonths, base.orderMonths, SETTING_RANGE.orderMonths),
     visitDays: whole(input.visitDays, base.visitDays, SETTING_RANGE.visitDays),
+    visitDaysLater: whole(input.visitDaysLater, base.visitDaysLater, SETTING_RANGE.visitDaysLater),
     careNoteDays: whole(input.careNoteDays, base.careNoteDays, SETTING_RANGE.careNoteDays),
     lastBackupAt: typeof input.lastBackupAt === 'string' ? input.lastBackupAt : '',
   }

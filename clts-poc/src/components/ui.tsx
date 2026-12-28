@@ -7,7 +7,7 @@ import type {
 } from 'react'
 
 const inputClass =
-  'min-h-10 w-full rounded-sm border border-ink/30 bg-white px-2 text-sm text-ink'
+  'min-h-10 w-full rounded-sm border border-ink/30 bg-white px-2 text-sm text-ink disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-600 read-only:not-disabled:not-[select]:bg-slate-100'
 
 export function Field({
   label,
@@ -25,7 +25,7 @@ export function Field({
       <span className="mb-1 block text-xs font-semibold tracking-wide text-slate-700">{label}</span>
       {children}
       {error ? <span className="mt-1 block text-sm font-semibold text-red-800">{error}</span> : null}
-      {hint ? <span className="mt-1 block text-sm text-slate-600">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs text-slate-600">{hint}</span> : null}
     </label>
   )
 }

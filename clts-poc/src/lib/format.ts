@@ -24,11 +24,31 @@ export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
+/** The clock time now, as HH:MM for a time field. */
+export function timeNow(now = new Date()) {
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
 /** The date a number of days after another, as YYYY-MM-DD. */
 export function addDays(iso: string, days: number) {
   const date = parseDay(iso)
   date.setDate(date.getDate() + days)
   return todayISO(date)
+}
+
+/** The same day a number of months later; the last day of the month when that day does not exist. */
+export function addMonths(iso: string, months: number) {
+  const date = parseDay(iso)
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + months)
+  date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()))
+  return todayISO(date)
+}
+
+/** Whole days from one date to another. */
+export function daysBetween(from: string, to: string) {
+  return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 864e5)
 }
 
 export function hoursSince(isoDate: string, now = new Date()) {

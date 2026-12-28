@@ -74,7 +74,6 @@ def enrich(i, c, districts):
         'rescueTime': f'{9 + i % 9:02d}:{(i * 13) % 60:02d}',
         'dobAvailable': has_dob,
         'education': EDUCATION[(i * 7) % len(EDUCATION)],
-        'maritalStatus': 'unmarried',
         'casteName': CASTE_NAMES[caste][i % len(CASTE_NAMES[caste])],
         'fatherName': c['guardianName'] if c.get('guardianRelation') == 'father' else FATHERS[i % len(FATHERS)],
         'motherName': c['guardianName'] if mother_is_guardian else MOTHERS[i % len(MOTHERS)],
@@ -159,11 +158,11 @@ def legacy_cases(template, districts):
     """Records migrated from the earlier CLTS: fictional children, legacy-format IDs."""
     rows = [
         # id, childId, legacyId, name, nameHi, gender, age, district, block, station, rescue, status, guardian, work, place
-        ('case-legacy-manoj', 'BR-CLTS-2016-00061', 'BIH_GAYA_2016_102318', 'Manoj Paswan', 'मनोज पासवान', 'male', 10, 'gaya', 'gaya-sadar', 'ps-gaya',
+        ('case-legacy-manoj', 'BR-CLTS-GAYA-SDR-2016-00061', 'BIH_GAYA_2016_102318', 'Manoj Paswan', 'मनोज पासवान', 'male', 10, 'gaya', 'gaya-sadar', 'ps-gaya',
          '2016-08-19', 'closed', 'Ram Prasad', 'Carrying bricks', 'Brick kiln, Manpur'),
-        ('case-legacy-sabina', 'BR-CLTS-2016-00062', 'BIH_PATNA_2016_102371', 'Sabina Khatoon', 'सबीना खातून', 'female', 13, 'patna', 'patna-phulwari', 'ps-patna',
+        ('case-legacy-sabina', 'BR-CLTS-PATN-PHU-2016-00062', 'BIH_PATNA_2016_102371', 'Sabina Khatoon', 'सबीना खातून', 'female', 13, 'patna', 'patna-phulwari', 'ps-patna',
          '2016-11-03', 'closed', 'Shabnam Khatoon', 'Domestic work', 'Kankarbagh residence'),
-        ('case-legacy-bittu', 'BR-CLTS-2017-00063', 'BIH_SITAM_2017_102402', 'Bittu Kumar', 'बिट्टू कुमार', 'male', 14, 'sitamarhi', 'sitamarhi-sadar', 'ps-sitamarhi',
+        ('case-legacy-bittu', 'BR-CLTS-SITA-SDR-2017-00063', 'BIH_SITAM_2017_102402', 'Bittu Kumar', 'बिट्टू कुमार', 'male', 14, 'sitamarhi', 'sitamarhi-sadar', 'ps-sitamarhi',
          '2017-03-21', 'monitoring', 'Kamla Devi', 'Hotel work', 'Station road hotel, Riga'),
     ]
     out = []
@@ -197,6 +196,41 @@ def legacy_cases(template, districts):
     return out
 
 
+def nine_phases(cases):
+    """Sets the records to the nine-phase flow: the committee verifies, the card comes with the final order,
+    institutions admit the child, and the last visit says whether the child is in school."""
+    after = ['ls_verified', 'cwc_ordered', 'rehab_in_progress', 'card_issued', 'monitoring', 'closed']
+    for c in cases:
+        cwc = c.get('cwc')
+        c['locked'] = c['status'] in after
+        if c['status'] not in after:
+            c['producedOn'] = ''
+            c['production'].update(producedBy='', interimOrder='', orderFileName='')
+        elif not c.get('producedOn'):
+            c['producedOn'] = plus(c['rescueDate'], 1)
+        if c['status'] == 'ls_verified' and not c['production']['interimOrder']:
+            c['production'].update(producedBy='leo', interimOrder='restored_interim')
+        if cwc and c['status'] in after:
+            cwc['cardApproved'] = True
+            cwc['cardDate'] = cwc.get('cardDate') or cwc['orderDate']
+        lives = cwc['placement'] == 'cci' if cwc else c['status'] == 'ls_verified' and c['production']['interimOrder'] == 'cci_interim'
+        # Savita Kumari stays unadmitted, so the institution has an admission to record in the demo.
+        c['admission'] = {
+            'institutionId': f"cci-{c['districtId']}", 'date': plus(c['producedOn'], 1),
+            'health': 'Mild anaemia, no injury. Vaccination card checked.', 'nutrition': 'Iron-rich diet, milk daily.',
+            'plan': 'Bridge classes, weekly counselling, contact with the family every two weeks.', 'byUserId': '',
+        } if lives and c['id'] != 'case-savita' else None
+    rani = next(c for c in cases if c['id'] == 'case-rani')
+    # The FIR is filed during the demo, on the enforcement track.
+    rani.update(firNo='', prosecutionStage='not_started', legalEvents=[e for e in rani['legalEvents'] if 'FIR' not in e['title']])
+    sunita = next(c for c in cases if c['id'] == 'case-extra-107')
+    sunita['followUps'] = [{
+        'id': 'visit-sunita-1', 'date': '2026-11-20', 'kind': 'home', 'livingWith': 'family', 'schooling': 'dropped_out', 'health': 'Well',
+        'note': 'She has not gone to school for three weeks. She looks after a younger brother.',
+        'noteHi': 'वह तीन सप्ताह से स्कूल नहीं गई है। वह छोटे भाई की देखभाल करती है।', 'nextDate': '2026-12-20', 'byUserId': '',
+    }]
+
+
 def main():
     raw = PATH.read_text(encoding='utf-8')
     cases = [c for c in json.loads(raw) if not c['id'].startswith('case-legacy-')]
@@ -212,7 +246,8 @@ def main():
         cases.append(c)
     # Repeat rescue: Manoj Paswan, rescued in 2016 (migrated record) and again in 2026.
     manoj = next(c for c in cases if c['id'] == 'case-extra-116')
-    manoj['profile']['previousChildId'] = 'BR-CLTS-2016-00061'
+    manoj['childId'] = manoj['profile']['previousChildId'] = 'BR-CLTS-GAYA-SDR-2016-00061'
+    nine_phases(cases)
     PATH.write_text(json.dumps(cases, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else ''), encoding='utf-8', newline='')
     print(f'{len(cases)} cases written ({offset} enriched, {len(cases) - offset} migrated)')
 

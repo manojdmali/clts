@@ -1,25 +1,28 @@
-import { useMemo, useState, type ComponentType, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { ArrowLeft, ArrowRight, Download, Eye, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, Users } from 'lucide-react'
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarClock, ClipboardList, Download, Eye, FileDown, FileSpreadsheet, FolderKanban, HeartHandshake, LayoutGrid, Printer, Scale, Search, ShieldCheck, SearchX, TriangleAlert, Users } from 'lucide-react'
 import { canOpen, canSeeReport, dataScope } from '../../app/access.ts'
-import { benefitsPending, canViewCase, lastCareNote, nextVisitOn, visitDue } from '../../store/workflow.ts'
+import { benefitsPending, canViewCase, lastCareNote, nextVisitOn, visitDue, livesIn } from '../../store/workflow.ts'
 import { actById, departmentLabel, districts, institutionLabel } from '../../data/masters.ts'
 import { downloadCsvReport, downloadXlsx, printReport, type Report } from '../../lib/export.ts'
-import { formatDateTime, hoursSince, pickText, todayISO } from '../../lib/format.ts'
+import { formatDateTime, formatNumber, hoursSince, pickText, todayISO } from '../../lib/format.ts'
 import { schemes } from '../../lib/schemes.ts'
 import { useStore } from '../../store/Store.tsx'
-import type { AuditEntry, CaseStatus, ChildCase, Locale, User } from '../../store/types.ts'
+import type { AuditEntry, CaseStatus, ChildCase, Locale, User, Settings } from '../../store/types.ts'
 import { districtLabel } from '../../components/caseUi.tsx'
 import registers from '../../data/registers.json'
-import { compensationReceived, EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState } from '../../store/records.ts'
+import { childrenOf } from '../../store/childWork.ts'
+import { compensationReceived, EDUCATION_LEVELS, RELIEF, ageBand, finalOrderFor, isOutsideState, sirFiled } from '../../store/records.ts'
 import { DataTable, type Column } from '../../components/DataTable.tsx'
 import { Notice, ScreenBar, SelectInput, Stat } from '../../components/ui.tsx'
 import { DetailList, Modal } from '../../components/Modal.tsx'
 import { BreakupHead, caseYear, isBreakup } from './BreakupHead.tsx'
+import { TRACKING_IDS, applyPicks, buildTracking, isTracking, type RichReport, type Tone, type TrackingId } from './trackingReports.ts'
 
 export const REPORT_IDS = [
+  ...TRACKING_IDS,
   'district',
   'pending',
   'prosecution',
@@ -53,7 +56,7 @@ const REHABILITATED: CaseStatus[] = ['rehab_in_progress', 'card_issued', 'monito
 const waitingWith: Partial<Record<CaseStatus, string>> = {
   draft: 'roles.leo',
   registered: 'roles.leo',
-  forwarded_locked: 'roles.ls',
+  forwarded_locked: 'roles.cwc',
   ls_verified: 'roles.cwc',
   cwc_ordered: 'roles.dcpu',
   rehab_in_progress: 'roles.dcpu',
@@ -76,7 +79,7 @@ function share(part: number, total: number) {
   return total ? `${Math.round((part / total) * 100)}%` : '0%'
 }
 
-function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Locale, auditRows: AuditEntry[], users: User[]): Report {
+function buildStandard(id: Exclude<ReportId, TrackingId>, rows: ChildCase[], t: TFunction, locale: Locale, auditRows: AuditEntry[], users: User[], settings: Settings): Report {
   const name = (item: ChildCase) => pickText(locale, item.name, item.nameHi)
   const district = (item: ChildCase) => districtLabel(item.districtId, locale)
   const title = t(`reports.${id}.title`)
@@ -111,7 +114,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
             name(item),
             district(item),
             t(`status.${item.status}`),
-            t(waitingWith[item.status] ?? ''),
+            t(item.status === 'ls_verified' && !sirFiled(item.sir) ? 'roles.dcpu' : (waitingWith[item.status] ?? '')),
             Math.max(0, Math.floor(hoursSince(item.rescueDate) / 24)),
           ]),
       }
@@ -228,7 +231,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
         rows: rows
           .filter((item) => item.profile.previousChildId)
           .map((item) => {
-            const earlier = rows.find((other) => other.childId === item.profile.previousChildId)
+            const earlier = rows.filter((other) => other.id !== item.id && other.childId === item.profile.previousChildId && other.rescueDate < item.rescueDate).sort((a, b) => b.rescueDate.localeCompare(a.rescueDate))[0]
             return [
               item.childId,
               name(item),
@@ -316,8 +319,8 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
         title,
         header: [t('case.id'), t('case.name'), t('case.district'), t('cwc.institution'), t('cwc.orderOn'), t('reports.lastCare'), t('table.stage')],
         rows: rows
-          .filter((item) => item.cwc && (item.cwc.placement === 'cci' || item.cwc.finalOrderType === 'institutional'))
-          .map((item) => [item.childId, name(item), district(item), institutionLabel(item.cwc?.institutionId, locale) || '—', item.cwc?.orderDate ?? '', lastCareNote(item) || '—', t(`status.${item.status}`)]),
+          .filter((item) => livesIn(item) || (item.cwc && (item.cwc.placement === 'cci' || item.cwc.finalOrderType === 'institutional')))
+          .map((item) => [item.childId, name(item), district(item), institutionLabel(item.cwc?.institutionId || livesIn(item), locale) || '—', item.cwc?.orderDate || '—', lastCareNote(item) || '—', t(`status.${item.status}`)]),
       }
     case 'visits':
       return {
@@ -325,7 +328,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
         header: [t('case.id'), t('case.name'), t('case.district'), t('reports.visitCount'), t('reports.lastVisit'), t('dcpu.living'), t('dcpu.next'), t('reports.visitState'), t('reports.benefitsOpen')],
         rows: rows
           .filter((item) => ['cwc_ordered', 'rehab_in_progress', 'card_issued', 'monitoring'].includes(item.status))
-          .sort((a, b) => Number(visitDue(b)) - Number(visitDue(a)) || (nextVisitOn(a) || '9999').localeCompare(nextVisitOn(b) || '9999'))
+          .sort((a, b) => Number(visitDue(b, settings)) - Number(visitDue(a, settings)) || (nextVisitOn(a, settings) || '9999').localeCompare(nextVisitOn(b, settings) || '9999'))
           .map((item) => {
             const last = item.followUps[0]
             return [
@@ -335,8 +338,8 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
               item.followUps.length,
               last?.date || '—',
               last?.livingWith ? t(`livingWith.${last.livingWith}`) : '—',
-              nextVisitOn(item) || '—',
-              t(visitDue(item) ? 'reports.visitDue' : nextVisitOn(item) ? 'reports.visitPlanned' : 'reports.visitNone'),
+              nextVisitOn(item, settings) || '—',
+              t(visitDue(item, settings) ? 'reports.visitDue' : nextVisitOn(item, settings) ? 'reports.visitPlanned' : 'reports.visitNone'),
               t(benefitsPending(item) ? 'common.yes' : 'common.no'),
             ]
           }),
@@ -358,7 +361,7 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
           districtLabel(item.district, locale),
           pickText(locale, item.route, item.routeHi),
           t(`registers.status.${item.status}`),
-          item.caseIds.map((caseId) => rows.find((row) => row.id === caseId)?.childId ?? '').filter(Boolean).join(', ') || '—',
+          childrenOf('middlemen', item.id, rows).map((row) => row.childId).join(', ') || '—',
         ]),
       }
     case 'audit':
@@ -380,8 +383,12 @@ function buildReport(id: ReportId, rows: ChildCase[], t: TFunction, locale: Loca
   }
 }
 
+const TONE_CLASS: Record<Tone, string> = { late: 'font-bold text-red-800', soon: 'font-semibold text-amber-900', good: 'text-brand-800' }
+const STAT_CLASS: Record<Tone, string> = { late: 'text-red-800', soon: 'text-amber-800', good: 'text-brand-800' }
+
 /** Report groups for the catalogue tabs. */
 export const REPORT_GROUPS: Array<{ key: string; icon: ComponentType<{ className?: string }>; ids: ReportId[] }> = [
+  { key: 'tracking', icon: ClipboardList, ids: [...TRACKING_IDS] },
   { key: 'cases', icon: FolderKanban, ids: ['district', 'pending', 'register', 'delays', 'repeat'] },
   { key: 'profile', icon: Users, ids: ['age', 'category', 'education', 'interstate'] },
   { key: 'rehab', icon: HeartHandshake, ids: ['schemes', 'cardTime', 'relief', 'cmrf', 'cci', 'visits', 'recommendations'] },
@@ -397,7 +404,7 @@ function isReportId(value: string): value is ReportId {
 
 /** Cases and activity-log lines this officer may report on: their district, or the state for state roles. */
 function useReportScope(period: Period, districtId: string) {
-  const { user, users, cases, audit } = useStore()
+  const { user, users, cases, audit, settings, locale } = useStore()
   const visible = useMemo(
     () => (user ? cases.filter((item) => canViewCase(user, item) && inPeriod(item, period) && (!districtId || item.districtId === districtId)) : []),
     [cases, districtId, period, user],
@@ -415,7 +422,16 @@ function useReportScope(period: Period, districtId: string) {
       return Boolean(item.entityId && inDistrict.has(item.entityId))
     })
   }, [audit, cases, districtId, period, user])
-  return { visible, auditRows, users }
+  const build = useCallback(
+    (id: ReportId, t: TFunction): RichReport => {
+      if (!user) return { title: '', header: [], rows: [] }
+      return isTracking(id)
+        ? buildTracking({ id, viewer: user, rows: visible, allCases: cases, districtId, users, settings, t, locale })
+        : buildStandard(id, visible, t, locale, auditRows, users, settings)
+    },
+    [auditRows, cases, districtId, locale, settings, user, users, visible],
+  )
+  return { visible, auditRows, build }
 }
 
 /** An institution's children may come from any district, so its reports are not cut to one. */
@@ -423,7 +439,7 @@ function reportDistrict(user: User | null) {
   return user && user.role !== 'cci' && dataScope(user.role) === 'district' ? user.districtId ?? '' : ''
 }
 
-function ScopeFilters({ districtId, setDistrictId, period, setPeriod }: { districtId: string; setDistrictId: (id: string) => void; period: Period; setPeriod: (period: Period) => void }) {
+function ScopeFilters({ districtId, setDistrictId, period, setPeriod, withPeriod }: { withPeriod: boolean; districtId: string; setDistrictId: (id: string) => void; period: Period; setPeriod: (period: Period) => void }) {
   const { t } = useTranslation()
   const { user, locale } = useStore()
   if (!user) return null
@@ -440,32 +456,40 @@ function ScopeFilters({ districtId, setDistrictId, period, setPeriod }: { distri
           </option>
         ))}
       </SelectInput>
-      <SelectInput className="h-10 max-w-40 text-sm" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label={t('reports.periodLabel')}>
+      {withPeriod ? <SelectInput className="h-10 max-w-40 text-sm" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label={t('reports.periodLabel')}>
         {(['all', 'day', 'week', 'month'] as Period[]).map((item) => (
           <option key={item} value={item}>
             {t(`reports.period.${item}`)}
           </option>
         ))}
-      </SelectInput>
+      </SelectInput> : null}
     </>
   )
 }
+
+/** The four lists to open first each morning. */
+const TODAY: Array<{ id: TrackingId; icon: ComponentType<{ className?: string }>; look: string }> = [
+  { id: 'overdue', icon: AlarmClock, look: 'border-red-300 text-red-800' },
+  { id: 'week', icon: CalendarClock, look: 'border-amber-300 text-amber-900' },
+  { id: 'risk', icon: TriangleAlert, look: 'border-orange-300 text-orange-900' },
+  { id: 'gaps', icon: SearchX, look: 'border-sky-300 text-sky-900' },
+]
 
 /** Catalogue of every report this role may open: search, group tabs and a quick-pick dropdown. */
 export function ReportsHome() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { user, locale } = useStore()
+  const { user, locale, logExport } = useStore()
   const [query, setQuery] = useState('')
   const [params, setParams] = useSearchParams()
   const group = params.get('group') ?? 'all'
   const setGroup = (next: string) => setParams(next === 'all' ? {} : { group: next })
   const [preview, setPreview] = useState<ReportId | null>(null)
-  const { visible, auditRows, users } = useReportScope('all', reportDistrict(user))
+  const { build } = useReportScope('all', reportDistrict(user))
   const allowed = useMemo(() => (user ? ORDERED.filter((id) => canSeeReport(user.role, id)) : []), [user])
   const built = useMemo(
-    () => Object.fromEntries(allowed.map((id) => [id, buildReport(id, visible, t, locale, auditRows, users)])) as Record<ReportId, Report>,
-    [allowed, visible, t, locale, auditRows, users],
+    () => Object.fromEntries(allowed.map((id) => [id, build(id, t)])) as Record<ReportId, RichReport>,
+    [allowed, build, t],
   )
   const counts = Object.fromEntries(allowed.map((id) => [id, built[id].rows.length])) as Record<ReportId, number>
   if (!user) return null
@@ -473,6 +497,12 @@ export function ReportsHome() {
     ...built[id],
     subtitle: `${t('reports.period.all')} · ${t('reports.generated', { when: formatDateTime(new Date().toISOString(), locale), name: pickText(locale, user.name, user.nameHi) })}`,
   })
+  // The figures match what opens: an officer's own office first.
+  const today = TODAY.filter((item) => allowed.includes(item.id)).map((item) => {
+    const report = applyPicks(built[item.id], built[item.id].preset ?? {})
+    return { ...item, value: item.id === 'risk' ? new Set(report.rows.map((row) => row[0])).size : report.rows.length }
+  })
+  const pack = allowed.filter(isTracking)
   const q = query.trim().toLowerCase()
   const shown = allowed.filter((id) => {
     if (group !== 'all' && groupOf(id).key !== group) return false
@@ -499,7 +529,38 @@ export function ReportsHome() {
             ))}
           </SelectInput>
         </label>
+        {pack.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              downloadXlsx(`clts-tracking-${todayISO()}.xlsx`, pack.map(stamp))
+              logExport(`${t('watch.pack')} (Excel)`)
+            }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-700 px-3 text-sm font-semibold text-white hover:bg-brand-800"
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden /> {t('watch.packButton')}
+          </button>
+        ) : null}
       </ScreenBar>
+
+      {today.length > 0 ? (
+        <section aria-labelledby="track-today">
+          <h2 id="track-today" className="mb-2 font-bold text-ink">{t('watch.today')}</h2>
+          <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {today.map(({ id, icon: Icon, value, look }) => (
+              <li key={id}>
+                <Link data-today={id} to={`/app/reports/${id}`} className={`flex h-full items-center gap-3 rounded-xl border bg-white p-3 hover:border-brand-700 ${value ? look : 'border-slate-200 text-slate-600'}`}>
+                  <Icon className="h-6 w-6 shrink-0" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block text-2xl font-bold leading-tight tabular-nums">{value}</span>
+                    <span className="block text-sm font-semibold text-ink">{t(`watch.tile.${id}`)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
         <label className="relative min-w-0 lg:w-80">
@@ -761,18 +822,32 @@ export function ReportsPage() {
   const [blocked, setBlocked] = useState(false)
   const [rowView, setRowView] = useState<number | null>(null)
   const selected: ReportId = isReportId(reportId) ? reportId : 'district'
-  const { visible, auditRows, users } = useReportScope(period, districtId)
+  const scope = selected === 'institutions' ? 'all' : period
+  const { visible, auditRows, build } = useReportScope(scope, districtId)
+  /** Filters chosen above the table, for each report. */
+  const [picked, setPicked] = useState<Record<string, Record<number, string>>>({})
   const year = caseYear(visible.map((item) => item.rescueDate))
-  const report: Report = useMemo(() => {
-    if (!user) return { title: '', header: [], rows: [] }
-    const built = buildReport(selected, visible, t, locale, auditRows, users)
-    const stamp = `${t(`reports.period.${period}`)} · ${t('reports.generated', { when: formatDateTime(new Date().toISOString(), locale), name: pickText(locale, user.name, user.nameHi) })}`
+  const whole = useMemo(() => build(selected, t), [build, selected, t])
+  const pickers = (whole.pickOn ?? []).map((column) => {
+    const first = whole.preset?.[column] ?? ''
+    const options = [...new Set([...(first ? [first] : []), ...whole.rows.map((row) => String(row[column]))])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    const chosen = picked[selected]?.[column] ?? first
+    return { column, label: whole.header[column], options, value: options.includes(chosen) ? chosen : '' }
+  })
+  const picksKey = pickers.map((item) => `${item.column}=${item.value}`).join('|')
+  const report: RichReport = useMemo(() => {
+    if (!user) return whole
+    const built = applyPicks(whole, Object.fromEntries(pickers.map((item) => [item.column, item.value])))
+    const chosen = pickers.filter((item) => item.value).map((item) => `${item.label}: ${item.value} · `).join('')
+    const stamp = `${chosen}${scope === 'all' && selected === 'institutions' ? '' : `${t(`reports.period.${period}`)} · `}${t('reports.generated', { when: formatDateTime(new Date().toISOString(), locale), name: pickText(locale, user.name, user.nameHi) })}`
     return {
       ...built,
       title: isBreakup(selected) ? `CLTS — ${built.title}` : built.title,
       subtitle: isBreakup(selected) ? `${t('app.name')} · ${t('reports.year', { year })} · ${stamp}` : stamp,
     }
-  }, [auditRows, locale, period, selected, t, user, users, visible, year])
+    // picksKey stands for the pickers, which are made again on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, period, picksKey, selected, t, user, whole, year])
   if (!user) return null
   if (!isReportId(reportId)) return <Navigate to="/app/reports" replace />
   if (!canSeeReport(user.role, selected)) return <Notice tone="warn">{t('common.notAllowed')}</Notice>
@@ -832,7 +907,19 @@ export function ReportsPage() {
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-          <ScopeFilters districtId={districtId} setDistrictId={setDistrictId} period={period} setPeriod={setPeriod} />
+          <ScopeFilters districtId={districtId} setDistrictId={setDistrictId} period={period} setPeriod={setPeriod} withPeriod={selected !== 'institutions'} />
+          {pickers.map((item) => (
+            <SelectInput
+              key={item.column}
+              className={`h-10 max-w-56 text-sm ${item.value ? 'border-brand-700 font-semibold' : ''}`}
+              value={item.value}
+              onChange={(event) => setPicked((old) => ({ ...old, [selected]: { ...old[selected], [item.column]: event.target.value } }))}
+              aria-label={item.label}
+            >
+              <option value="">{t('watch.all', { what: item.label })}</option>
+              {item.options.map((option) => <option key={option} value={option}>{option}</option>)}
+            </SelectInput>
+          ))}
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <button
               type="button"
@@ -870,7 +957,9 @@ export function ReportsPage() {
       </section>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {selected === 'audit' ? (
+        {report.stats ? (
+          report.stats(report.rows).map((item) => <Stat key={item.label} label={item.label} value={formatNumber(item.value, locale)} valueClass={item.value && item.tone ? STAT_CLASS[item.tone] : 'text-ink'} />)
+        ) : selected === 'audit' ? (
           <>
             <Stat label={t('reports.actions')} value={String(auditRows.length)} valueClass="text-brand-800" />
             <Stat label={t('reports.officers')} value={String(auditOfficers)} />
@@ -890,7 +979,7 @@ export function ReportsPage() {
       {isBreakup(selected) ? <BreakupHead id={selected} year={year} /> : null}
       {blocked ? <Notice tone="warn">{t('reports.popup')}</Notice> : null}
       <DataTable
-        key={`${selected}-${districtId}-${period}`}
+        key={`${selected}-${districtId}-${period}-${picksKey}`}
         title={t('reports.rows', { count: report.rows.length })}
         rows={report.rows.map((cells, rowIndex) => ({ index: rowIndex, cells }))}
         rowKey={(row) => String(row.index)}
@@ -903,7 +992,14 @@ export function ReportsPage() {
             return Number.isFinite(n) && String(cell).trim() !== '' ? n : String(cell ?? '')
           },
           search: (row: ReportRow) => String(row.cells[c] ?? ''),
-          cell: (row: ReportRow) => row.cells[c],
+          cell: (row: ReportRow) => {
+            const cell = row.cells[c]
+            const caseId = c === 0 ? report.caseIds?.[row.index] : undefined
+            if (caseId) return <Link to={`/app/cases/${caseId}`} title={t('watch.openChild')} className="whitespace-nowrap font-semibold text-brand-800 underline underline-offset-2">{cell}</Link>
+            const tone = report.tones?.[String(cell)]
+            if (tone) return <span className={`${isTracking(selected) ? 'whitespace-nowrap' : ''} ${TONE_CLASS[tone]}`}>{cell}</span>
+            return /^\d{4}-\d{2}-\d{2}$/.test(String(cell)) ? <span className="whitespace-nowrap">{cell}</span> : cell
+          },
         })).concat([
           {
             key: 'view',
@@ -915,8 +1011,8 @@ export function ReportsPage() {
             ),
           },
         ])}
-        empty={t('reports.empty')}
-        minWidth="40rem"
+        empty={t(whole.preset && report.rows.length === 0 && whole.rows.length > 0 && pickers.some((item) => item.value && item.value === whole.preset?.[item.column]) ? 'watch.nothing' : 'reports.empty')}
+        minWidth={selected === 'steps' ? '88rem' : isTracking(selected) ? '64rem' : '40rem'}
       />
 
       <DownloadPanel report={report} id={selected} />

@@ -1,5 +1,11 @@
 import type { Gender, Locale, RescueAgency } from '../store/types.ts'
 
+/** Hides "Fill from rescue memo" and the memo file in registration for now. Set to true to bring both back. */
+export const RESCUE_MEMO: boolean = false
+
+/** Bank account and IFSC wait for a later requirement. Set to true to bring the fields back; saved numbers are kept. */
+export const BANK_ACCOUNT: boolean = false
+
 export const memoScan = {
   name: 'Anita Kumari',
   nameHi: 'अनीता कुमारी',
@@ -18,7 +24,7 @@ export const memoScan = {
   employerName: 'Household brass unit',
   natureOfWork: 'Brass polishing',
   natureOfWorkHi: 'पीतल की पॉलिश',
-  rescueAgency: 'flying_squad' as RescueAgency,
+  rescueAgencies: ['flying_squad'] as RescueAgency[],
   guardianName: 'Usha Devi',
   guardianRelation: 'mother' as const,
   guardianPhone: '9800000099',
@@ -34,7 +40,7 @@ export const memoScan = {
 }
 
 export const castes = ['General', 'EBC', 'OBC', 'SC', 'ST']
-export const religions = ['hindu', 'muslim', 'christian', 'sikh', 'other']
+export const religions = ['hindu', 'muslim', 'christian', 'sikh']
 export const agencies: RescueAgency[] = ['flying_squad', 'police', 'ngo', 'labour']
 
 export function emptyDraft(locale: Locale) {
@@ -56,7 +62,7 @@ export function emptyDraft(locale: Locale) {
     employerName: '',
     natureOfWork: '',
     natureOfWorkHi: '',
-    rescueAgency: 'flying_squad' as RescueAgency,
+    rescueAgencies: ['flying_squad'] as RescueAgency[],
     guardianName: '',
     guardianRelation: 'mother' as const,
     guardianPhone: '',

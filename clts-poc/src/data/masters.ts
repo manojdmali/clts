@@ -99,6 +99,20 @@ export function stationById(id: string) {
   return stations.find((station) => station.id === id)
 }
 
+const PLACES = { block: blocks, station: stations }
+
+/** The name of a sub-district or police station. One that is not in the master list is kept as the officer typed it. */
+export function placeName(kind: keyof typeof PLACES, value: string, locale: Locale) {
+  return inLocale(locale, PLACES[kind].find((item) => item.id === value)) || value
+}
+
+/** What is stored for a typed name: the id when the district's list has the name, otherwise the text itself. */
+export function placeId(kind: keyof typeof PLACES, districtId: string, typed: string) {
+  const name = typed.trim().replace(/\s+/g, ' ')
+  const same = (other: string) => other.toLowerCase() === name.toLowerCase()
+  return PLACES[kind].find((item) => item.districtId === districtId && (same(item.name) || same(item.nameHi)))?.id ?? name
+}
+
 export function actById(id: string) {
   return acts.find((act) => act.id === id)
 }

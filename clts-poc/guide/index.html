@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#084833">
+<title>CLTS guide: one child, one record, every officer</title>
+<meta name="description" content="How the Child Labour Tracking System works: the flow of a case, the phone app that works without a network, the architecture and a step-by-step demo.">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--ink:#10243f;--soft:#4a5a70;--green:#0a5a41;--deep:#063b2b;--mint:#e8f6f0;--line:#c3d2cb;--sun:#ffc531;--sun-pale:#fff5d6;--sky:#1d64b0;--sky-pale:#e9f2fc;--ground:#f3f7f5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.5rem;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 1.0625rem/1.6 "Noto Sans","Segoe UI",sans-serif}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+h2{font-size:clamp(1.7rem,1.2rem + 1.9vw,2.6rem);line-height:1.15;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:1.15rem;line-height:1.35;font-weight:700}
+a{color:var(--green)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:4px}
+.wrap{width:min(100% - 2.5rem,76rem);margin-inline:auto}
+section{padding-block:clamp(3.5rem,7vw,6.5rem)}
+.intro{max-width:44rem;margin-top:.9rem;color:var(--soft);font-size:1.125rem}
+.skip{position:absolute;left:-99rem}.skip:focus{left:1rem;top:1rem;z-index:9;background:#fff;padding:.5rem 1rem}
+
+/* bar */
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:1.5rem;min-height:3.75rem}
+.bar img{height:2.3rem;width:auto;flex:none}
+.bar nav{display:flex;gap:.25rem;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.bar nav a{padding:.6rem .7rem;white-space:nowrap;color:var(--ink);font-weight:600;font-size:.95rem;text-decoration:none}
+.bar nav a:hover{color:var(--green);text-decoration:underline;text-underline-offset:.35em}
+
+/* opening */
+.hero{background:var(--deep);color:#fff;padding-bottom:0;overflow:hidden}
+.hero h1{font-size:clamp(2.4rem,1.3rem + 4.4vw,4.9rem);line-height:1.04;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+.hero .intro{color:#cfe6dc}
+.go{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
+.go a{display:inline-flex;align-items:center;min-height:3rem;padding:0 1.35rem;border-radius:.5rem;font-weight:700;text-decoration:none;background:var(--sun);color:var(--ink)}
+.go a+a{background:none;color:#fff;box-shadow:inset 0 0 0 2px #7fb5a1}
+.go a:hover{background:#fff;color:var(--ink)}
+.screens{position:relative;margin-top:clamp(2.5rem,5vw,4rem);padding-right:clamp(0rem,9vw,8rem)}
+.desk{border-radius:.75rem .75rem 0 0;overflow:hidden;border:.5rem solid #0d2a22;border-bottom:0;background:#0d2a22}
+.phone{border:.45rem solid #0c1b30;border-radius:1.7rem;overflow:hidden;background:#0c1b30}
+.screens .phone{position:absolute;right:0;bottom:-3rem;width:clamp(8.5rem,22vw,17rem);box-shadow:0 1.5rem 3rem rgb(0 0 0/.4)}
+.under{background:var(--mint);padding-block:1rem;font-size:.95rem}
+
+/* flow chart */
+.flow{margin-top:2.75rem}
+.phase{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:0 2rem;border-top:1px solid var(--line)}
+.phase>header{padding-block:1.4rem}
+.phase>header b{display:block;font-size:1.15rem;line-height:1.3}
+.phase>header span{color:var(--soft);font-size:.95rem}
+.lane{padding-block:0}
+.row{display:grid;grid-template-columns:20rem minmax(0,1fr);align-items:center}
+.cell{display:grid;justify-items:center}
+.cell::before{content:"";width:2px;height:1.9rem;background:var(--soft)}
+.cell[data-yes]::before{height:2.6rem}
+.cell[data-yes]{position:relative}
+.cell[data-yes]::after{content:attr(data-yes);position:absolute;top:.45rem;left:calc(50% + .7rem);font-weight:700;font-size:.9rem}
+.cell.first::before{height:1.4rem;background:none}
+.cell.end{padding-bottom:1.4rem}
+.box{position:relative;width:100%;padding:.8rem 1rem;border:2px solid var(--green);border-radius:.6rem;background:#fff;text-align:center;line-height:1.45}
+.box b{display:block;color:var(--green)}
+.box::before,.ask::before,.stop.last::before{content:"";position:absolute;top:-.6rem;left:calc(50% - .4rem);border:.4rem solid transparent;border-top:.6rem solid var(--soft);border-bottom:0}
+.stop{position:relative;padding:.65rem 1.6rem;border-radius:2rem;background:var(--ink);color:#fff;font-weight:700}
+.ask{position:relative;display:grid;place-items:center;width:18rem;height:8rem;text-align:center;font-weight:700;line-height:1.3}
+.ask svg{position:absolute;inset:0;width:100%;height:100%}
+.ask span{position:relative;max-width:10rem}
+.branch{position:relative;margin-left:0;padding-left:4.5rem}
+.branch::before{content:"";position:absolute;left:-1rem;width:4.9rem;top:50%;border-top:2px solid var(--soft)}
+.branch::after{content:"";position:absolute;left:3.8rem;top:calc(50% - .35rem);border:.4rem solid transparent;border-left:.6rem solid var(--soft);border-right:0}
+.branch>p,.side{max-width:27rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--sun-pale);line-height:1.45}
+.branch i{position:absolute;left:1rem;top:calc(50% - 1.8rem);font-style:normal;font-weight:700;font-size:.9rem}
+.row.ask-row{align-items:end}
+.row.ask-row .branch::before,.row.ask-row .branch::after{top:auto}
+.row.ask-row .branch{min-height:8rem;display:grid;align-items:center}
+.row.ask-row .branch::before{top:50%}.row.ask-row .branch::after{top:calc(50% - .35rem)}
+.branch.dash::before{border-top-style:dashed}
+.side{max-width:none;background:var(--sky-pale)}
+.side li{margin-top:.45rem}
+.side h3{color:var(--sky)}
+
+/* phone app */
+.field{background:var(--ground)}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:clamp(2rem,5vw,5rem);align-items:center;margin-top:2.5rem}
+.pick{display:inline-flex;flex-wrap:wrap;gap:.3rem;padding:.3rem;border-radius:.7rem;background:#dbe7e1}
+.pick button{min-height:2.9rem;padding:0 1.1rem;border:0;border-radius:.5rem;background:none;color:var(--ink);font:700 1rem "Noto Sans","Segoe UI",sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+.wire{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.9rem;max-width:36rem;margin-block:2rem 1.5rem}
+.wire svg{width:3.6rem;height:3.6rem;stroke:var(--ink);fill:none;stroke-width:1.6}
+.wire figcaption{grid-column:1/-1;display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}
+.track{position:relative;height:.5rem;border-radius:1rem;background:repeating-linear-gradient(90deg,#9db0a8 0 .7rem,transparent .7rem 1.4rem)}
+.track::after{content:"1 record";position:absolute;top:50%;left:0;translate:0 -50%;padding:.25rem .7rem;border-radius:.4rem;background:var(--sun);font-weight:700;font-size:.9rem;line-height:1.4;white-space:nowrap;transition:left .7s ease,translate .7s ease}
+.sim[data-net=weak] .track{background:repeating-linear-gradient(90deg,var(--green) 0 .7rem,transparent .7rem 1.05rem)}
+.sim[data-net=weak] .track::after{left:40%;translate:-50% -50%}
+.sim[data-net=on] .track{background:var(--green)}
+.sim[data-net=on] .track::after{left:100%;translate:-100% -50%}
+.say{min-height:12.5rem;max-width:36rem}
+.say h3{font-size:1.4rem}
+.say p{margin-top:.5rem}
+.sim .phone{width:min(100%,19rem);margin-inline:auto}
+[hidden]{display:none!important}
+.help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem 3rem;margin-top:3.5rem}
+.help p{margin-top:.3rem;color:var(--soft)}
+.note{margin-top:3rem;max-width:56rem;padding-left:1.1rem;border-left:.35rem solid var(--sun)}
+
+/* architecture */
+.arch{margin-top:2.5rem;display:grid;justify-items:stretch}
+.tier{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:.5rem 1.5rem;align-items:center;padding:1.1rem 1.3rem;border:2px solid var(--line);border-radius:.6rem;background:#fff}
+.tier p{color:var(--soft);font-size:.95rem;line-height:1.4}
+.tier ul,.key{display:flex;flex-wrap:wrap;gap:.45rem}
+.tier li,.key span{padding:.4rem .8rem;border-radius:.4rem;font-size:.95rem;font-weight:600;line-height:1.4;border:2px dashed #8fa3b8;background:#fff}
+.tier li.on,.key .on{border:2px solid var(--green);background:var(--mint);color:var(--deep)}
+.link{justify-self:center;display:grid;justify-items:center;padding-block:.15rem;font-size:.9rem;font-weight:600;color:var(--soft)}
+.link::before{content:"";width:2px;height:1rem;background:var(--soft)}
+.link::after{content:"";border:.4rem solid transparent;border-top:.6rem solid var(--soft);border-bottom:0}
+.tier.users{background:var(--ink);border-color:var(--ink);color:#fff}
+.tier.users li{border:0;background:#274062}
+.tier.users p{color:#c9d6e6}
+.tier.gate{border-color:var(--sun);background:var(--sun-pale)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pair .tier{grid-template-columns:1fr;align-content:start}
+.tier.host{background:#e6ecf3;border-color:#b7c5d6}
+.key{margin-top:1.5rem}
+
+/* demo */
+.try{background:var(--ground)}
+.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(2rem,5vw,4rem);align-items:center;margin-top:2.25rem}
+.start li{position:relative;padding:0 0 1rem 2.6rem;counter-increment:s}
+.start ol{counter-reset:s}
+.start li::before{content:counter(s);position:absolute;left:0;top:.1rem;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:.95rem;line-height:1.75rem;text-align:center}
+.start img{border:1px solid var(--line);border-radius:.5rem}
+.sub{margin-top:3.75rem;font-size:1.5rem}
+table{width:100%;margin-top:1.25rem;border-collapse:collapse;background:#fff}
+th,td{padding:.85rem 1rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);line-height:1.5}
+thead th{background:var(--ink);color:#fff;font-weight:700}
+tbody th{font-weight:700}
+.num{width:3.5rem}
+code{font:600 .95em Consolas,"Courier New",monospace;background:var(--mint);padding:.1em .4em;border-radius:.25rem;overflow-wrap:anywhere}
+details{border-bottom:1px solid var(--line)}
+summary{padding:1rem .2rem;font-weight:700;cursor:pointer}
+details p{padding:0 .2rem 1.1rem 1.3rem;max-width:48rem}
+footer{background:var(--deep);color:#cfe6dc;padding-block:2rem;font-size:.95rem}
+
+@media (min-width:110rem){html{font-size:118.75%}}
+@media (max-width:60rem){
+ .phase{grid-template-columns:1fr}.phase>header{padding-bottom:0}
+ .pair,.start{grid-template-columns:1fr}
+ .help{grid-template-columns:1fr 1fr}
+}
+@media (max-width:47rem){
+ body{font-size:1rem}
+ .bar .wrap{flex-wrap:wrap;gap:0;padding-top:.5rem}.bar nav{margin:0 -.7rem;width:calc(100% + 1.4rem)}
+ html{scroll-padding-top:6.5rem}
+ .screens{padding-right:0;padding-bottom:7rem}.desk{border-radius:.6rem;border:.35rem solid #0d2a22}.screens .phone{bottom:-2.5rem;width:9rem;border-width:.3rem;border-radius:1.2rem}
+ .row{grid-template-columns:1fr}
+ .phase>header{margin-left:1.4rem;padding:1.4rem 0 .4rem 1.2rem;border-left:2px solid var(--soft)}
+ .phase:first-child>header{margin-left:0;padding-left:0;border-left:0}
+ .cell{display:block;justify-items:start}.cell::before{display:block;margin-left:1.4rem}.cell.end{padding-bottom:0}
+ .cell[data-yes]::after{left:2.3rem}
+ .box,.ask{text-align:left}.stop{display:inline-block}
+ .box::before,.ask::before,.stop.last::before{left:calc(1.4rem + 1px - .4rem)}
+ .ask{display:block;width:100%;height:auto;padding:.8rem 1rem;border:2px solid #d99a00;border-radius:.6rem;background:var(--sun-pale)}.ask svg{display:none}
+ .box::before,.ask::before{margin-left:-2px}
+ .row .branch,.row.ask-row .branch{display:block;min-height:0;margin-left:1.4rem;padding:1rem 0 0 3.2rem;border-left:2px solid var(--soft)}
+ .row .branch::before,.row.ask-row .branch::before{left:0;top:2.5rem;width:2.7rem}
+ .row .branch::after,.row.ask-row .branch::after{left:2.6rem;top:calc(2.5rem + 1px - .4rem)}
+ .branch i{left:.6rem;top:.9rem}
+ .branch>p{max-width:none}
+ .sim{grid-template-columns:1fr}.say{min-height:0}.sim .phone{width:15rem}
+ .pick{display:grid;grid-template-columns:repeat(3,1fr)}.pick button{padding:.4rem;line-height:1.25}
+ .help{grid-template-columns:1fr;gap:1.5rem}
+ .tier{grid-template-columns:1fr;padding:1rem}
+ thead{position:absolute;left:-99rem}
+ table,tbody,tr,th,td{display:block}table{background:none}
+ tr{padding:1rem;margin-bottom:.75rem;background:#fff;border:1px solid var(--line);border-radius:.6rem}
+ th,td{padding:.15rem 0;border:0}.num{width:auto}
+ td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--soft)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.track::after{transition:none}}
+@media print{.bar,.go,.pick{display:none}.hero{color:var(--ink);background:none}.hero .intro{color:var(--soft)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#flow">Skip to the guide</a>
+<div class="bar"><div class="wrap">
+  <img src="./img/logo.webp" alt="Child Labour Tracking System, Government of Bihar" width="520" height="181">
+  <nav aria-label="Sections"><a href="#flow">Flow chart</a><a href="#phone">Phone app</a><a href="#architecture">Architecture</a><a href="#people">Who does what</a><a href="#demo">Try the demo</a></nav>
+</div></div>
+
+<header class="hero"><section style="padding-bottom:0"><div class="wrap">
+  <h1>One child, one record, <br>every officer</h1>
+  <p class="intro">The Child Labour Tracking System follows a rescued child from the day of rescue until the case is closed. Officers in the field and in the office work on the same record.</p>
+  <p class="go"><a href="../">Open the web portal</a><a href="../mobile/">Open the phone app</a></p>
+  <div class="screens">
+    <div class="desk"><img src="./img/portal-child.webp" width="1700" height="1062" alt="The web portal showing Rani Kumari's record: the officers working on her now, and the committee's own form below"></div>
+    <div class="phone"><img src="./img/phone-verify.webp" width="780" height="1688" alt="The phone app showing the same child, with the committee's verification form"></div>
+  </div>
+</div></section></header>
+<div class="under"><p class="wrap">The same child on both screens. When the committee verifies the record on the phone, the portal shows it at once.</p></div>
+
+<main>
+<section id="flow"><div class="wrap">
+  <h2>How a case moves</h2>
+  <p class="intro">Every case follows nine steps. After step 2 the work splits in two: the child's care and the legal action. Both go on at the same time, so the legal work never holds up the child.</p>
+  <p class="intro" style="font-size:1rem">The 15 days and 4 months count from the day the child is first produced before the committee. The visit schedule is a proposal for the Department to confirm. In this demo the District Child Protection Unit login files the investigation report.</p>
+  <div class="flow">
+    <div class="phase"><header><b>1. Add the rescued child</b><span>At the rescue, also offline</span></header><div class="lane">
+      <div class="row"><div class="cell first"><span class="stop">Child is rescued</span></div></div>
+      <div class="row ask-row"><div class="cell"><div class="ask"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1 99 50 50 99 1 50Z" fill="#fff5d6" stroke="#d99a00" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>Already on record?</span></div></div>
+        <div class="branch"><i>Yes</i><p>The child keeps the first Child ID and is flagged as rescued again.</p></div></div>
+      <div class="row"><div class="cell end" data-yes="No"><div class="box"><b>Labour Enforcement Officer</b>Records name, age, photo, religion and GPS on the phone. The record gets a Child ID when it is sent.</div></div></div>
+    </div></div>
+    <div class="phase"><header><b>2. Send to two offices</b><span>At once</span></header><div class="lane">
+      <div class="row"><div class="cell end"><div class="box"><b>The system</b>Sends the record to two offices at the same moment. Nobody has to check it in between.</div></div>
+        <div class="branch dash"><div class="side"><h3>Goes to</h3><ul><li><b>Child Welfare Committee</b> as a provisional record, for care and protection.</li><li><b>Labour Superintendent</b> for the FIR and enforcement.</li></ul></div></div></div>
+    </div></div>
+    <div class="phase"><header><b>3. Verify the record</b><span>Within 24 hours</span></header><div class="lane">
+      <div class="row"><div class="cell end"><div class="box"><b>Child Welfare Committee</b>Meets the child, checks and locks the record, decides where the child stays for now, and requests the investigation report (SIR).</div></div></div>
+    </div></div>
+    <div class="phase"><header><b>4, 5, 6. Side by side</b><span>None waits for the others</span></header><div class="lane">
+      <div class="row"><div class="cell end"><div class="box"><b>5. Investigate the family (SIR), 15 days</b>A Probation Officer, Child Welfare Officer or Social Worker visits the family, school and community. A late report goes to the District Magistrate as an alert.</div></div>
+        <div class="branch dash"><div class="side"><h3>At the same time</h3><ul><li><b>4. Child Care Institution</b> admits the child within 1 to 2 days: health check, nutrition, attendance and care plan.</li><li><b>6. Labour Superintendent</b> files the FIR and recovers wages and compensation. <b>CID</b> updates the court case.</li></ul></div></div></div>
+    </div></div>
+    <div class="phase"><header><b>7. Final order and card</b><span>Within 4 months</span></header><div class="lane">
+      <div class="row ask-row"><div class="cell"><div class="ask"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1 99 50 50 99 1 50Z" fill="#fff5d6" stroke="#d99a00" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>Transfer to another district?</span></div></div>
+        <div class="branch"><i>Yes</i><p>The committee of the other district takes over and passes the order.</p></div></div>
+      <div class="row"><div class="cell end" data-yes="No"><div class="box"><b>Child Welfare Committee</b>Reviews the report and passes the final order: family, institution or fit person. The QR entitlement card is issued with it.</div></div></div>
+    </div></div>
+    <div class="phase"><header><b>8. Give the benefits</b><span>About month 1 to 4</span></header><div class="lane">
+      <div class="row"><div class="cell end"><div class="box"><b>Education, Health, Social Welfare</b>Each recommended scheme is a task in its own department's queue. The officer adds the enrolment and the proof.</div></div></div>
+    </div></div>
+    <div class="phase"><header><b>9. Follow up</b><span>Up to 18 and beyond</span></header><div class="lane">
+      <div class="row"><div class="cell"><div class="box"><b>District Child Protection Unit, committee and institution</b>Follow school, health and skills. Visits are monthly for 6 months, then every 3 months. A child out of school raises an alert.</div></div></div>
+      <div class="row ask-row"><div class="cell"><div class="ask"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1 99 50 50 99 1 50Z" fill="#fff5d6" stroke="#d99a00" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>Rescued again?</span></div></div>
+        <div class="branch"><i>Yes</i><p>The original Child ID stays. The case is flagged as a rehabilitation failure, and the cause must be recorded.</p></div></div>
+      <div class="row"><div class="cell" data-yes="No"><div class="box"><b>Child Protection Unit or committee</b>Closes the case with a reason and a note.</div></div></div>
+      <div class="row"><div class="cell end"><span class="stop last">Case closed</span></div></div>
+    </div></div>
+  </div>
+</div></section>
+
+<section id="phone" class="field"><div class="wrap">
+  <h2>The phone app keeps working when the network does not</h2>
+  <p class="intro">Rescues happen at brick kilns, dhabas and workshops where the signal is weak. The officer records the child there and then, and the app sends the record later.</p>
+  <div class="sim" data-net="off">
+    <div>
+      <div class="pick" role="group" aria-label="Choose the network"><button type="button" data-net="off" aria-pressed="true">No signal</button><button type="button" data-net="weak" aria-pressed="false">Weak signal</button><button type="button" data-net="on" aria-pressed="false">Signal is back</button></div>
+      <figure class="wire">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg><div class="track"></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="7" rx="1.5"/><rect x="3" y="13.5" width="18" height="7" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
+        <figcaption><span>Officer's phone</span><span>CLTS server</span></figcaption>
+      </figure>
+      <div class="say" aria-live="polite">
+        <div data-say="off"><h3>The record is safe on the phone</h3><p>The officer fills in the child and the rescue, and takes a photo. The photo is stamped with the officer's name, the time and the GPS position. The record waits in the <b>Offline sync queue</b>, even if the app is closed.</p></div>
+        <div data-say="weak" hidden><h3>Nothing is lost if sending stops</h3><p>If the signal drops while a record is being sent, the record stays in the <b>Offline sync queue</b> and is sent again when the signal returns. The officer does not type it twice. In the final system each record carries its own number, so sending it again cannot create a second case.</p></div>
+        <div data-say="on" hidden><h3>The record sends itself</h3><p>The app sends every waiting record without being asked, and a message shows the new Child ID. The committee and the Labour Superintendent have the record at the same moment.</p></div>
+      </div>
+    </div>
+    <div class="phone">
+      <img data-say="off" src="./img/phone-offline.webp" width="780" height="1688" alt="Phone app offline: No network. Keep working; records stay on this phone.">
+      <img data-say="weak" hidden src="./img/phone-outbox.webp" width="780" height="1688" alt="Phone app sync queue with one record waiting for the network">
+      <img data-say="on" hidden src="./img/phone-sent.webp" width="780" height="1688" alt="Phone app message: records sent to the server, with the new Child ID">
+    </div>
+  </div>
+  <div class="help">
+    <div><h3>Less paper</h3><p>Details are entered once, at the place of rescue. The office does not copy them from a notebook.</p></div>
+    <div><h3>Better evidence</h3><p>Photo, time and place are recorded together, at the moment of rescue.</p></div>
+    <div><h3>Repeat rescues noticed</h3><p>A child already on record keeps the first Child ID. The committee confirms the match.</p></div>
+    <div><h3>Late cases first</h3><p>The home screen shows open work with the most delayed cases at the top. The Cases tab lists every record, newest first.</p></div>
+    <div><h3>Act from anywhere</h3><p>The committee can verify a record on the phone, the superintendent can file the FIR, and the institution can admit the child.</p></div>
+    <div><h3>Alerts on the phone</h3><p>A message appears when a case is waiting or is near its time limit.</p></div>
+  </div>
+  <p class="note"><b>In this demo</b> the phone app and the portal share the data of one browser, so the link to the server is simulated. In the final system the Android app sends records to the CLTS server over a secure connection, and records on the phone are encrypted.</p>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+  <h2>How the system is built</h2>
+  <p class="intro">Phones and computers never reach the data directly. Every request passes a security gate and a check of who is asking.</p>
+  <p class="key"><span class="on">Working in this demo</span><span>Planned for the final system</span></p>
+  <div class="arch" style="margin-top:1.5rem">
+    <div class="tier users"><div><h3>People</h3></div><ul><li>Field officers</li><li>District officers</li><li>State officers</li><li>Administrator</li><li>Citizens</li></ul></div>
+    <div class="link"></div>
+    <div class="tier"><div><h3>Screens</h3><p>What people use</p></div><ul><li class="on">Web portal in Hindi and English</li><li class="on">Phone web app with offline sync queue</li><li class="on">Public pages and card check</li><li>Android app</li></ul></div>
+    <div class="link">Secure connection; waiting records are sent when the network returns</div>
+    <div class="tier gate"><div><h3>Security gate</h3><p>Stops attacks and shares the load</p></div><ul><li>Web application firewall</li><li>Load balancer</li><li>Encrypted traffic (TLS 1.3)</li></ul></div>
+    <div class="link"></div>
+    <div class="tier"><div><h3>Sign-in and access</h3><p>Who is asking, and what they may see</p></div><ul><li class="on">One-time password step</li><li class="on">Access by role and district</li><li class="on">Sign-out when idle</li><li>One-time password by SMS</li></ul></div>
+    <div class="link"></div>
+    <div class="tier"><div><h3>Case services</h3><p>The rules of the work</p></div><ul><li class="on">Registration and Child ID</li><li class="on">Steps, locks and time limits</li><li class="on">Committee orders</li><li class="on">Benefits</li><li class="on">Court case and compensation</li><li class="on">Entitlement card with QR</li><li class="on">Reports and maps</li><li class="on">Alerts</li></ul></div>
+    <div class="link"></div>
+    <div class="pair">
+      <div class="tier"><div><h3>Data</h3><p>One record for each child</p></div><ul><li class="on">Activity log of views and changes</li><li>PostgreSQL database with a live copy</li><li>Encrypted store for photos and papers</li></ul></div>
+      <div class="tier"><div><h3>Connected services</h3><p>Links to other government systems</p></div><ul><li>Aadhaar verification</li><li>e-Shram</li><li>SMS and email</li><li>Payment gateway</li></ul></div>
+    </div>
+    <div class="link"></div>
+    <div class="tier host"><div><h3>Hosting</h3><p>State data centre (BSDC 2.0) or an approved government cloud</p></div><ul><li>Separate web, app and data zones</li><li>Security monitoring</li><li>Daily backup and recovery</li></ul></div>
+  </div>
+</div></section>
+
+<section id="people" class="try"><div class="wrap">
+  <h2>Who does what</h2>
+  <p class="intro">District officers see only their own district. An institution sees only the children placed with it. In the demo, every account uses the password <code>demo123</code>.</p>
+  <table><thead><tr><th scope="col">Office</th><th scope="col">Work on a child</th><th scope="col">Demo officer</th><th scope="col">Username</th></tr></thead><tbody>
+  <tr><th scope="row">Labour Enforcement Officer</th><td>Registers the child, sends the record, corrects it until it is verified</td><td data-l="Officer">Ramesh Kumar</td><td data-l="Username"><code>leo.gaya</code></td></tr>
+  <tr><th scope="row">Labour Superintendent</th><td>Files the FIR, recovers wages and compensation, gives labour relief</td><td data-l="Officer">Sunita Devi</td><td data-l="Username"><code>ls.gaya</code></td></tr>
+  <tr><th scope="row">Child Welfare Committee, Gaya</th><td>Verifies with the child present, passes the final order with the card</td><td data-l="Officer">Anil Prasad</td><td data-l="Username"><code>cwc.gaya</code></td></tr>
+  <tr><th scope="row">Child Welfare Committee, Patna</th><td>Receives transferred cases</td><td data-l="Officer">Nirmala Sinha</td><td data-l="Username"><code>cwc.patna</code></td></tr>
+  <tr><th scope="row">Child Care Institution</th><td>Records admission, attendance and care</td><td data-l="Officer">Meera Singh</td><td data-l="Username"><code>cci.gaya</code></td></tr>
+  <tr><th scope="row">Education</th><td>School admission, scholarship and training</td><td data-l="Officer">Kavita Kumari</td><td data-l="Username"><code>edu.gaya</code></td></tr>
+  <tr><th scope="row">Health</th><td>Health check and nutrition</td><td data-l="Officer">Imtiaz Khan</td><td data-l="Username"><code>health.gaya</code></td></tr>
+  <tr><th scope="row">Social Welfare</th><td>Care support and social security</td><td data-l="Officer">Priya Bharti</td><td data-l="Username"><code>sw.gaya</code></td></tr>
+  <tr><th scope="row">District Child Protection Unit</th><td>Files the investigation report, records visits, closes the case</td><td data-l="Officer">Rajeev Ranjan</td><td data-l="Username"><code>dcpu.gaya</code></td></tr>
+  <tr><th scope="row">CID / Home Department</th><td>Updates the court case</td><td data-l="Officer">Vikash Kumar</td><td data-l="Username"><code>cid.state</code></td></tr>
+  <tr><th scope="row">Labour Commissioner</th><td>Watches the state through the tracking reports: late work, each officer, each district. Sends recommendations</td><td data-l="Officer">Suresh Prasad</td><td data-l="Username"><code>lc.state</code></td></tr>
+  <tr><th scope="row">District Magistrate</th><td>View only</td><td data-l="Officer">Arun Kumar</td><td data-l="Username"><code>dm.gaya</code></td></tr>
+  <tr><th scope="row">State Child Protection Society</th><td>View only</td><td data-l="Officer">Anita Singh</td><td data-l="Username"><code>scps.state</code></td></tr>
+  <tr><th scope="row">System Administrator</th><td>Accounts, lists, settings and activity log</td><td data-l="Officer">System Administrator</td><td data-l="Username"><code>admin</code></td></tr>
+  </tbody></table>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <h2>Try the demo</h2>
+  <p class="intro">Take one child, Rani Kumari, from registration to a closed case.</p>
+  <div class="start">
+    <ol>
+      <li>Open the <a href="../login">sign-in page</a> and choose <b>English</b> or <b>हिन्दी</b>.</li>
+      <li>Choose <b>All roles and users</b> and click a person. The username and password fill in.</li>
+      <li>Choose <b>Sign in</b>, then <b>Use this code</b>, then <b>Verify and sign in</b>.</li>
+      <li>Choose <b>Restore records</b> at the bottom of the menu, so the demo starts fresh.</li>
+      <li>To change officer, choose <b>Open as</b> on a child's page, or use the <b>Demo</b> list at the top. No new sign-in is needed.</li>
+    </ol>
+    <img src="./img/portal-tracking.webp" width="1700" height="1062" loading="lazy" alt="The Labour Commissioner's tracking dashboard with a map of Bihar and charts">
+  </div>
+  <h3 class="sub">Rani Kumari, step by step</h3>
+  <p>Open her once from <b>My work</b>. The cards at the top of her page name every officer who has a job on her now. Choose <b>Open as</b> on a card: Rani stays open, and the green box shows what that officer does next. For an officer who is not on the cards, use the <b>Demo</b> list and type <code>00041</code> in <b>Find a child</b>.</p>
+  <table><thead><tr><th scope="col" class="num">Step</th><th scope="col">Change to</th><th scope="col">Do this</th></tr></thead><tbody>
+  <tr><td class="num" data-l="Step">1</td><th scope="row">Ramesh Kumar</th><td>Choose <b>Send record</b>. Two offices receive it at once.</td></tr>
+  <tr><td class="num" data-l="Step">2</td><th scope="row">Sunita Devi</th><td>Rani is in the <b>Enforcement and FIR queue</b>. Enter an FIR number and choose <b>Save FIR</b>.</td></tr>
+  <tr><td class="num" data-l="Step">3</td><th scope="row">Anil Prasad</th><td>Choose <b>Interim stay in a child care institution</b>, then Children's Home, Gaya. Choose <b>Request for SIR</b>.</td></tr>
+  <tr><td class="num" data-l="Step">4</td><th scope="row">Meera Singh</th><td>Fill in the health check and care plan. Choose <b>Record admission</b>, then save a care note.</td></tr>
+  <tr><td class="num" data-l="Step">5</td><th scope="row">Rajeev Ranjan</th><td>Fill in the investigation report and choose <b>Save</b>.</td></tr>
+  <tr><td class="num" data-l="Step">6</td><th scope="row">Anil Prasad</th><td>Read the report, write an <b>Inquiry note</b> and choose <b>Pass final order and issue card</b>. Then open the card and its check page.</td></tr>
+  <tr><td class="num" data-l="Step">7</td><th scope="row">Kavita Kumari</th><td>For each benefit, tick <b>Enrolled</b>, set <b>Benefit transfer</b> to <b>Credited</b> and tick <b>Benefit completed</b>. Choose <b>Save benefit</b>.</td></tr>
+  <tr><td class="num" data-l="Step">8</td><th scope="row">Imtiaz Khan, then Priya Bharti</th><td>Do the same for their benefits.</td></tr>
+  <tr><td class="num" data-l="Step">9</td><th scope="row">Sunita Devi</th><td>Set compensation to <b>Paid to the child</b>, enter the amount and choose <b>Save compensation</b>.</td></tr>
+  <tr><td class="num" data-l="Step">10</td><th scope="row">Rajeev Ranjan</th><td>Under <b>Follow-up visit</b>, choose who the child lives with and the schooling, and write what you found. Untick <b>Another visit is needed</b> and choose <b>Save visit</b>.</td></tr>
+  <tr><td class="num" data-l="Step">11</td><th scope="row">Rajeev Ranjan</th><td>Under <b>Close the case</b>, choose a reason, write a closing note and choose <b>Close case</b>.</td></tr>
+  </tbody></table>
+  <p style="margin-top:1.25rem;max-width:48rem">Finish on the <b>Who does what</b> tab. It shows all nine steps, and <b>Detailed record</b> lists what each officer did for Rani, and when.</p>
+
+  <h3 class="sub">Show a rescue without a network</h3>
+  <div class="start" style="margin-top:1rem;display:block"><ol>
+    <li>Open the <a href="../mobile/">phone app</a> as Ramesh Kumar. Tap <b>Online</b> so that it shows <b>Offline</b>.</li>
+    <li>Open <b>New rescue</b>, fill in the details and tap <b>Take photo</b> or <b>Sample photo</b>.</li>
+    <li>Tap <b>Save on this phone</b>. The record waits in the <b>Offline sync queue</b>.</li>
+    <li>Tap <b>Offline</b> to go back online. The record gets a Child ID and reaches the committee and the superintendent.</li>
+  </ol></div>
+
+  <h3 class="sub">If something goes wrong</h3>
+  <div style="margin-top:.75rem">
+    <details><summary>Rani Kumari is already sent or closed</summary><p>Choose <b>Restore records</b> at the bottom of the menu. Accounts and settings stay as they are.</p></details>
+    <details><summary>I cannot find a child</summary><p>The officer may be from another district, or the case was transferred. Change to an officer of the child's district.</p></details>
+    <details><summary>The committee order is refused</summary><p>Read the red message. Usually the note, the institution or the investigation report is missing.</p></details>
+    <details><summary>Close the case is not shown</summary><p>Save a follow-up visit first. It opens after the final order.</p></details>
+    <details><summary>My change is missing on another computer or phone</summary><p>The demo keeps its data in one browser. Use the same browser for the portal and the phone app.</p></details>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">Child Labour Tracking System, Labour Resources and Migrant Workers Welfare Department, Government of Bihar. The children, officers and records shown are samples.</div></footer>
+<script>
+const sim = document.querySelector('.sim')
+sim.querySelectorAll('button[data-net]').forEach((button) => button.addEventListener('click', () => {
+  const net = button.dataset.net
+  sim.dataset.net = net
+  sim.querySelectorAll('button[data-net]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
+  sim.querySelectorAll('[data-say]').forEach((item) => { item.hidden = item.dataset.say !== net })
+}))
+</script>
+</body>
+</html>

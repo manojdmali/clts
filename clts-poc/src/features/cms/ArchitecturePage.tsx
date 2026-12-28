@@ -2,6 +2,7 @@ import { ArrowDown, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { alignment, enforcement, layers, stack, vision, type Text } from '../../data/architecture.ts'
 import { useStore } from '../../store/Store.tsx'
+import { FlowMap } from '../cases/FlowMap.tsx'
 import { PublicShell } from '../../components/PublicBar.tsx'
 
 export function ArchitecturePage() {
@@ -23,6 +24,8 @@ export function ArchitecturePage() {
             <p key={item.en}>{tx(item)}</p>
           ))}
         </section>
+
+        <FlowMap />
 
         <section aria-labelledby="arch-diagram" className="grid gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3">

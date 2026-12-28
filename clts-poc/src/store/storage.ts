@@ -3,6 +3,7 @@ import mobileConfig from '../data/mobile-app.json'
 import type { AuditEntry, Channel, Locale, Persisted, QueuedRescue, User } from './types.ts'
 import { freshCases } from './hydrate.ts'
 import { SCREEN_ACCESS } from '../app/access.ts'
+import { upgradeChildIds } from '../lib/childId.ts'
 import { readSettings } from './settings.ts'
 import { seedUsers } from '../data/masters.ts'
 
@@ -52,8 +53,7 @@ export function parsePersisted(raw: string | null): Persisted | null {
     if (parsed.version !== 1 || !Array.isArray(parsed.cases)) return null
     return {
       version: 1,
-      cases: parsed.cases,
-      audit: Array.isArray(parsed.audit) ? parsed.audit : [],
+      ...upgradeChildIds(parsed.cases, Array.isArray(parsed.audit) ? parsed.audit : []),
       seenAlerts: Array.isArray(parsed.seenAlerts) ? parsed.seenAlerts : [],
       fieldQueue: Array.isArray(parsed.fieldQueue) ? parsed.fieldQueue : [],
       users: readUsers(parsed.users),

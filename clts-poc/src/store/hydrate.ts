@@ -1,5 +1,7 @@
+import { todayISO } from '../lib/format.ts'
 import casesJson from '../data/cases.json'
-import type { ChildCase, CompensationStatus, FollowUpVisit, ProsecutionStage, RehabEntry } from './types.ts'
+import registers from '../data/registers.json'
+import type { ChildCase, CompensationStatus, FollowUpVisit, ProsecutionStage, RehabEntry, RescueAgency } from './types.ts'
 import { schemeGate } from '../lib/eligibility.ts'
 import { schemes } from '../lib/schemes.ts'
 import { COMPENSATION_SCHEME, finalOrderFor, withRecords } from './records.ts'
@@ -39,6 +41,10 @@ export function hydrateCase(input: ChildCase): ChildCase {
     closure: input.closure ?? null,
     followUps: input.followUps ?? earlierNote(input),
     recommendations: input.recommendations ?? [],
+    workLog: input.workLog ?? [],
+    changes: input.changes ?? [],
+    rescueAgencies: input.rescueAgencies ?? oneAgency(input),
+    links: input.links ?? startingLinks(input.id),
     rescuePlaceHi: input.rescuePlaceHi ?? '',
     natureOfWorkHi: input.natureOfWorkHi ?? '',
     geoLabelHi: input.geoLabelHi ?? '',
@@ -50,6 +56,8 @@ export function hydrateCase(input: ChildCase): ChildCase {
     lawSections: input.lawSections ?? (input.relief as { ipcSections?: string } | undefined)?.ipcSections ?? '',
     otherLaws: input.otherLaws ?? (input.relief as { otherLaws?: string } | undefined)?.otherLaws ?? '',
     cwc: input.cwc ?? null,
+    admission: input.admission ?? null,
+    failureReview: input.failureReview ?? null,
     demoLead: Boolean(input.demoLead),
     source: input.source ?? 'manual',
     ...withRecords(input),
@@ -72,6 +80,11 @@ export function hydrateCase(input: ChildCase): ChildCase {
     childCase.cwc = { ...childCase.cwc, institutionId: `cci-${childCase.districtId}` }
   }
 
+  // Interim orders did not name the institution before either.
+  if (childCase.production.interimOrder === 'cci_interim' && !childCase.production.institutionId) {
+    childCase.production = { ...childCase.production, institutionId: `cci-${childCase.districtId}` }
+  }
+
   // The report used to be a file on the order, or on a transfer.
   if (!childCase.sir.fileName) {
     const old = [input.cwc, ...(input.transfers ?? [])] as Array<{ sirFileName?: string } | null>
@@ -85,6 +98,7 @@ export function hydrateCase(input: ChildCase): ChildCase {
     // Before benefits had a completed status, money in the child's account was the end of the matter.
     return { ...blankRehab(scheme.id, recommended), ...previous, completed: previous.completed ?? (previous.enrolled && previous.dbtStatus === 'credited'), recommended }
   })
+  delete (childCase as { rescueAgency?: string }).rescueAgency
   // The old text now lives in the list of visits.
   delete (childCase as { reintegration?: string }).reintegration
   delete (childCase as { reintegrationHi?: string }).reintegrationHi
@@ -102,8 +116,20 @@ export function hydrateCase(input: ChildCase): ChildCase {
       : entry,
   )
 
-  childCase.locked = childCase.status !== 'draft' && childCase.status !== 'registered'
+  // The record locks when the committee verifies it, not when it is sent.
+  childCase.locked = !['draft', 'registered', 'forwarded_locked'].includes(childCase.status)
   return childCase
+}
+
+/** Only one rescuer could be chosen before. */
+function oneAgency(input: ChildCase): RescueAgency[] {
+  const { rescueAgency } = input as { rescueAgency?: RescueAgency }
+  return rescueAgency && rescueAgency !== 'unknown' ? [rescueAgency] : []
+}
+
+/** The registers name the children of the starting records; from then on the link is kept with the child. */
+function startingLinks(caseId: string) {
+  return [...registers.middlemen, ...registers.ngos].filter((item) => item.caseIds.includes(caseId)).map((item) => item.id)
 }
 
 /** Follow-up was one text box that each new note replaced. What it held becomes the first entry. */
@@ -130,5 +156,13 @@ function noticeDate(input: ChildCase) {
 }
 
 export function freshCases() {
-  return (structuredClone(casesJson) as unknown as ChildCase[]).map(hydrateCase)
+  const today = todayISO()
+  return (structuredClone(casesJson) as unknown as ChildCase[]).map((item) =>
+    hydrateCase(
+      // The child of the main demo was rescued today, so that the 24-hour clock can be shown running.
+      item.demoLead
+        ? { ...item, rescueDate: today, referral: { districtId: item.districtId, date: today }, legalEvents: item.legalEvents.map((event) => ({ ...event, date: today })), updatedAt: new Date().toISOString() }
+        : item,
+    ),
+  )
 }

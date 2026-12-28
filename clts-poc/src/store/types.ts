@@ -78,10 +78,14 @@ export interface User {
 export interface Settings {
   /** Minutes without activity before the officer is signed out. */
   idleMinutes: number
-  /** Days a case may stay with each officer before it counts as late. */
-  stepDays: { leo: number; ls: number; cwc: number; departments: number }
-  /** Days between follow-up visits, suggested when a visit is recorded. */
+  /** Days a case may stay with each officer before it counts as late. For the committee: days for the investigation report, from the first production. */
+  stepDays: { leo: number; cwc: number; departments: number }
+  /** Months the committee has for its final order, from the first production. */
+  orderMonths: number
+  /** Days between follow-up visits in the first six months, suggested when a visit is recorded. */
   visitDays: number
+  /** Days between follow-up visits after the first six months. */
+  visitDaysLater: number
   /** Days after which a child in an institution needs a new care note. */
   careNoteDays: number
   /** When the last backup file was made; empty when there has been none. */
@@ -222,7 +226,6 @@ export interface CwcOrder {
 
 export type PhotoReason = 'refused' | 'unwell' | 'no_camera' | 'older'
 export type EducationLevel = 'illiterate' | 'class_1_5' | 'class_6_7' | 'class_8_10' | 'above_10' | 'not_specified'
-export type MaritalStatus = 'unmarried' | 'married' | 'not_specified'
 export type FinalOrderType =
   | 'transferred'
   | 'restored_family'
@@ -242,7 +245,6 @@ export interface ChildProfile {
   rescueTime: string
   dobAvailable: boolean
   education: EducationLevel
-  maritalStatus: MaritalStatus
   /** Caste name within the category (SC/ST/OBC/EBC/General). */
   casteName: string
   fatherName: string
@@ -262,6 +264,13 @@ export interface ChildProfile {
   noPhone: boolean
   /** Why there is no photograph. 'older' marks records made before a photograph was required. */
   photoReason: PhotoReason | ''
+  /** Questions the officer answered with Unknown, so a draft does not ask again. */
+  saidUnknown: Array<'religion' | 'caste'>
+  /** The registering officer's remark on the legal side. */
+  legalRemark: string
+  /** Medical examination after the rescue: the day, and where with the findings. */
+  medicalOn: string
+  medicalNote: string
 }
 
 /** CM Relief Fund (₹25,000, annuity-based fixed deposit) tracking. */
@@ -298,13 +307,21 @@ export interface LrdRelief {
 export interface ProductionOrder {
   producedBy: ProducedBy | ''
   interimOrder: InterimOrder | ''
+  /** Where the child stays until the final order, when the interim order names an institution. */
+  institutionId: string
   /** Registered on the national Track the Child portal. */
   trackChild: boolean
   orderFileName: string
+  /** The committee's remarks, also where it notes an entry of the labour officer that is wrong. */
+  remarks: string
 }
 
-/** Social investigation report (SIR), captured by the committee in eight parts. */
+/** Who carried out the social investigation. */
+export type SirOfficer = 'probation' | 'cwo' | 'social_worker'
+
+/** Social investigation report (SIR), ordered by the committee and captured in eight parts. */
 export interface SirRecord {
+  officer: SirOfficer | ''
   schoolStatus: SchoolStatus | ''
   vocationalTraining: boolean
   vocationalType: string
@@ -320,9 +337,31 @@ export interface SirRecord {
   updatedOn: string
 }
 
+/** The institution has taken the child in, checked the child's health and started the individual care plan (ICP). */
+export interface Admission {
+  institutionId: string
+  date: string
+  health: string
+  nutrition: string
+  plan: string
+  byUserId: string
+}
+
+export type Attendance = 'present' | 'leave' | 'absent'
+
+/** The same child was rescued again: why the first rehabilitation did not hold. */
+export type FailureCause = 'poverty' | 'debt' | 'dropout' | 'no_benefits' | 'trafficked' | 'family' | 'other'
+export interface FailureReview {
+  cause: FailureCause
+  note: string
+  date: string
+  byUserId: string
+}
+
 export interface CciNote {
   id: string
   date: string
+  attendance?: Attendance
   education: string
   educationHi: string
   health: string
@@ -341,12 +380,17 @@ export interface CciNote {
 export type VisitKind = 'home' | 'institution' | 'office' | 'phone' | 'earlier'
 export type LivingWith = 'family' | 'institution' | 'fit_person' | 'not_found' | ''
 
+export type Schooling = 'attending' | 'training' | 'completed' | 'dropped_out'
+
 /** One follow-up visit by the District Child Protection Unit. Visits are added, never overwritten. */
 export interface FollowUpVisit {
   id: string
   date: string
   kind: VisitKind
   livingWith: LivingWith
+  /** Asked since the zero-dropout check; older visits do not have it. */
+  schooling?: Schooling
+  health?: string
   note: string
   noteHi: string
   /** When the next visit is due; empty when no further visit is planned. */
@@ -366,6 +410,17 @@ export interface Recommendation {
   answer: { date: string; text: string; byUserId: string } | null
 }
 
+/** One value that was corrected after the record was sent. The old value is kept. */
+export interface RecordChange {
+  id: string
+  at: string
+  byUserId: string
+  /** Path in the record, such as firNo or production.interimOrder. */
+  field: string
+  from: string
+  to: string
+}
+
 export interface ChildCase {
   id: string
   childId: string
@@ -381,12 +436,14 @@ export interface ChildCase {
   rescuePlace: string
   rescuePlaceHi: string
   districtId: string
+  /** An id of the master list, or the name the officer typed when the list does not have it. */
   blockId: string
   stationId: string
   employerName: string
   natureOfWork: string
   natureOfWorkHi: string
-  rescueAgency: RescueAgency
+  /** Everyone who took part in the rescue; empty when not known. */
+  rescueAgencies: RescueAgency[]
   guardianName: string
   guardianRelation: Relation
   guardianPhone: string
@@ -411,6 +468,8 @@ export interface ChildCase {
   /** Recorded by the committee when the child is produced before it. */
   producedOn: string
   cwc: CwcOrder | null
+  admission: Admission | null
+  failureReview: FailureReview | null
   /** Handovers between committees, oldest first. `districtId` is always the district handling the case now. */
   transfers?: CaseTransfer[]
   rehab: RehabEntry[]
@@ -419,6 +478,12 @@ export interface ChildCase {
   followUps: FollowUpVisit[]
   /** Newest first. */
   recommendations: Recommendation[]
+  /** Everything officers have done on this child, newest first. The activity log drops old lines; this does not. */
+  workLog: WorkLine[]
+  /** Corrections made after the record was sent, newest first. Lines are only ever added. */
+  changes: RecordChange[]
+  /** Middlemen and NGOs of the registers linked to this child. The one place the link is kept. */
+  links: string[]
   geoLabel: string
   geoLabelHi: string
   lat: number
@@ -491,6 +556,9 @@ export interface AuditEntry {
   channel?: Channel
 }
 
+/** One line of work kept with the child. The same id as its line in the activity log. */
+export type WorkLine = Pick<AuditEntry, 'id' | 'at' | 'userId' | 'userName' | 'role' | 'action' | 'summaryKey' | 'summaryParams' | 'channel'>
+
 /** The two front ends that share one data store. */
 export type Channel = 'web' | 'mobile'
 
@@ -518,6 +586,9 @@ export interface CmsData {
 export interface QueuedRescue {
   id: string
   capturedAt: string
+  /** Day and time of the rescue; the moment of capture when left out. */
+  rescueDate?: string
+  rescueTime?: string
   name: string
   /** Same match the web registration uses: name, date of birth, and district. */
   dob?: string
@@ -526,9 +597,14 @@ export interface QueuedRescue {
   rescuePlace: string
   employerName: string
   natureOfWork: string
-  rescueAgency: RescueAgency
+  /** Missing on rescues queued before more than one could be chosen. */
+  rescueAgencies?: RescueAgency[]
   guardianName: string
   guardianPhone: string
+  noPhone?: boolean
+  religion?: string
+  aadhaarLast4?: string
+  blockId?: string
   lat: number
   lng: number
   accuracy: number

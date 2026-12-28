@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, ChevronDown, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { DEMO_MODE, demoAccounts } from '../../lib/demo.ts'
 import { districtLabel } from '../../components/caseUi.tsx'
 import type { RoleId, User } from '../../store/types.ts'
@@ -9,6 +9,7 @@ import { useStore } from '../../store/Store.tsx'
 import { pickText } from '../../lib/format.ts'
 import { clearTimeoutFlag, readTimeoutFlag } from '../../components/SessionTimeout.tsx'
 import { BrandLogo } from '../../components/Brand.tsx'
+import { TopStrip } from '../../components/TopStrip.tsx'
 
 const groups: { key: string; roles: RoleId[] }[] = [
   { key: 'login.groupField', roles: ['leo', 'cci'] },
@@ -35,7 +36,7 @@ export function LoginPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { user, locale, setLocale, login, logout, checkCredentials, users } = useStore()
+  const { user, locale, login, logout, checkCredentials, users } = useStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -98,8 +99,9 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f4f6fb] text-[#0B1F3A]">
-      <div className="grid min-h-dvh lg:grid-cols-[minmax(20rem,0.9fr)_minmax(28rem,1.1fr)]">
+    <div className="flex min-h-dvh flex-col bg-[#f4f6fb] text-[#0B1F3A]">
+      <TopStrip skipTo="#sign-in" />
+      <div className="grid flex-1 lg:grid-cols-[minmax(20rem,0.9fr)_minmax(28rem,1.1fr)]">
         <aside className="relative hidden overflow-hidden bg-[#0B1F3A] px-10 py-10 text-white lg:flex lg:flex-col">
           <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)', backgroundSize: '42px 42px' }} />
           <div className="relative">
@@ -114,7 +116,7 @@ export function LoginPage() {
           </div>
         </aside>
 
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex flex-col">
           <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
             <BrandLogo className="h-9 shrink-0 lg:hidden" />
             <div className="hidden min-w-0 sm:block lg:hidden">
@@ -125,17 +127,9 @@ export function LoginPage() {
             <Link to="/" className="ml-auto shrink-0 rounded-full border border-slate-300 px-2 py-1.5 text-sm font-semibold text-[#0B1F3A] hover:border-[#0B1F3A] sm:px-3">
               {t('nav.public')}
             </Link>
-            <div className="flex shrink-0 rounded-full border border-slate-300 bg-white p-0.5" role="group" aria-label={t('common.language')}>
-              <button type="button" className={`min-h-8 cursor-pointer rounded-full px-2 text-sm font-semibold sm:px-3 ${locale === 'hi' ? 'bg-[#0B1F3A] text-white' : ''}`} onClick={() => setLocale('hi')}>
-                हिन्दी
-              </button>
-              <button type="button" className={`min-h-8 cursor-pointer rounded-full px-2 text-sm font-semibold sm:px-3 ${locale === 'en' ? 'bg-[#0B1F3A] text-white' : ''}`} onClick={() => setLocale('en')}>
-                English
-              </button>
-            </div>
           </header>
 
-          <main className="flex flex-1 items-start justify-center px-4 py-6 sm:items-center sm:px-8">
+          <main id="sign-in" tabIndex={-1} className="flex flex-1 flex-col items-center gap-4 px-4 py-6 outline-none sm:justify-center sm:px-8">
             <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
               {pending ? (
                 <>
@@ -290,6 +284,9 @@ export function LoginPage() {
                 </div>
               )}
             </section>
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/40 lg:hidden bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-900">
+              <BadgeCheck aria-hidden size={16} /> {t('login.gigw')}
+            </p>
           </main>
         </div>
       </div>

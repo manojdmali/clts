@@ -30,7 +30,7 @@ import { REPORT_GROUPS } from '../features/reports/ReportsPage.tsx'
 import type { RoleId } from '../store/types.ts'
 import { alertsFor } from '../store/alerts.ts'
 import { canViewCase, isLate } from '../store/workflow.ts'
-import { DEMO_MODE } from '../lib/demo.ts'
+import { DEMO_MODE, takeNextPath } from '../lib/demo.ts'
 import { pickText } from '../lib/format.ts'
 import { Button } from '../components/ui.tsx'
 import { OfficerOptions } from '../components/OfficerOptions.tsx'
@@ -123,8 +123,9 @@ export function Shell() {
   const [seat, setSeat] = useState(userId)
   useEffect(() => {
     if (!userId || userId === seat) return
+    const path = takeNextPath()
     startTransition(() => {
-      navigate('/app', { replace: true })
+      navigate(path, { replace: true })
       setSeat(userId)
     })
   }, [navigate, seat, userId])
@@ -428,7 +429,8 @@ export function Shell() {
           </div> : null}
         </header>
         <main id="main" className="mx-auto w-full max-w-[100rem] px-3 py-5 sm:px-4 lg:px-6 lg:py-6">
-          {flash ? (
+          {/* The registration form shows "Draft saved" beside its own buttons. */}
+          {flash && !(flash.key === 'flash.draft' && /\/cases\/[^/]+\/edit$/.test(location.pathname)) ? (
             <p className={`no-print mb-4 rounded-2xl border px-4 py-3 ${flash.tone === 'ok' ? 'border-brand-100 bg-brand-50' : 'border-amber-300 bg-amber-50'}`}>
               {t(flash.key)}
             </p>

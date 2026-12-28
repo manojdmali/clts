@@ -5,7 +5,7 @@
 import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { LOGO_SRC } from '../../components/Brand.tsx'
-import { blockById, districtById } from '../../data/masters.ts'
+import { districtById, placeName } from '../../data/masters.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import type { ChildCase } from '../../store/types.ts'
 
@@ -13,11 +13,6 @@ function dmy(iso: string) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return ''
   const [y, m, d] = iso.slice(0, 10).split('-')
   return `${d}/${m}/${y}`
-}
-
-/** Groups the child ID for reading aloud, e.g. "BR-CLTS 2026 00041". */
-function spaced(childId: string) {
-  return childId.replace(/^(BR-CLTS)-(\d{4})-(\d+)$/, '$1  $2  $3')
 }
 
 /** Date the child turns 18: the card is valid until then. */
@@ -122,7 +117,7 @@ export function IdCardFront({ childCase, photo, demoPhoto, issued }: IdCardProps
         <p className="text-[1.9cqw] font-semibold leading-tight text-slate-600">
           {hi('idcard.number')} / {en('idcard.number')}
         </p>
-        <p className="font-mono text-[4.8cqw] font-black leading-[1.1] tracking-[.08em] text-[#10243f]">{spaced(childCase.childId)}</p>
+        <p className="font-mono text-[4.2cqw] font-black leading-[1.2] tracking-[.02em] whitespace-nowrap text-[#10243f]">{childCase.childId}</p>
       </div>
       <p className="relative border-t-[0.5cqw] border-[#b42318] bg-white py-[1cqw] text-center text-[2.4cqw] font-bold text-[#b42318]">
         {hi('idcard.motto')} · {en('idcard.motto')}
@@ -135,12 +130,11 @@ export function IdCardBack({ childCase, verifyUrl, issued }: IdCardProps) {
   const hi = useTranslation().i18n.getFixedT('hi')
   const en = useTranslation().i18n.getFixedT('en')
   const district = districtById(childCase.districtId)
-  const block = blockById(childCase.blockId)
   const issuedOn = childCase.cwc?.cardDate || childCase.cwc?.orderDate || ''
   const addressParts = [
     childCase.profile.village,
     childCase.profile.panchayat && `${en('idcard.panchayat')} ${childCase.profile.panchayat}`,
-    block?.name,
+    placeName('block', childCase.blockId, 'en'),
     childCase.profile.homeDistrict || district?.name,
     childCase.profile.homeState || 'Bihar',
     childCase.profile.pincode && `PIN ${childCase.profile.pincode}`,

@@ -5,7 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieCh
 import { actById, acts, districts } from '../../data/masters.ts'
 import { dataScope } from '../../app/access.ts'
 import { useStore } from '../../store/Store.tsx'
-import { DEPARTMENT_OF, canViewCase, countByDistrict, isPastDay, isStateRole, schemeWaiting, transferWaiting, workQueue } from '../../store/workflow.ts'
+import { DEPARTMENT_OF, canViewCase, countByDistrict, isPastDay, isStateRole, newestFirst, schemeWaiting, transferWaiting, workQueue } from '../../store/workflow.ts'
 import { formatMoney, graphNow, hoursSince, pickText } from '../../lib/format.ts'
 import type { CaseStatus, ChildCase, CompensationStatus, Locale } from '../../store/types.ts'
 import { COMPENSATION_ORDER, PROSECUTION_ORDER, STATUS_ORDER } from '../../store/types.ts'
@@ -355,7 +355,7 @@ function CommandBoard({ view }: { view: 'overview' | 'charts' }) {
         )
       : workQueue(user, visible)
   // Stuck cases first.
-  queue.sort((a, b) => Number(delayedIds.has(b.id)) - Number(delayedIds.has(a.id)) || a.rescueDate.localeCompare(b.rescueDate))
+  queue.sort((a, b) => Number(delayedIds.has(b.id)) - Number(delayedIds.has(a.id)) || newestFirst(a, b))
   const districtCounts = useMemo(() => countByDistrict(visible, ownDistrict ? [ownDistrict] : districts.map((item) => item.id)), [visible, ownDistrict])
   const liveDistricts = new Set(rows.map((item) => item.districtId)).size
   const totalRescues = Math.max(1, districts.reduce((sum, district) => sum + district.sampleRescues, 0))
@@ -841,7 +841,7 @@ export function DistrictDashboard({ districtId, mode = 'dm' }: { districtId: str
       {allowed ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <Kpi label={t('dash.liveCases')} value={String(rows.length)} />
-          <Kpi label={t('dash.pending')} value={String(rows.filter((item) => item.status === 'ls_verified').length)} />
+          <Kpi label={t('dash.pending')} value={String(rows.filter((item) => item.status === 'forwarded_locked' || item.status === 'ls_verified').length)} />
           <Kpi label={t('dash.inRehab')} value={String(rows.filter((item) => item.status === 'cwc_ordered' || item.status === 'rehab_in_progress').length)} />
         </div>
       ) : null}
@@ -866,7 +866,7 @@ export function DistrictDashboard({ districtId, mode = 'dm' }: { districtId: str
           <CompensationRecovery rows={rows} />
           <section className="rounded-3xl border border-slate-200/80 bg-white shadow-sm p-4">
             <h2 className="mb-3 text-xl font-bold">{t('dash.delayed')}</h2>
-            {delayed.length === 0 ? <p>{t('dash.noDelayed')}</p> : <CaseTable rows={delayed} />}
+            {delayed.length === 0 ? <p>{t('dash.noDelayed')}</p> : <CaseTable rows={delayed} byDelay />}
           </section>
           <CaseTable rows={rows} />
           {mode === 'dcpu' ? (
@@ -898,12 +898,14 @@ function ConvergenceQueue() {
   const { user, cases, locale } = useStore()
   if (!user) return null
   const department = DEPARTMENT_OF[user.role] ?? 'social_welfare'
-  const mine = cases.filter((item) => canViewCase(user, item))
+  const mine = cases.filter((item) => canViewCase(user, item)).sort(newestFirst)
   const rows = mine.filter((item) => schemeWaiting(item, department))
   const unpaid = mine.filter((item) => !rows.includes(item) && transferWaiting(item, [department]))
   return (
     <div className="grid gap-3">
-      <PageHeading title={t('nav.myWork')} lede={t('converge.lede')} />
+      <PageHeading title={t('converge.title')} lede={t('converge.lede')} />
+      <CaseTable rows={mine} pageSize={5} title={t('work.all')} />
+      <h2 className="mt-2 text-lg font-bold">{t('work.byTask')}</h2>
       {rows.length === 0 ? <Notice>{t('converge.empty')}</Notice> : null}
       {rows.map((child) => (
         <section key={child.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

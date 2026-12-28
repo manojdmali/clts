@@ -72,3 +72,17 @@ export function findEarlier(child: ChildClues, cases: ChildCase[]): ChildCase[] 
     })
     .sort((a, b) => b.rescueDate.localeCompare(a.rescueDate))
 }
+
+/**
+ * The one earlier record a synced rescue is linked to without asking: the name fits and so does the date of birth,
+ * the phone or the Aadhaar digits. Anything weaker is only suggested, and the committee confirms the link when it verifies.
+ */
+export function sameChild(child: ChildClues, cases: ChildCase[]): ChildCase | undefined {
+  const sure = findEarlier(child, cases).filter(
+    (item) =>
+      item.status !== 'draft' &&
+      item.rescueDate < child.rescueDate &&
+      ((child.dob && child.dob === item.dob) || (child.guardianPhone && child.guardianPhone === item.guardianPhone) || (child.aadhaarLast4 && child.aadhaarLast4 === item.aadhaarLast4)),
+  )
+  return new Set(sure.map((item) => item.childId)).size === 1 ? sure[0] : undefined
+}

@@ -29,7 +29,8 @@ export function SlaCell({ childCase }: { childCase: ChildCase }) {
   return (
     <div className="grid min-w-[9.5rem] content-start justify-items-start gap-1">
       <SlaPill sla={sla} />
-      {sla.limit !== null ? <span className="text-xs text-slate-600">{t('sla.dueLimit', { date: formatDate(sla.dueOn, locale), count: sla.limit })}</span> : null}
+      {sla.kind && sla.kind !== 'step' ? <span className="text-xs font-semibold">{t(`sla.clock.${sla.kind}`)}</span> : null}
+      {sla.limit !== null ? <span className="text-xs text-slate-600">{sla.kind === 'order' ? t('sla.dueMonths', { date: formatDate(sla.dueOn, locale), count: settings.orderMonths }) : t('sla.dueLimit', { date: formatDate(sla.dueOn, locale), count: sla.limit })}</span> : null}
     </div>
   )
 }
@@ -63,8 +64,8 @@ export function ResponsibleList({ childCase, wide = false }: { childCase: ChildC
     )
   }
 
-  // The committee and Social Welfare are one department, so the committee goes by its own name here.
-  const label = (item: Responsible) => (item.role === 'cwc' ? t('roles.cwc') : departmentLabel(item.department, locale))
+  // These offices go by their own name: the committee shares a department with Social Welfare, and officers know the superintendent by the post.
+  const label = (item: Responsible) => (['cwc', 'ls', 'dcpu'].includes(item.role) ? t(`roles.${item.role}`) : departmentLabel(item.department, locale))
   const missing = list.filter((item) => item.officers.length === 0)
   return (
     <ul className="grid min-w-[12rem] content-start gap-0.5 text-sm leading-snug">

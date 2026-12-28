@@ -2,8 +2,8 @@
 // and which department and officer must act. The case list, the case page, the overview and downloads all read it.
 
 import type { ChildCase, RoleId, SchemeDept, Settings, User } from './types.ts'
-import { addDays, todayISO } from '../lib/format.ts'
-import { DEPARTMENT_OF, daysAtStep, isLate, nextVisitOn, stepLimit, visitDue, waitingRoles } from './workflow.ts'
+import { todayISO } from '../lib/format.ts'
+import { DEPARTMENT_OF, daysOnClock, isLate, nextVisitOn, stepClock, visitDue, waitingRoles, type ClockKind } from './workflow.ts'
 
 /** visit: a follow-up visit is due. Follow-up runs on visit dates, not on a number of days. */
 export type SlaState = 'late' | 'soon' | 'visit' | 'ok' | 'closed'
@@ -20,6 +20,8 @@ export type SlaGroup = (typeof SLA_GROUPS)[number]
 
 export interface Sla {
   state: SlaState
+  /** What the limit is for; null in follow-up and once closed. */
+  kind: ClockKind | null
   /** Last day allowed (YYYY-MM-DD); empty when there is none. */
   dueOn: string
   /** Days allowed for this step; null in follow-up and once closed. */
@@ -29,12 +31,13 @@ export interface Sla {
 }
 
 export function slaOf(childCase: ChildCase, settings: Settings, today = todayISO()): Sla {
-  if (childCase.status === 'closed') return { state: 'closed', dueOn: '', limit: null, left: null }
-  const limit = stepLimit(childCase, settings)
-  if (limit === null) return { state: visitDue(childCase, today) ? 'visit' : 'ok', dueOn: nextVisitOn(childCase), limit: null, left: null }
-  const left = limit - daysAtStep(childCase)
+  if (childCase.status === 'closed') return { state: 'closed', kind: null, dueOn: '', limit: null, left: null }
+  const clock = stepClock(childCase, settings)
+  if (!clock) return { state: visitDue(childCase, settings, today) ? 'visit' : 'ok', kind: null, dueOn: nextVisitOn(childCase, settings), limit: null, left: null }
+  const { kind, dueOn, limit } = clock
+  const left = limit - daysOnClock(childCase, settings)
   const state = isLate(childCase, settings) ? 'late' : left <= SOON_DAYS ? 'soon' : 'ok'
-  return { state, dueOn: addDays(childCase.statusSince.slice(0, 10), limit), limit, left }
+  return { state, kind, dueOn, limit, left }
 }
 
 export function slaGroup(sla: Sla): SlaGroup {

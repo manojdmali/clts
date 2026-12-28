@@ -3,72 +3,108 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { acts, committeeLabel, districts, institutionById, institutionLabel, institutions } from '../../data/masters.ts'
+import { COMMON_OTHER, COMMON_PENAL } from '../../data/lawSections.ts'
+import { SectionsInput } from '../../components/SectionsInput.tsx'
+import { acts, districts, institutionById, institutionLabel, institutions, placeName } from '../../data/masters.ts'
 import { homeAddress } from '../../lib/address.ts'
 import { schemeGate } from '../../lib/eligibility.ts'
-import { addDays, formatDate, hoursSince, pickText, todayISO } from '../../lib/format.ts'
+import { daysBetween, formatDate, hoursSince, pickText, todayISO } from '../../lib/format.ts'
+import { findEarlier } from '../../lib/repeat.ts'
 import { schemeById } from '../../lib/schemes.ts'
-import { COMPENSATION_SCHEME, CWC_OUTCOMES, finalOrderFor, sirProgress, type CwcOutcome } from '../../store/records.ts'
+import { COMPENSATION_SCHEME, CWC_OUTCOMES, finalOrderFor, sirFiled, sirProgress, type CwcOutcome } from '../../store/records.ts'
 import { useStore } from '../../store/Store.tsx'
-import type { ChildCase, ClosureReason, CompensationStatus, DbtStatus, LivingWith, ProsecutionStage, RecommendTo, RehabEntry, VisitKind } from '../../store/types.ts'
+import type { Attendance, ChildCase, ClosureReason, CompensationStatus, DbtStatus, FailureCause, LivingWith, ProductionOrder, ProsecutionStage, RecommendTo, RehabEntry, Schooling, VisitKind } from '../../store/types.ts'
 import { CLOSURE_REASONS, COMPENSATION_ORDER, PROSECUTION_ORDER } from '../../store/types.ts'
-import { canRehab, canUpdateProsecution, lastCareNote, nextVisitOn, toAnswer } from '../../store/workflow.ts'
-import { Fold, districtLabel } from '../../components/caseUi.tsx'
+import { CLOSE_FOLLOW_UP_MONTHS, canRehab, canUpdateProsecution, committeeDates, droppedOut, isReRescue, lastCareNote, livesIn, nextVisitOn, registrationReady, toAnswer, visitAfter } from '../../store/workflow.ts'
+import { Fold, agencyNames, districtLabel } from '../../components/caseUi.tsx'
 import { Button, DetailGrid, Field, FileField, Notice, SelectInput, TextArea, TextInput } from '../../components/ui.tsx'
-import { ProductionPanel, SirPanel } from './RecordPanels.tsx'
+import { ChangeList } from './Added.tsx'
+import { ProductionPanel, SirPanel, medicalText } from './RecordPanels.tsx'
 
+/** The committee is the verifier: the child is before it, the facts are checked, and the child has a place to stay tonight. */
 export function VerifyForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const store = useStore()
-  const [returning, setReturning] = useState(false)
-  const [reason, setReason] = useState('')
+  const { locale } = store
+  const [producedOn, setProducedOn] = useState(childCase.producedOn || todayISO())
+  const [draft, setDraft] = useState<ProductionOrder>({ ...childCase.production, producedBy: childCase.production.producedBy || 'leo' })
+  const [problem, setProblem] = useState('')
   const none = t('common.none')
-  const facts = (
-    <DetailGrid
-      rows={[
-        [t('case.dob'), `${formatDate(childCase.dob, store.locale)} · ${t('case.years', { age: childCase.age })}`],
-        [t('case.guardian'), `${childCase.guardianName || none} (${t(`relation.${childCase.guardianRelation}`)})`],
-        [t('profile.addressTitle'), homeAddress(childCase, t)],
-        [t('case.phone'), childCase.guardianPhone || (childCase.profile.noPhone ? t('form.noPhone') : none)],
-        [t('case.rescueDate'), formatDate(childCase.rescueDate, store.locale)],
-        [t('case.place'), pickText(store.locale, childCase.rescuePlace, childCase.rescuePlaceHi)],
-        [t('case.employer'), childCase.employerName || none],
-        [t('case.work'), pickText(store.locale, childCase.natureOfWork, childCase.natureOfWorkHi)],
-        [t('case.acts'), acts.filter((act) => childCase.acts.includes(act.id)).map((act) => pickText(store.locale, act.name, act.nameHi)).join(', ') || none],
-        [t('case.fir'), childCase.firNo || none],
-        [t('files.memo'), childCase.memoFileName || none],
-        [t('form.referredTo'), `${committeeLabel(childCase.referral.districtId, store.locale)}${childCase.referral.date ? ` · ${formatDate(childCase.referral.date, store.locale)}` : ''}`],
-      ]}
-    />
-  )
-  if (!returning) {
-    return (
-      <div className="grid gap-3">
-        <p className="text-sm text-slate-700">{t('case.verifyRead')}</p>
-        {facts}
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => store.verifyCase(childCase.id)}>{t('case.verify')}</Button>
-          <Button variant="danger" onClick={() => setReturning(true)}>
-            {t('case.return')}
-          </Button>
-        </div>
-      </div>
-    )
+  const set = (patch: Partial<ProductionOrder>) => {
+    setDraft((current) => ({ ...current, ...patch }))
+    setProblem('')
   }
+  const earlier = childCase.profile.previousChildId ? [] : findEarlier(childCase, store.cases)
+
+  function verify() {
+    if (!producedOn) return setProblem('cwc.needProduced')
+    if (!draft.interimOrder) return setProblem('cwc.needInterim')
+    if (draft.interimOrder === 'cci_interim' && !draft.institutionId) return setProblem('cwc.needInstitution')
+    setProblem('')
+    store.verifyCase(childCase.id, producedOn, { ...draft, remarks: draft.remarks.trim(), institutionId: draft.interimOrder === 'cci_interim' ? draft.institutionId : '' })
+  }
+
   return (
     <div className="grid gap-3">
-      {facts}
-      <Field label={t('case.returnReason')}>
-        <TextArea value={reason} onChange={(event) => setReason(event.target.value)} />
-      </Field>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="danger" disabled={!reason.trim()} onClick={() => store.returnCase(childCase.id, reason)}>
-          {t('case.return')}
-        </Button>
-        <Button variant="secondary" onClick={() => setReturning(false)}>
-          {t('common.cancel')}
-        </Button>
-      </div>
+      <p className="text-sm text-slate-700">{t('case.verifyRead')}</p>
+      {isReRescue(childCase) ? <Notice tone="warn">{t('verifyStep.reRescue')}</Notice> : null}
+      {earlier.length > 0 ? <Notice tone="warn">{t('verifyStep.maybe', { id: earlier[0].childId })}</Notice> : null}
+      {!registrationReady(childCase) ? <Notice tone="warn">{t('verifyStep.incomplete')}</Notice> : null}
+      <DetailGrid
+        rows={[
+          [childCase.dob ? t('case.dob') : t('profile.ageAssessed'), [childCase.dob ? formatDate(childCase.dob, locale) : '', t('case.years', { age: childCase.age })].filter(Boolean).join(' · ')],
+          [t('case.religion'), t(`religion.${childCase.religion}`)],
+          [t('case.guardian'), `${childCase.guardianName || none} (${t(`relation.${childCase.guardianRelation}`)})`],
+          [t('profile.addressTitle'), childCase.profile.village ? homeAddress(childCase, t) : none],
+          [t('case.phone'), childCase.guardianPhone || (childCase.profile.noPhone ? t('form.noPhone') : none)],
+          [t('case.rescueDate'), formatDate(childCase.rescueDate, locale)],
+          [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi)],
+          [t('case.employer'), childCase.employerName || none],
+          [t('case.work'), pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi)],
+          [t('case.acts'), acts.filter((act) => childCase.acts.includes(act.id)).map((act) => pickText(locale, act.name, act.nameHi)).join(', ') || none],
+          [t('case.fir'), childCase.firNo || none],
+          [t('case.agency'), agencyNames(childCase.rescueAgencies, t)],
+          [t('profile.medical'), medicalText(childCase, locale) || none],
+          ...(childCase.memoFileName ? [[t('files.memo'), childCase.memoFileName] as [string, string]] : []),
+          [t('form.remark'), childCase.profile.legalRemark || none],
+        ]}
+      />
+      <ChangeList childCase={childCase} sections={['registration', 'fir']} quiet />
+      <fieldset className="grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-bold">{t('verifyStep.title')}</legend>
+        <Field label={`${t('case.produced')} *`} hint={t('case.afterHelp')}>
+          <TextInput type="date" value={producedOn} onChange={(event) => setProducedOn(event.target.value)} />
+        </Field>
+        <Field label={t('production.producedBy')}>
+          <SelectInput value={draft.producedBy} onChange={(event) => set({ producedBy: event.target.value as ProductionOrder['producedBy'] })}>
+            {(['leo', 'police', 'ngo', 'childline', 'other'] as const).map((item) => (
+              <option key={item} value={item}>{t(`production.by.${item}`)}</option>
+            ))}
+          </SelectInput>
+        </Field>
+        <Field label={`${t('verifyStep.interim')} *`} hint={t('verifyStep.interimHint')}>
+          <SelectInput value={draft.interimOrder} onChange={(event) => set({ interimOrder: event.target.value as ProductionOrder['interimOrder'] })}>
+            <option value="">{t('common.select')}</option>
+            {(['cci_interim', 'restored_interim', 'fit_facility', 'medical', 'other'] as const).map((item) => (
+              <option key={item} value={item}>{t(`production.orders.${item}`)}</option>
+            ))}
+          </SelectInput>
+        </Field>
+        {draft.interimOrder === 'cci_interim' ? (
+          <Field label={`${t('cwc.institution')} *`} hint={t('cwc.institutionHint')}>
+            <InstitutionSelect districtId={childCase.districtId} value={draft.institutionId} onChange={(institutionId) => set({ institutionId })} />
+          </Field>
+        ) : null}
+        <FileField label={t('production.orderFile')} hint={t('files.hint')} action={t('files.choose')} value={draft.orderFileName} onPick={(orderFileName) => set({ orderFileName })} />
+        <div className="sm:col-span-2">
+          <Field label={t('production.remarks')} hint={t('production.remarksHint')}>
+            <TextArea rows={2} maxLength={1000} value={draft.remarks} onChange={(event) => set({ remarks: event.target.value })} />
+          </Field>
+        </div>
+      </fieldset>
+      <p className="text-sm text-slate-700">{t('verifyStep.sirNote', { days: store.settings.stepDays.cwc })}</p>
+      {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
+      <Button className="justify-self-start" onClick={verify}>{t('verifyStep.confirm')}</Button>
     </div>
   )
 }
@@ -82,7 +118,7 @@ export function InstitutionSelect({ districtId, value, onChange, className }: { 
     if (!item) return null
     const name = institutionLabel(id, locale)
     const place = districtLabel(item.districtId, locale)
-    const living = cases.filter((row) => row.status !== 'closed' && row.cwc?.placement === 'cci' && row.cwc.institutionId === id).length
+    const living = cases.filter((row) => row.status !== 'closed' && livesIn(row) === id).length
     return (
       <option key={id} value={id}>
         {name}
@@ -101,6 +137,35 @@ export function InstitutionSelect({ districtId, value, onChange, className }: { 
   )
 }
 
+/** The two limits the law sets from the first production: the investigation report and the final order. */
+function CommitteeLimits({ childCase }: { childCase: ChildCase }) {
+  const { t } = useTranslation()
+  const { locale, settings } = useStore()
+  const dates = committeeDates(childCase, settings)
+  if (!dates) return <p className="text-sm text-slate-700">{t('cwc.limitsLater', { days: settings.stepDays.cwc, months: settings.orderMonths })}</p>
+  const today = todayISO()
+  const rows = [
+    { key: 'sir', dueOn: dates.report, allowed: t('ov.days', { count: settings.stepDays.cwc }), done: sirFiled(childCase.sir) },
+    { key: 'order', dueOn: dates.order, allowed: t('ov.months', { count: settings.orderMonths }), done: false },
+  ]
+  return (
+    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      {rows.map(({ key, dueOn, allowed, done }) => {
+        const left = daysBetween(today, dueOn)
+        return (
+          <div key={key} className={`rounded-lg border px-3 py-2 ${done ? 'border-brand-100 bg-brand-50' : left < 0 ? 'border-red-200 bg-red-50' : 'border-slate-200'}`}>
+            <dt className="font-bold">{t(`sla.clock.${key}`)}</dt>
+            <dd>{t('cwc.dueBy', { date: formatDate(dueOn, locale), allowed })}</dd>
+            <dd className={`font-semibold ${done ? 'text-brand-800' : left < 0 ? 'text-red-800' : 'text-slate-700'}`}>
+              {done ? t('cwc.sirFiled') : left < 0 ? t('sla.lateBy', { count: -left }) : left === 0 ? t('sla.dueToday') : t('sla.daysLeft', { count: left })}
+            </dd>
+          </div>
+        )
+      })}
+    </dl>
+  )
+}
+
 export function OrderForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const store = useStore()
@@ -108,18 +173,21 @@ export function OrderForm({ childCase }: { childCase: ChildCase }) {
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [fit, setFit] = useState('')
-  const [institution, setInstitution] = useState('')
+  const [institution, setInstitution] = useState(livesIn(childCase))
   const [orderDate, setOrderDate] = useState(todayISO())
-  const [outcome, setOutcome] = useState<CwcOutcome>('family')
+  const filed = sirFiled(childCase.sir)
+  // Until the report is filed the committee can only pass the case to another one.
+  const [outcome, setOutcome] = useState<CwcOutcome>(!filed ? 'transfer' : livesIn(childCase) ? 'cci' : 'family')
   const [transferTo, setTransferTo] = useState('')
   const [problem, setProblem] = useState('')
-  const [editing, setEditing] = useState({ production: false, sir: false })
+  const [editing, setEditing] = useState(false)
   const producedHours = childCase.producedOn ? Math.round(hoursSince(childCase.rescueDate) - hoursSince(childCase.producedOn)) : null
 
   function submit() {
     // An open section holds text that this order would leave behind.
-    if (editing.production || editing.sir) return setProblem('cwc.saveFirst')
+    if (editing) return setProblem('cwc.saveFirst')
     if (outcome !== 'transfer' && !childCase.producedOn) return setProblem('cwc.needProduced')
+    if (outcome !== 'transfer' && !filed) return setProblem('cwc.needSir')
     if (!note.trim()) return setProblem('cwc.needNote')
     if (outcome === 'cci' && !institution) return setProblem('cwc.needInstitution')
     if (outcome === 'fit' && !fit.trim()) return setProblem('cwc.needFit')
@@ -145,29 +213,36 @@ export function OrderForm({ childCase }: { childCase: ChildCase }) {
 
   return (
     <div className="grid gap-3">
-      <p className="text-sm">
-        {producedHours === null ? t('cwc.notProduced') : producedHours <= 24 ? t('cwc.within24') : t('cwc.late24', { hours: producedHours })}
-      </p>
-      <Fold title={t('step.do.production')} open={!childCase.producedOn} note={childCase.production.interimOrder ? t(`production.orders.${childCase.production.interimOrder}`) : t('common.notRecorded')}>
-        <ProductionPanel childCase={childCase} onEditing={(on) => setEditing((current) => ({ ...current, production: on }))} />
-      </Fold>
-      <Fold title={t('cwc.sir')} note={t('sir.progress', sirProgress(childCase.sir))}>
-        <SirPanel childCase={childCase} onEditing={(on) => setEditing((current) => ({ ...current, sir: on }))} />
-      </Fold>
+      {filed ? (
+        <>
+          <p className="text-sm">
+            {producedHours === null ? t('cwc.notProduced') : producedHours <= 24 ? t('cwc.within24') : t('cwc.late24', { hours: producedHours })}
+          </p>
+          <CommitteeLimits childCase={childCase} />
+          <Fold title={t('step.do.production')} open={!childCase.producedOn} note={childCase.production.interimOrder ? t(`production.orders.${childCase.production.interimOrder}`) : t('common.notRecorded')}>
+            <ProductionPanel childCase={childCase} onEditing={setEditing} />
+          </Fold>
+          <Fold title={t('cwc.sir')} open note={t('sir.progress', sirProgress(childCase.sir))}>
+            <SirPanel childCase={childCase} readOnly />
+          </Fold>
+        </>
+      ) : null}
       <Field label={`${t('cwc.note')} *`}>
         <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">{t('cwc.four')}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {(Object.keys(CWC_OUTCOMES) as CwcOutcome[]).map((key) => (
-            <label key={key} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${outcome === key ? 'border-brand-700 bg-brand-50' : 'border-slate-300'}`}>
-              <input type="radio" name="cwc-outcome" checked={outcome === key} onChange={() => setOutcome(key)} />
-              {t(CWC_OUTCOMES[key].label)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {filed ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">{t('cwc.four')}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(Object.keys(CWC_OUTCOMES) as CwcOutcome[]).map((key) => (
+              <label key={key} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${outcome === key ? 'border-brand-700 bg-brand-50' : 'border-slate-300'}`}>
+                <input type="radio" name="cwc-outcome" checked={outcome === key} onChange={() => setOutcome(key)} />
+                {t(CWC_OUTCOMES[key].label)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {outcome === 'cci' ? (
         <Field label={`${t('cwc.institution')} *`} hint={t('cwc.institutionHint')}>
           <InstitutionSelect districtId={childCase.districtId} value={institution} onChange={setInstitution} />
@@ -194,6 +269,7 @@ export function OrderForm({ childCase }: { childCase: ChildCase }) {
         <TextInput type="date" value={orderDate} onChange={(event) => setOrderDate(event.target.value)} />
       </Field>
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
+      {outcome === 'transfer' ? null : <p className="text-sm text-slate-700">{t('cwc.cardNote')}</p>}
       <Button className="justify-self-start" onClick={submit}>
         {t(outcome === 'transfer' ? 'cwc.passTransfer' : 'cwc.pass')}
       </Button>
@@ -285,17 +361,84 @@ export function BenefitsForm({ childCase }: { childCase: ChildCase }) {
   )
 }
 
+/** The institution takes the child in: admission, first health check and the individual care plan. */
+export function AdmissionForm({ childCase }: { childCase: ChildCase }) {
+  const { t } = useTranslation()
+  const { admitChild } = useStore()
+  const [form, setForm] = useState({ date: todayISO(), health: '', nutrition: '', plan: '' })
+  const [problem, setProblem] = useState(false)
+  return (
+    <div className="grid gap-3">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Field label={`${t('admission.date')} *`}>
+          <TextInput type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
+        </Field>
+        <Field label={t('admission.nutrition')}>
+          <TextInput value={form.nutrition} onChange={(event) => setForm({ ...form, nutrition: event.target.value })} />
+        </Field>
+        <Field label={`${t('admission.health')} *`} hint={t('admission.healthHint')}>
+          <TextArea value={form.health} onChange={(event) => setForm({ ...form, health: event.target.value })} />
+        </Field>
+        <Field label={`${t('admission.plan')} *`} hint={t('admission.planHint')}>
+          <TextArea value={form.plan} onChange={(event) => setForm({ ...form, plan: event.target.value })} />
+        </Field>
+      </div>
+      {problem ? <Notice tone="danger">{t('admission.need')}</Notice> : null}
+      <Button className="justify-self-start" onClick={() => setProblem(!admitChild(childCase.id, form))}>
+        {t('admission.save')}
+      </Button>
+    </div>
+  )
+}
+
+const CAUSES: FailureCause[] = ['poverty', 'debt', 'dropout', 'no_benefits', 'trafficked', 'family', 'other']
+
+/** Why a child who was rehabilitated had to be rescued again. */
+export function FailureForm({ childCase }: { childCase: ChildCase }) {
+  const { t } = useTranslation()
+  const { reviewFailure } = useStore()
+  const [cause, setCause] = useState<FailureCause | ''>('')
+  const [note, setNote] = useState('')
+  return (
+    <div className="grid gap-3">
+      <Field label={`${t('failure.cause')} *`}>
+        <SelectInput value={cause} onChange={(event) => setCause(event.target.value as FailureCause)}>
+          <option value="">{t('common.select')}</option>
+          {CAUSES.map((item) => (
+            <option key={item} value={item}>{t(`failure.causes.${item}`)}</option>
+          ))}
+        </SelectInput>
+      </Field>
+      <Field label={`${t('failure.note')} *`} hint={t('failure.noteHint')}>
+        <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
+      </Field>
+      <Button className="justify-self-start" disabled={!cause || !note.trim()} onClick={() => cause && reviewFailure(childCase.id, cause, note)}>
+        {t('failure.save')}
+      </Button>
+    </div>
+  )
+}
+
+const ATTENDANCE: Attendance[] = ['present', 'leave', 'absent']
 const CARE_FIELDS = ['education', 'health', 'counselling', 'behaviour', 'progress'] as const
 
 export function CareForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { addCciNote, locale } = useStore()
   const last = lastCareNote(childCase)
-  const blank = { education: '', health: '', counselling: '', behaviour: '', progress: '', fileName: '' }
+  const blank = { education: '', health: '', counselling: '', behaviour: '', progress: '', fileName: '', attendance: 'present' as Attendance }
   const [form, setForm] = useState(blank)
   return (
     <div className="grid gap-3">
       <p className="text-sm text-slate-700">{last ? t('work.lastNote', { date: formatDate(last, locale) }) : t('work.noNote')}</p>
+      {childCase.admission ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm"><b>{t('admission.plan')}:</b> {childCase.admission.plan}</p> : null}
+      <Field label={t('admission.attendance')}>
+        <SelectInput className="sm:max-w-xs" value={form.attendance} onChange={(event) => setForm({ ...form, attendance: event.target.value as Attendance })}>
+          {ATTENDANCE.map((item) => (
+            <option key={item} value={item}>{t(`admission.attend.${item}`)}</option>
+          ))}
+        </SelectInput>
+      </Field>
       <div className="grid gap-3 lg:grid-cols-2">
         {CARE_FIELDS.map((key) => (
           <Field key={key} label={t(`cci.${key}`)} hint={key === 'behaviour' || key === 'progress' ? t(`cci.${key}Hint`) : undefined}>
@@ -306,7 +449,6 @@ export function CareForm({ childCase }: { childCase: ChildCase }) {
       <FileField label={t('cci.file')} hint={t('files.hint')} action={t('files.choose')} value={form.fileName} onPick={(fileName) => setForm({ ...form, fileName })} />
       <Button
         className="justify-self-start"
-        disabled={CARE_FIELDS.every((key) => !form[key].trim())}
         onClick={() => {
           const note = {
             ...form,
@@ -327,40 +469,43 @@ export function CareForm({ childCase }: { childCase: ChildCase }) {
 }
 
 const VISIT_KINDS: VisitKind[] = ['home', 'institution', 'office', 'phone']
+const SCHOOLING: Schooling[] = ['attending', 'training', 'completed', 'dropped_out']
 const LIVING: LivingWith[] = ['family', 'institution', 'fit_person', 'not_found']
 
 /** One dated visit. Earlier visits stay on the file; this form only adds the next one. */
 export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { locale, settings, addVisit } = useStore()
-  const inCare = childCase.cwc?.placement === 'cci'
+  const inCare = Boolean(livesIn(childCase))
   const [date, setDate] = useState(todayISO())
   const [kind, setKind] = useState<VisitKind>(inCare ? 'institution' : 'home')
   const [livingWith, setLivingWith] = useState<LivingWith>('')
+  const [schooling, setSchooling] = useState<Schooling | ''>('')
+  const [health, setHealth] = useState('')
   const [note, setNote] = useState('')
   const [again, setAgain] = useState(true)
-  const [nextDate, setNextDate] = useState(() => addDays(todayISO(), settings.visitDays))
+  const [chosen, setChosen] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
   const last = childCase.followUps[0]
-  const planned = nextVisitOn(childCase)
-
-  function changeDate(value: string) {
-    setDate(value)
-    // Keep the suggested next visit after this one.
-    if (value && nextDate <= value) setNextDate(addDays(value, settings.visitDays))
-  }
+  const planned = nextVisitOn(childCase, settings)
+  // The schedule suggests the next visit until the officer picks a later date.
+  const nextDate = chosen === null || (chosen && chosen <= date) ? visitAfter(childCase, date || todayISO(), settings) : chosen
 
   function save() {
     // For now any date is accepted: it is not compared with today or with the committee's order.
     if (!date) return setProblem('dcpu.needDate')
     if (!livingWith) return setProblem('dcpu.needLiving')
+    if (livingWith !== 'not_found' && !schooling) return setProblem('dcpu.needSchooling')
     if (!note.trim()) return setProblem('dcpu.needNote')
     if (again && !nextDate) return setProblem('dcpu.needNext')
     setProblem('')
     const text = note.trim()
-    if (addVisit(childCase.id, { date, kind, livingWith, note: text, noteHi: text, nextDate: again ? nextDate : '' })) {
+    if (addVisit(childCase.id, { date, kind, livingWith, ...(schooling ? { schooling } : {}), health: health.trim(), note: text, noteHi: text, nextDate: again ? nextDate : '' })) {
       setNote('')
       setLivingWith('')
+      setSchooling('')
+      setHealth('')
+      setChosen(null)
     }
   }
 
@@ -372,7 +517,7 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={`${t('dcpu.date')} *`}>
-          <TextInput type="date" value={date} onChange={(event) => changeDate(event.target.value)} />
+          <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         </Field>
         <Field label={t('dcpu.kind')}>
           <SelectInput value={kind} onChange={(event) => setKind(event.target.value as VisitKind)}>
@@ -394,6 +539,19 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
           </SelectInput>
         </Field>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={`${t('dcpu.schooling')} *`} hint={t('dcpu.schoolingHint')}>
+          <SelectInput value={schooling} onChange={(event) => setSchooling(event.target.value as Schooling)}>
+            <option value="">{t('common.select')}</option>
+            {SCHOOLING.map((item) => (
+              <option key={item} value={item}>{t(`dcpu.school.${item}`)}</option>
+            ))}
+          </SelectInput>
+        </Field>
+        <Field label={t('dcpu.health')}>
+          <TextInput value={health} onChange={(event) => setHealth(event.target.value)} />
+        </Field>
+      </div>
       <Field label={`${t('dcpu.note')} *`}>
         <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
@@ -404,10 +562,11 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
         </label>
         {again ? (
           <Field label={`${t('dcpu.next')} *`}>
-            <TextInput type="date" value={nextDate} onChange={(event) => setNextDate(event.target.value)} />
+            <TextInput type="date" value={nextDate} onChange={(event) => setChosen(event.target.value)} />
           </Field>
         ) : null}
       </div>
+      {again ? <p className="text-sm text-slate-600">{t('dcpu.schedule', { first: settings.visitDays, months: CLOSE_FOLLOW_UP_MONTHS, later: settings.visitDaysLater })}</p> : null}
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
       <Button className="justify-self-start" onClick={save}>
         {t('dcpu.save')}
@@ -466,8 +625,8 @@ export function AnswerForm({ childCase }: { childCase: ChildCase }) {
 
 export function CloseForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { closeCase, locale } = useStore()
-  const planned = nextVisitOn(childCase)
+  const { closeCase, locale, settings } = useStore()
+  const planned = nextVisitOn(childCase, settings)
   const open = childCase.recommendations.some((item) => !item.answer)
   const [reason, setReason] = useState<ClosureReason>('rehab_complete')
   const [note, setNote] = useState('')
@@ -476,6 +635,7 @@ export function CloseForm({ childCase }: { childCase: ChildCase }) {
       <p className="text-sm text-slate-700">{t('closure.help')}</p>
       {planned ? <Notice tone="warn">{t('closure.visitPlanned', { date: formatDate(planned, locale) })}</Notice> : null}
       {open ? <Notice tone="warn">{t('closure.recommendationOpen')}</Notice> : null}
+      {droppedOut(childCase) ? <Notice tone="warn">{t('closure.dropout')}</Notice> : null}
       <Field label={t('closure.reasonLabel')}>
         <SelectInput value={reason} onChange={(event) => setReason(event.target.value as ClosureReason)}>
           {CLOSURE_REASONS.map((item) => (
@@ -501,14 +661,16 @@ export function CompensationForm({ childCase }: { childCase: ChildCase }) {
   const [status, setStatus] = useState<CompensationStatus>(childCase.compensationStatus)
   const [amount, setAmount] = useState(childCase.compensation ? String(childCase.compensation) : '')
   const [noticeNo, setNoticeNo] = useState(childCase.compensationNotice.no)
-  const [noticeDate, setNoticeDate] = useState(childCase.compensationNotice.date)
+  const [noticeDate, setNoticeDate] = useState(childCase.compensationNotice.date || todayISO())
   const value = Number(amount || 0)
   const due = status !== 'not_due'
+  // Today is only a suggestion: without a notice, no notice date is saved.
+  const noticeOn = noticeNo.trim() || childCase.compensationNotice.date ? noticeDate : ''
   const unchanged =
     status === childCase.compensationStatus &&
     value === childCase.compensation &&
     noticeNo.trim() === childCase.compensationNotice.no &&
-    noticeDate === childCase.compensationNotice.date
+    noticeOn === childCase.compensationNotice.date
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -538,7 +700,7 @@ export function CompensationForm({ childCase }: { childCase: ChildCase }) {
       <Button
         className="justify-self-start"
         disabled={unchanged || (due && !value)}
-        onClick={() => setCompensation(childCase.id, status, value, { no: noticeNo.trim(), date: noticeDate })}
+        onClick={() => setCompensation(childCase.id, status, value, { no: noticeNo.trim(), date: noticeOn })}
       >
         {t('compStatus.save')}
       </Button>
@@ -546,9 +708,11 @@ export function CompensationForm({ childCase }: { childCase: ChildCase }) {
   )
 }
 
-export function LegalForm({ childCase }: { childCase: ChildCase }) {
+/** The FIR and the court case. The portal shows each as a form of its own; the phone shows both together. */
+export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'fir' | 'court' }) {
   const { t } = useTranslation()
-  const { user, locale, setProsecution, addLegalEvent, saveLaw } = useStore()
+  const { user, locale, setProsecution, addLegalEvent, saveLaw, saveFir } = useStore()
+  const [fir, setFir] = useState({ no: childCase.firNo, file: childCase.firFileName })
   const [law, setLaw] = useState({ sections: childCase.lawSections, other: childCase.otherLaws })
   const [stage, setStage] = useState<ProsecutionStage>(childCase.prosecutionStage)
   const blank = { title: '', detail: '', date: todayISO(), actId: childCase.acts[0] ?? 'clpra', fileName: '' }
@@ -556,75 +720,111 @@ export function LegalForm({ childCase }: { childCase: ChildCase }) {
   if (!user) return null
   return (
     <div className="grid gap-4">
-      {canUpdateProsecution(user, childCase) ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <Field label={t('prosecution.update')}>
-              <SelectInput value={stage} onChange={(event) => setStage(event.target.value as ProsecutionStage)}>
-                {PROSECUTION_ORDER.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`prosecution.${item}`)}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-          </div>
-          <Button disabled={stage === childCase.prosecutionStage} onClick={() => setProsecution(childCase.id, stage)}>
-            {t('step.saveStage')}
-          </Button>
-        </div>
+      {part === 'fir' ? (
+        <Fold title={t('legal.intake')} note={[childCase.employerName, pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi)].filter(Boolean).join(' · ')}>
+          <DetailGrid
+            rows={[
+              [t('case.rescueDate'), [formatDate(childCase.rescueDate, locale), childCase.profile.rescueTime].filter(Boolean).join(' · ')],
+              [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi)],
+              [t('case.block'), placeName('block', childCase.blockId, locale) || t('common.none')],
+              [t('case.station'), placeName('station', childCase.stationId, locale) || t('common.none')],
+              [t('case.employer'), childCase.employerName || t('common.none')],
+              [t('case.work'), pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi)],
+              [t('case.agency'), agencyNames(childCase.rescueAgencies, t)],
+              [t('case.acts'), acts.filter((act) => childCase.acts.includes(act.id)).map((act) => pickText(locale, act.name, act.nameHi)).join(', ') || t('common.none')],
+              [t('form.remark'), childCase.profile.legalRemark || t('common.none')],
+            ]}
+          />
+        </Fold>
       ) : null}
-      <Fold title={t('form.sectionsTitle')} note={childCase.lawSections || t('common.notRecorded')}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t('relief.ipc')}>
-            <TextInput value={law.sections} onChange={(event) => setLaw({ ...law, sections: event.target.value })} />
-          </Field>
-          <Field label={t('relief.otherLaws')}>
-            <TextInput value={law.other} onChange={(event) => setLaw({ ...law, other: event.target.value })} />
-          </Field>
-        </div>
-        <Button
-          className="justify-self-start"
-          disabled={law.sections === childCase.lawSections && law.other === childCase.otherLaws}
-          onClick={() => saveLaw(childCase.id, law.sections.trim(), law.other.trim())}
-        >
-          {t('common.save')}
-        </Button>
-      </Fold>
-      <Fold title={t('legal.add')} open={!canUpdateProsecution(user, childCase)}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={`${t('legal.eventTitle')} *`}>
-            <TextInput value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
-          </Field>
-          <Field label={t('legal.date')}>
-            <TextInput type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
-          </Field>
-          <Field label={t('legal.act')}>
-            <SelectInput value={form.actId} onChange={(event) => setForm({ ...form, actId: event.target.value })}>
-              {acts.map((act) => (
-                <option key={act.id} value={act.id}>
-                  {pickText(locale, act.name, act.nameHi)}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-          <FileField label={t('legal.file')} hint={t('files.hint')} action={t('files.choose')} value={form.fileName} onPick={(fileName) => setForm({ ...form, fileName })} />
-        </div>
-        <Field label={t('legal.detail')}>
-          <TextArea value={form.detail} onChange={(event) => setForm({ ...form, detail: event.target.value })} />
-        </Field>
-        <Button
-          className="justify-self-start"
-          disabled={!form.title.trim()}
-          onClick={() => {
-            const title = form.title.trim()
-            const detail = form.detail.trim()
-            if (addLegalEvent(childCase.id, { ...form, title, titleHi: title, detail, detailHi: detail })) setForm(blank)
-          }}
-        >
-          {t('legal.save')}
-        </Button>
-      </Fold>
+      {part !== 'court' ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={`${t('case.fir')} *`}>
+              <TextInput value={fir.no} onChange={(event) => setFir({ ...fir, no: event.target.value })} />
+            </Field>
+            <FileField label={t('files.fir')} hint={t('files.hint')} action={t('files.choose')} value={fir.file} onPick={(file) => setFir({ ...fir, file })} />
+            <Button
+              className="justify-self-start"
+              disabled={!fir.no.trim() || (fir.no.trim() === childCase.firNo && fir.file === childCase.firFileName)}
+              onClick={() => {
+                if (saveFir(childCase.id, fir.no, fir.file) && stage === 'not_started') setStage('fir')
+              }}
+            >
+              {t('legal.saveFir')}
+            </Button>
+          </div>
+          <Fold title={t('form.sectionsTitle')} note={childCase.lawSections || t('common.notRecorded')}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SectionsInput label={t('relief.ipc')} placeholder={t('form.ipcExample')} common={COMMON_PENAL} value={law.sections} onChange={(sections) => setLaw((now) => ({ ...now, sections }))} />
+              <SectionsInput label={t('relief.otherLaws')} placeholder={t('form.otherExample')} common={COMMON_OTHER} value={law.other} onChange={(other) => setLaw((now) => ({ ...now, other }))} />
+            </div>
+            <Button
+              className="justify-self-start"
+              disabled={law.sections === childCase.lawSections && law.other === childCase.otherLaws}
+              onClick={() => saveLaw(childCase.id, law.sections.trim(), law.other.trim())}
+            >
+              {t('common.save')}
+            </Button>
+          </Fold>
+        </>
+      ) : null}
+      {part !== 'fir' ? (
+        <>
+          {canUpdateProsecution(user, childCase) ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-56 flex-1">
+                <Field label={t('prosecution.update')}>
+                  <SelectInput value={stage} onChange={(event) => setStage(event.target.value as ProsecutionStage)}>
+                    {PROSECUTION_ORDER.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`prosecution.${item}`)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </Field>
+              </div>
+              <Button disabled={stage === childCase.prosecutionStage} onClick={() => setProsecution(childCase.id, stage)}>
+                {t('step.saveStage')}
+              </Button>
+            </div>
+          ) : null}
+          <Fold title={t('legal.add')} open={!canUpdateProsecution(user, childCase)}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={`${t('legal.eventTitle')} *`}>
+                <TextInput value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+              </Field>
+              <Field label={t('legal.date')}>
+                <TextInput type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
+              </Field>
+              <Field label={t('legal.act')}>
+                <SelectInput value={form.actId} onChange={(event) => setForm({ ...form, actId: event.target.value })}>
+                  {acts.map((act) => (
+                    <option key={act.id} value={act.id}>
+                      {pickText(locale, act.name, act.nameHi)}
+                    </option>
+                  ))}
+                </SelectInput>
+              </Field>
+              <FileField label={t('legal.file')} hint={t('files.hint')} action={t('files.choose')} value={form.fileName} onPick={(fileName) => setForm({ ...form, fileName })} />
+            </div>
+            <Field label={t('legal.detail')}>
+              <TextArea value={form.detail} onChange={(event) => setForm({ ...form, detail: event.target.value })} />
+            </Field>
+            <Button
+              className="justify-self-start"
+              disabled={!form.title.trim()}
+              onClick={() => {
+                const title = form.title.trim()
+                const detail = form.detail.trim()
+                if (addLegalEvent(childCase.id, { ...form, title, titleHi: title, detail, detailHi: detail })) setForm(blank)
+              }}
+            >
+              {t('legal.save')}
+            </Button>
+          </Fold>
+        </>
+      ) : null}
     </div>
   )
 }

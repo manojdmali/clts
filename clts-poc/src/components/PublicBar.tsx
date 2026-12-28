@@ -7,6 +7,7 @@ import { pickText } from '../lib/format.ts'
 import cmsJson from '../data/cms.json'
 import type { CmsData } from '../store/types.ts'
 import { BrandLogo } from './Brand.tsx'
+import { FONT_STEPS, useFontSize } from '../lib/fontSize.ts'
 
 const cms = cmsJson as CmsData
 
@@ -15,14 +16,7 @@ const links = [
   ['/about', 'cms.navAbout'],
   ['/resources', 'cms.resources'],
   ['/tenders', 'cms.tenders'],
-  ['/gallery', 'cms.gallery'],
   ['/contact', 'cms.navContact'],
-] as const
-
-const fontSteps = [
-  { id: 's', size: 15, label: '-A' },
-  { id: 'm', size: 16, label: 'A' },
-  { id: 'l', size: 18, label: 'A+' },
 ] as const
 
 export function ContrastToggle() {
@@ -46,22 +40,18 @@ export function ContrastToggle() {
 
 export function FontSize() {
   const { t } = useTranslation()
-  const [size, setSize] = useState(() => Number(localStorage.getItem('clts-font') || 16))
-  useEffect(() => {
-    document.documentElement.style.fontSize = `${size}px`
-    localStorage.setItem('clts-font', String(size))
-  }, [size])
+  const [step, setStep] = useFontSize()
   return (
     <div className="flex items-center gap-1" role="group" aria-label={t('cms.font')}>
       <span className="mr-1 text-sm font-semibold">{t('cms.font')}</span>
-      {fontSteps.map((step) => (
+      {FONT_STEPS.map((item) => (
         <button
-          key={step.id}
+          key={item.id}
           type="button"
-          className={`min-h-10 min-w-10 cursor-pointer rounded-lg border border-slate-300 px-2 font-semibold ${size === step.size ? 'border-brand-700 bg-brand-700 text-white' : 'bg-white'}`}
-          onClick={() => setSize(step.size)}
+          className={`min-h-10 min-w-10 cursor-pointer rounded-lg border border-slate-300 px-2 font-semibold ${step === item.id ? 'border-brand-700 bg-brand-700 text-white' : 'bg-white'}`}
+          onClick={() => setStep(item.id)}
         >
-          {step.label}
+          {item.label}
         </button>
       ))}
     </div>

@@ -14,7 +14,7 @@ import type { RoleId } from '../../store/types.ts'
 import { slaOf, slaRank } from '../../store/sla.ts'
 import { ResponsibleList, SlaCell } from '../../components/Sla.tsx'
 import { childLabel, districtLabel } from '../../components/caseUi.tsx'
-import { JOURNEY, isLate, journeyStep, visitDue, type JourneyStep } from '../../store/workflow.ts'
+import { JOURNEY, isLate, journeyStep, visitDue, type JourneyStep, livesIn } from '../../store/workflow.ts'
 import { auditText } from '../audit/AuditPage.tsx'
 import { PhoneViewLink } from '../field/PhoneView.tsx'
 import { ROLES } from './roles.ts'
@@ -56,7 +56,7 @@ export function AdminHome() {
 
   const steps = JOURNEY.map((key) => {
     const rows = cases.filter((item) => journeyStep(item) === key)
-    return { key, count: rows.length, late: rows.filter((item) => isLate(item, settings)).length, visits: rows.filter((item) => visitDue(item)).length }
+    return { key, count: rows.length, late: rows.filter((item) => isLate(item, settings)).length, visits: rows.filter((item) => visitDue(item, settings)).length }
   })
   const late = steps.reduce((sum, item) => sum + item.late, 0)
   const closed = steps.find((item) => item.key === 'closed')?.count ?? 0
@@ -71,7 +71,7 @@ export function AdminHome() {
   const loads = officerLoads(user, users, cases, settings)
   const covered = (role: RoleId) => new Set(active.filter((item) => item.role === role).map((item) => item.districtId)).size
   // An institution that has children but nobody to write their notes.
-  const unattended = [...new Set(cases.filter((item) => item.status !== 'closed' && item.cwc?.placement === 'cci').map((item) => item.cwc?.institutionId ?? ''))].filter(
+  const unattended = [...new Set(cases.filter((item) => item.status !== 'closed' && livesIn(item)).map(livesIn))].filter(
     (id) => id && !active.some((item) => item.role === 'cci' && item.institutionId === id),
   )
   const backupOld = !settings.lastBackupAt || hoursSince(settings.lastBackupAt) > 7 * 24
@@ -82,10 +82,10 @@ export function AdminHome() {
     if (when) todo.push(item)
   }
   const past = count('cwc_overdue')
-  const stuck = count('step_late')
+  const stuck = count('step_late') + count('sir_late') + count('order_late')
   add(past, { key: 'past', tone: 'danger', title: t('ov.past', { count: past }), why: t('ov.pastWhy'), to: '/app/alerts?kind=cwc_overdue', action: t('ov.seeChildren') })
   add(gapChildren, { key: 'gap', tone: 'danger', title: t('ov.gap', { count: gapChildren }), why: t('ov.gapWhy', { count: gaps.length }), to: '/app/officers', action: t('ov.seeDistricts') })
-  add(stuck, { key: 'stuck', tone: 'danger', title: t('ov.stuck', { count: stuck }), why: t('ov.stuckWhy'), to: '/app/alerts?kind=step_late', action: t('ov.seeChildren') })
+  add(stuck, { key: 'stuck', tone: 'danger', title: t('ov.stuck', { count: stuck }), why: t('ov.stuckWhy'), to: '/app/alerts', action: t('ov.seeChildren') })
   add(unattended.length, { key: 'cci', tone: 'warn', title: t('ov.institution', { count: unattended.length }), why: unattended.slice(0, 3).map((id) => institutionLabel(id, locale)).join(', '), to: '/app/users?role=cci', action: t('ov.openUsers') })
   add(fieldQueue.length, { key: 'outbox', tone: 'warn', title: t('ov.outbox', { count: fieldQueue.length }), why: t('ov.outboxWhy'), to: '/app/users?role=leo', action: t('ov.openUsers') })
   add(temp, { key: 'temp', tone: 'info', title: t('ov.temp', { count: temp }), why: t('ov.tempWhy'), to: '/app/users?state=temp', action: t('ov.openUsers') })
@@ -98,8 +98,6 @@ export function AdminHome() {
   }
   const limits = [
     ['leo', settings.stepDays.leo],
-    ['ls', settings.stepDays.ls],
-    ['cwc', settings.stepDays.cwc],
   ] as const
 
   return (
@@ -301,8 +299,11 @@ export function AdminHome() {
           <dl className="grid text-sm">
             {[
               ...limits.map(([key, days]) => [t(`roles.${key}`), t('ov.days', { count: days })]),
+              [t('sla.clock.sir'), t('ov.days', { count: settings.stepDays.cwc })],
+              [t('sla.clock.order'), t('ov.months', { count: settings.orderMonths })],
               [t('ov.departments'), t('ov.days', { count: settings.stepDays.departments })],
               [t('ov.visitEvery'), t('ov.days', { count: settings.visitDays })],
+              [t('ov.visitLater'), t('ov.days', { count: settings.visitDaysLater })],
               [t('ov.careEvery'), t('ov.days', { count: settings.careNoteDays })],
               [t('ov.backup'), settings.lastBackupAt ? formatDateTime(settings.lastBackupAt, locale) : t('ov.never')],
             ].map(([label, value]) => (

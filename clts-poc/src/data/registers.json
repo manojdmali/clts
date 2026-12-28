@@ -63,7 +63,8 @@
       "focusHi": "बचाव सहायता और परिवार को सौंपना",
       "contact": "Coordinator, Gaya",
       "phone": "XXXXXX4120",
-      "rescues": 46
+      "rescues": 46,
+      "caseIds": ["case-savita"]
     },
     {
       "id": "ngo-02",
@@ -74,7 +75,8 @@
       "focusHi": "आश्रय, परामर्श और ब्रिज स्कूल",
       "contact": "Programme lead, Patna",
       "phone": "XXXXXX1771",
-      "rescues": 118
+      "rescues": 118,
+      "caseIds": ["case-lakshmi"]
     },
     {
       "id": "ngo-03",
@@ -85,7 +87,8 @@
       "focusHi": "सीमा-पार तस्करी पर निगरानी",
       "contact": "Field officer, Sitamarhi",
       "phone": "XXXXXX9203",
-      "rescues": 31
+      "rescues": 31,
+      "caseIds": ["case-legacy-bittu"]
     }
   ],
   "mukhias": [

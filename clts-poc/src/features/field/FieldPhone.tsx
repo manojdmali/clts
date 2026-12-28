@@ -27,18 +27,22 @@ import {
   WifiOff,
 } from 'lucide-react'
 import mobileConfig from '../../data/mobile-app.json'
-import { districts } from '../../data/masters.ts'
-import { agencies } from '../../data/memoScan.ts'
-import { formatDate, formatDateTime, hoursSince, pickText, todayISO } from '../../lib/format.ts'
+import { placeId, districts } from '../../data/masters.ts'
+import { MultiPills } from '../../components/Pills.tsx'
+import { agencies, religions } from '../../data/memoScan.ts'
+import { ageFromDob, formatDate, formatDateTime, hoursSince, pickText, timeNow, todayISO } from '../../lib/format.ts'
 import { findEarlier } from '../../lib/repeat.ts'
 import { getPosition, watermarkPhoto, type Position } from '../../lib/fieldDevice.ts'
 import { alertsFor } from '../../store/alerts.ts'
-import { CWC_OUTCOMES, sirProgress, finalOrderFor, type CwcOutcome } from '../../store/records.ts'
+import { CWC_OUTCOMES, sirFiled, sirProgress, finalOrderFor, type CwcOutcome } from '../../store/records.ts'
 import { useStore } from '../../store/Store.tsx'
-import { caseView, canApproveCard, canCwc, canVerify, canViewCase, daysAtStep, holderOf, isLate, stepLimit, nextStepKey, roleDuties, workQueue } from '../../store/workflow.ts'
+import { caseView, canApproveCard, canCwc, canViewCase, daysOnClock, holderOf, isLate, stepLimit, livesIn, newestFirst, nextStepKey, roleDuties, workQueue } from '../../store/workflow.ts'
 import type { ChildCase, Gender, RescueAgency } from '../../store/types.ts'
-import { PHASES, TransferNote, StatusPill, childLabel, demoPortrait, districtLabel, phaseState } from '../../components/caseUi.tsx'
-import { AnswerForm, BenefitsForm, CareForm, FollowUpForm, InstitutionSelect } from '../cases/DutyForms.tsx'
+import { BirthDateInput } from '../../components/BirthDateInput.tsx'
+import { PHASE_COLOR, ReRescueTag, TransferNote, StatusPill, childLabel, demoPortrait, districtLabel } from '../../components/caseUi.tsx'
+import { AdmissionForm, AnswerForm, BenefitsForm, CareForm, CompensationForm, FailureForm, FollowUpForm, InstitutionSelect, LegalForm, VerifyForm } from '../cases/DutyForms.tsx'
+import { SirPanel } from '../cases/RecordPanels.tsx'
+import { casePhases } from '../../store/phases.ts'
 import { HeadsUp, NotificationCard, notificationsSupported, useFieldNotifications } from './notifications.tsx'
 
 type Tab = 'home' | 'capture' | 'queue' | 'cases' | 'alerts'
@@ -87,6 +91,8 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   const [simOffline, setSimOffline] = useState(false)
   const [tab, setTab] = useState<Tab>('home')
   const [openCase, setOpenCase] = useState<string | null>(null)
+  /** The Cases tab shows every record; opened from the home screen it starts with the open work. */
+  const [onlyTodo, setOnlyTodo] = useState(false)
   const [syncing, setSyncing] = useState<{ done: number; total: number } | null>(null)
   const [synced, setSynced] = useState<string[]>([])
   const [clock, setClock] = useState(() => new Date())
@@ -96,6 +102,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   const alerts = useMemo(() => (user ? alertsFor(user, cases, store.settings) : []), [cases, store.settings, user])
 
   const queue = useMemo(() => (user ? workQueue(user, cases) : []), [cases, user])
+  const records = useMemo(() => (user ? cases.filter((item) => canViewCase(user, item)).sort(newestFirst) : []), [cases, user])
   const { banners, push, dismiss } = useFieldNotifications({ user, queue, alerts, locale })
   const pushRef = useRef(push)
   useEffect(() => {
@@ -156,8 +163,9 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
   const unseen = alerts.filter((item) => !seenAlerts.includes(item.id)).length
   const selected = openCase ? cases.find((item) => item.id === openCase && canViewCase(user, item)) : undefined
 
-  const go = (next: Tab) => {
+  const go = (next: Tab, todo = false) => {
     setOpenCase(null)
+    setOnlyTodo(todo)
     setTab(next)
   }
 
@@ -278,7 +286,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
               rows={queue}
               alertCount={unseen}
               online={online}
-              onGo={go}
+              onGo={(next) => go(next, next === 'cases')}
               onSync={startSync}
               onOpen={(id) => setOpenCase(id)}
             />
@@ -296,7 +304,7 @@ export function FieldPhone({ framed, onOpenFull, onAccount }: FieldPhoneProps) {
           ) : tab === 'alerts' ? (
             <AlertsScreen alerts={alerts} onOpen={(id) => setOpenCase(id)} />
           ) : (
-            <CasesScreen rows={queue} onOpen={(id) => setOpenCase(id)} />
+            <CasesScreen key={String(onlyTodo)} rows={records} todo={queue} onlyTodo={onlyTodo} onOpen={(id) => setOpenCase(id)} />
           )}
         </div>
 
@@ -361,7 +369,7 @@ function CaseRow({ childCase, onOpen }: { childCase: ChildCase; onOpen: (id: str
           {isLate(childCase, settings) ? (
             <span className="inline-flex items-center gap-1 font-semibold text-red-700">
               <Clock3 aria-hidden size={13} />
-              {t('work.late', { count: daysAtStep(childCase), limit: stepLimit(childCase, settings) })}
+              {t('work.late', { count: daysOnClock(childCase, settings), limit: stepLimit(childCase, settings) })}
             </span>
           ) : null}
         </span>
@@ -482,32 +490,45 @@ interface CaptureForm {
   name: string
   dob: string
   age: string
+  rescueDate: string
+  rescueTime: string
   gender: Gender | ''
+  religion: string
+  aadhaarLast4: string
+  /** The sub-district as typed. */
+  block: string
   rescuePlace: string
   employerName: string
   natureOfWork: string
-  rescueAgency: RescueAgency | ''
+  rescueAgencies: RescueAgency[]
   guardianName: string
   guardianPhone: string
+  noPhone: boolean
   note: string
 }
 
-const emptyCapture: CaptureForm = {
+const emptyCapture = (): CaptureForm => ({
   name: '',
   dob: '',
   age: '',
   gender: '',
+  religion: '',
+  aadhaarLast4: '',
+  block: '',
   rescuePlace: '',
   employerName: '',
   natureOfWork: '',
-  rescueAgency: '',
+  rescueAgencies: [],
   guardianName: '',
   guardianPhone: '',
+  noPhone: false,
   note: '',
-}
+  rescueDate: todayISO(),
+  rescueTime: timeNow(),
+})
 
 /** Fields whose message is filed under a shorter name. */
-const ERROR_KEY: Partial<Record<keyof CaptureForm, string>> = { employerName: 'employer', natureOfWork: 'work', rescueAgency: 'agency', guardianName: 'guardian' }
+const ERROR_KEY: Partial<Record<keyof CaptureForm, string>> = { employerName: 'employer', natureOfWork: 'work', rescueAgencies: 'agency', guardianName: 'guardian', block: 'block', guardianPhone: 'phone', noPhone: 'phone' }
 
 function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: string) => void }) {
   const { t } = useTranslation()
@@ -540,7 +561,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
   const duplicates = useMemo(
     () =>
       findEarlier(
-        { ...form, age: Number(form.age) || 0, rescueDate: todayISO(), districtId: user?.districtId ?? '', aadhaarLast4: '', profile: { fatherName: '', motherName: '' } },
+        { ...form, age: Number(form.age) || 0, districtId: user?.districtId ?? '', profile: { fatherName: '', motherName: '' } },
         cases,
       ),
     [cases, form, user?.districtId],
@@ -566,32 +587,54 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     }
   }
 
+  // The first screen asks about the child, the second about the rescue.
+  const lacking = (screen: number) => {
+    const age = Number(form.age)
+    return (
+      screen === 0
+        ? [
+            !form.name.trim() && 'name',
+            !(age > 0 && age < 18) && 'age',
+            !form.gender && 'gender',
+            !form.religion && 'religion',
+            Boolean(form.aadhaarLast4) && form.aadhaarLast4.length !== 4 && 'aadhaar',
+          ]
+        : [
+            !form.rescueDate && 'rescueDate',
+            !form.rescuePlace.trim() && 'rescuePlace',
+            !form.block.trim() && 'block',
+            !form.employerName.trim() && 'employer',
+            !form.natureOfWork.trim() && 'work',
+            form.rescueAgencies.length === 0 && 'agency',
+            !form.guardianName.trim() && 'guardian',
+            !form.noPhone && !/^\d{10}$/.test(form.guardianPhone) && 'phone',
+          ]
+    ).filter(Boolean) as string[]
+  }
+
   function save() {
     const age = Number(form.age)
-    const missing = [
-      !form.name.trim() && 'name',
-      !(age > 0 && age < 18) && 'age',
-      !form.gender && 'gender',
-      !form.rescueAgency && 'agency',
-      !form.rescuePlace.trim() && 'rescuePlace',
-      !form.employerName.trim() && 'employer',
-      !form.natureOfWork.trim() && 'work',
-      !form.guardianName.trim() && 'guardian',
-    ].filter(Boolean) as string[]
+    const missing = [...lacking(0), ...lacking(1)]
     setErrors(missing)
-    if (missing.length || !form.gender || !form.rescueAgency) return
+    if (missing.length || !form.gender) return
     const pos = position ?? { lat: 24.796, lng: 84.991, accuracy: 0, source: 'sample' as const }
     queueRescue({
       name: form.name.trim(),
       dob: form.dob,
       age,
+      rescueDate: form.rescueDate,
+      rescueTime: form.rescueTime,
       gender: form.gender,
       rescuePlace: form.rescuePlace.trim(),
       employerName: form.employerName.trim(),
       natureOfWork: form.natureOfWork.trim(),
-      rescueAgency: form.rescueAgency,
+      rescueAgencies: form.rescueAgencies,
       guardianName: form.guardianName.trim(),
-      guardianPhone: form.guardianPhone.trim(),
+      guardianPhone: form.noPhone ? '' : form.guardianPhone,
+      noPhone: form.noPhone,
+      religion: form.religion,
+      aadhaarLast4: form.aadhaarLast4,
+      blockId: placeId('block', user?.districtId ?? 'gaya', form.block),
       note: form.note.trim(),
       lat: pos.lat,
       lng: pos.lng,
@@ -599,7 +642,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
       gpsSource: pos.source,
       photoDataUrl: photo,
     })
-    setForm(emptyCapture)
+    setForm(emptyCapture())
     setPhoto('')
     setStep(0)
     onSaved(form.name.trim())
@@ -611,18 +654,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     ) : null
 
   function next() {
-    const age = Number(form.age)
-    const missing = (
-      step === 0
-        ? [!form.name.trim() && 'name', !(age > 0 && age < 18) && 'age', !form.gender && 'gender']
-        : [
-            !form.rescuePlace.trim() && 'rescuePlace',
-            !form.employerName.trim() && 'employer',
-            !form.natureOfWork.trim() && 'work',
-            !form.rescueAgency && 'agency',
-            !form.guardianName.trim() && 'guardian',
-          ]
-    ).filter(Boolean) as string[]
+    const missing = lacking(step)
     setErrors(missing)
     if (!missing.length) setStep((current) => current + 1)
   }
@@ -714,15 +746,21 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
           <input className={fieldInput} value={form.name} onChange={(e) => set('name', e.target.value)} autoComplete="off" />
           {err('name')}
         </label>
-        <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.dob')}</span>
-          <input className={fieldInput} type="date" value={form.dob} onChange={(e) => set('dob', e.target.value)} />
-        </label>
-        {duplicates[0] ? <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-950">{t('form.duplicate', { id: duplicates[0].childId })}</p> : null}
+        <BirthDateInput
+          big
+          label={t('case.dob')}
+          value={form.dob}
+          onChange={(dob) => {
+            // An age typed by hand stays until the date of birth is complete.
+            if (dob || form.dob) set('age', dob ? String(Math.max(0, ageFromDob(dob))) : '')
+            set('dob', dob)
+          }}
+        />
+        {duplicates[0] ? <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-950">{t('field.duplicate', { id: duplicates[0].childId })}</p> : null}
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block font-semibold">{t('case.age')} *</span>
-            <input className={fieldInput} inputMode="numeric" value={form.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 2))} />
+            <input className={`${fieldInput} read-only:bg-slate-100`} inputMode="numeric" readOnly={Boolean(form.dob)} value={form.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 2))} />
             {err('age')}
           </label>
           <label className="block">
@@ -737,14 +775,45 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
             </select>
             {err('gender')}
           </label>
+          <label className="block">
+            <span className="mb-1 block font-semibold">{t('case.religion')} *</span>
+            <select className={fieldInput} value={form.religion} onChange={(e) => set('religion', e.target.value)}>
+              <option value="">{t('common.select')}</option>
+              {[...religions, 'unknown'].map((item) => (
+                <option key={item} value={item}>{t(`religion.${item}`)}</option>
+              ))}
+            </select>
+            {err('religion')}
+          </label>
+          <label className="block">
+            <span className="mb-1 block font-semibold">{t('field.aadhaar')}</span>
+            <input className={fieldInput} inputMode="numeric" maxLength={4} value={form.aadhaarLast4} onChange={(e) => set('aadhaarLast4', e.target.value.replace(/\D/g, ''))} />
+            {err('aadhaar')}
+          </label>
         </div>
         </>
         ) : (
         <>
+        <div className="grid grid-cols-2 items-end gap-2">
+          <label className="block">
+            <span className="mb-1 block font-semibold">{t('case.rescueDate')} *</span>
+            <input className={fieldInput} type="date" value={form.rescueDate} onChange={(e) => set('rescueDate', e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block font-semibold">{t('field.rescueTime')}</span>
+            <input className={fieldInput} type="time" value={form.rescueTime} onChange={(e) => set('rescueTime', e.target.value)} />
+          </label>
+        </div>
+        {err('rescueDate')}
         <label className="block">
           <span className="mb-1 block font-semibold">{t('case.place')} *</span>
           <input className={fieldInput} value={form.rescuePlace} onChange={(e) => set('rescuePlace', e.target.value)} />
           {err('rescuePlace')}
+        </label>
+        <label className="block">
+          <span className="mb-1 block font-semibold">{t('case.block')} *</span>
+          <input className={fieldInput} value={form.block} onChange={(e) => set('block', e.target.value)} />
+          {err('block')}
         </label>
         <label className="block">
           <span className="mb-1 block font-semibold">{t('case.employer')} *</span>
@@ -756,27 +825,39 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
           <input className={fieldInput} value={form.natureOfWork} onChange={(e) => set('natureOfWork', e.target.value)} />
           {err('work')}
         </label>
-        <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.agency')} *</span>
-          <select className={fieldInput} value={form.rescueAgency} onChange={(e) => set('rescueAgency', e.target.value as RescueAgency)}>
-            <option value="">{t('common.select')}</option>
-            {agencies.map((a) => (
-              <option key={a} value={a}>
-                {t(`agency.${a}`)}
-              </option>
-            ))}
-          </select>
-          {err('agency')}
-        </label>
+        <MultiPills
+          label={`${t('case.agency')} *`}
+          hint={t('form.chooseAll')}
+          error={errors.includes('agency') ? t('errors.agency') : undefined}
+          value={form.rescueAgencies}
+          options={agencies}
+          text={(item) => t(`agency.${item}`)}
+          onChange={(value) => set('rescueAgencies', value)}
+        />
         <label className="block">
           <span className="mb-1 block font-semibold">{t('case.guardian')} *</span>
           <input className={fieldInput} value={form.guardianName} onChange={(e) => set('guardianName', e.target.value)} />
           {err('guardian')}
         </label>
-        <label className="block">
-          <span className="mb-1 block font-semibold">{t('case.phone')}</span>
-          <input className={fieldInput} inputMode="tel" value={form.guardianPhone} onChange={(e) => set('guardianPhone', e.target.value.replace(/[^\d+ ]/g, '').slice(0, 14))} />
-        </label>
+        <div className="grid gap-1">
+          <label className="block">
+            <span className="mb-1 block font-semibold">{form.noPhone ? t('case.phone') : `${t('case.phone')} *`}</span>
+            <input
+              className={`${fieldInput} disabled:bg-slate-200 disabled:text-slate-600`}
+              inputMode="tel"
+              maxLength={10}
+              disabled={form.noPhone}
+              placeholder={form.noPhone ? t('form.noPhoneShort') : undefined}
+              value={form.noPhone ? '' : form.guardianPhone}
+              onChange={(e) => set('guardianPhone', e.target.value.replace(/\D/g, ''))}
+            />
+            {err('phone')}
+          </label>
+          <label className="flex min-h-11 items-center gap-3 font-semibold">
+            <input type="checkbox" className="h-5 w-5" checked={form.noPhone} onChange={(e) => set('noPhone', e.target.checked)} />
+            {t('form.noPhone')}
+          </label>
+        </div>
         <label className="block">
           <span className="mb-1 block font-semibold">{t('field.note')}</span>
           <textarea className={`${fieldInput} min-h-20 py-2`} value={form.note} onChange={(e) => set('note', e.target.value)} />
@@ -888,15 +969,27 @@ function QueueScreen({ online, busy, onSync, onCapture }: { online: boolean; bus
   )
 }
 
-function CasesScreen({ rows, onOpen }: { rows: ChildCase[]; onOpen: (id: string) => void }) {
+function CasesScreen({ rows, todo, onlyTodo, onOpen }: { rows: ChildCase[]; todo: ChildCase[]; onlyTodo: boolean; onOpen: (id: string) => void }) {
   const { t } = useTranslation()
-  if (rows.length === 0) return <Nothing text={t('field.allDone')} />
+  const [only, setOnly] = useState(onlyTodo)
+  const shown = only ? todo : rows
   return (
-    <ul className={listBox}>
-      {rows.map((row) => (
-        <li key={row.id}><CaseRow childCase={row} onOpen={onOpen} /></li>
-      ))}
-    </ul>
+    <div className="grid content-start gap-3">
+      <div role="group" aria-label={t('field.show')} className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {[false, true].map((value) => (
+          <button key={String(value)} type="button" aria-pressed={only === value} onClick={() => setOnly(value)} className={`min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold ${only === value ? 'bg-ink text-white' : 'text-slate-700 active:bg-slate-100'}`}>
+            {t(value ? 'field.showTodo' : 'field.showAll', { count: value ? todo.length : rows.length })}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? <Nothing text={t('field.allDone')} /> : (
+        <ul className={listBox}>
+          {shown.map((row) => (
+            <li key={row.id}><CaseRow childCase={row} onOpen={onOpen} /></li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -948,12 +1041,13 @@ function AlertsScreen({ alerts, onOpen }: { alerts: ReturnType<typeof alertsFor>
 function PhoneOrder({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { locale, passCwcOrder, saveRecord, transferCase } = useStore()
-  const [producedOn, setProducedOn] = useState(childCase.referral.date)
+  const [producedOn, setProducedOn] = useState(todayISO())
   const [note, setNote] = useState('')
-  const [outcome, setOutcome] = useState<CwcOutcome>('family')
+  const home = livesIn(childCase)
+  const [outcome, setOutcome] = useState<CwcOutcome>(home ? 'cci' : 'family')
   const [transferTo, setTransferTo] = useState('')
   const [fit, setFit] = useState('')
-  const [institution, setInstitution] = useState('')
+  const [institution, setInstitution] = useState(home)
   const [orderDate, setOrderDate] = useState(todayISO())
   const [problem, setProblem] = useState('')
   const producedHours = childCase.producedOn ? Math.round(hoursSince(childCase.rescueDate) - hoursSince(childCase.producedOn)) : null
@@ -1021,6 +1115,7 @@ function PhoneOrder({ childCase }: { childCase: ChildCase }) {
       <button
         type="button"
         onClick={() => {
+          if (outcome !== 'transfer' && !sirFiled(childCase.sir)) return setProblem('cwc.needSir')
           if (!note.trim()) return setProblem('cwc.needNote')
           if (outcome === 'cci' && !institution) return setProblem('cwc.needInstitution')
           if (outcome === 'fit' && !fit.trim()) return setProblem('cwc.needFit')
@@ -1061,11 +1156,17 @@ function PhoneDuties({ childCase }: { childCase: ChildCase }) {
   const kinds = roleDuties(user, childCase).map((duty) => duty.kind)
   const seat = `${childCase.id}-${user.id}`
   const forms = [
+    { kind: 'verify', form: <VerifyForm childCase={childCase} /> },
+    { kind: 'admission', form: <AdmissionForm childCase={childCase} /> },
+    { kind: 'sir', form: <SirPanel childCase={childCase} /> },
+    { kind: 'failure', form: <FailureForm childCase={childCase} /> },
     { kind: 'answer', form: <AnswerForm childCase={childCase} /> },
     { kind: 'schemes', form: <BenefitsForm childCase={childCase} /> },
     { kind: 'care', form: <CareForm childCase={childCase} /> },
     { kind: 'followup', form: <FollowUpForm childCase={childCase} /> },
-  ].filter((item) => kinds.some((kind) => kind === item.kind) && !(item.kind === 'schemes' && user.role === 'ls'))
+    { kind: 'legal', form: <LegalForm childCase={childCase} /> },
+    { kind: 'compensation', form: <CompensationForm childCase={childCase} /> },
+  ].filter((item) => kinds.some((kind) => kind === item.kind) && !(item.kind === 'schemes' && user.role === 'ls') && !(item.kind === 'legal' && user.role !== 'ls'))
   return forms.map((item) => (
     <section key={`${seat}-${item.kind}`} className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3">
       <h3 className="font-semibold">{t(`step.do.${item.kind}`)}</h3>
@@ -1077,10 +1178,10 @@ function PhoneDuties({ childCase }: { childCase: ChildCase }) {
 function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull: (caseId: string) => void }) {
   const { t } = useTranslation()
   const store = useStore()
-  const { user, locale } = store
+  const { user, locale, settings } = store
   if (!user) return null
+  const phases = casePhases(childCase, settings)
   const holder = holderOf(childCase)
-  const verify = canVerify(user, childCase)
   const approve = canApproveCard(user, childCase)
   const order = canCwc(user, childCase)
   return (
@@ -1091,13 +1192,14 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
           <div className="min-w-0 text-sm">
             <StatusPill status={childCase.status} />
             <p className="mt-1 text-slate-700">{districtLabel(childCase.districtId, locale)}</p>
+            {holder ? <p className="text-slate-600">{t('step.whoOnly', { who: t(`step.who.${holder}`) })}</p> : null}
+            <ReRescueTag childCase={childCase} />
           </div>
         </div>
         <div className="mt-4 flex gap-1.5" aria-hidden="true">
-          {PHASES.map((phase, index) => {
-            const state = phaseState(index, childCase.status)
-            return <span key={phase[0]} className={`h-1.5 flex-1 rounded-full ${state === 'done' ? 'bg-brand-600' : state === 'now' ? 'bg-amber-500' : 'bg-slate-200'}`} />
-          })}
+          {phases.map(({ key, state }) => (
+            <span key={key} className={`h-1.5 flex-1 rounded-full ${PHASE_COLOR[state]}`} />
+          ))}
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
           <div>
@@ -1126,19 +1228,9 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
       {order ? <PhoneOrder childCase={childCase} /> : null}
       <PhoneDuties key={childCase.id} childCase={childCase} />
 
-      {verify || approve ? (
+      {approve ? (
         <div className="grid gap-2 rounded-2xl border-2 border-brand-600 bg-brand-50 p-3">
           <p className="font-semibold">{t('field.oneTap')}</p>
-          {verify ? (
-            <button
-              type="button"
-              onClick={() => store.verifyCase(childCase.id)}
-              className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 text-lg font-bold text-white"
-            >
-              <CircleCheck aria-hidden size={20} />
-              {t('case.verify')}
-            </button>
-          ) : null}
           {approve ? (
             <button
               type="button"
@@ -1157,18 +1249,15 @@ function CaseView({ childCase, onOpenFull }: { childCase: ChildCase; onOpenFull:
       <div className="rounded-2xl border border-slate-200 bg-white p-3">
         <p className="mb-2 font-semibold">{t('step.phases')}</p>
         <ol className="grid gap-1.5">
-          {PHASES.map((phase, index) => {
-            const state = phaseState(index, childCase.status)
-            return (
-              <li key={phase[0]} className="flex items-start gap-2 text-sm" aria-current={state === 'now' ? 'step' : undefined}>
-                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${state === 'done' ? 'bg-brand-600' : state === 'now' ? 'bg-brand-700 ring-4 ring-brand-100' : 'bg-slate-200'}`} />
-                <span className={state === 'now' ? 'font-bold' : state === 'done' ? '' : 'text-slate-600'}>
-                  {index + 1}. {t(`step.phase.${index + 1}`)}
-                  {state === 'now' && holder ? <span className="block text-xs font-semibold text-slate-600">{t('step.whoOnly', { who: t(`step.who.${holder}`) })}</span> : null}
-                </span>
-              </li>
-            )
-          })}
+          {phases.map(({ key, state }, index) => (
+            <li key={key} className="flex items-start gap-2 text-sm" aria-current={state === 'now' ? 'step' : undefined}>
+              <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${PHASE_COLOR[state]}`} />
+              <span className={state === 'now' ? 'font-bold' : state === 'done' ? '' : 'text-slate-600'}>
+                {index + 1}. {t(`phases.name.${key}`)}
+                {state === 'none' ? <span className="text-xs"> ({t('phases.state.none')})</span> : null}
+              </span>
+            </li>
+          ))}
         </ol>
       </div>
 

@@ -1,0 +1,19 @@
+# Serve the CLTS portal, the field app, and the guide from https://dev.famrut.com/clts-v4/
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /clts-v4/
+
+  RewriteRule ^guide/?$ guide/index.html [L]
+  RewriteRule ^guide/index\.html$ - [L]
+
+  RewriteRule ^mobile/index\.html$ - [L]
+  RewriteCond %{REQUEST_URI} ^/clts-v4/mobile/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^mobile/ mobile/index.html [L]
+
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . index.html [L]
+</IfModule>

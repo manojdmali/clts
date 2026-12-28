@@ -3,7 +3,9 @@ import i18n from '../i18n/index.ts'
 import { STORAGE_KEY, freshState, loadState, parsePersisted, readRaw, readSession, saveSession, saveState, sessionKeyOf } from './storage.ts'
 import { hydrateCase } from './hydrate.ts'
 import { DEMO_MODE } from '../lib/demo.ts'
-import { mergeRehab, nextChildId, patchCase, requireUser, withAudit } from './caseMutations.ts'
+import { placeChildId } from '../lib/childId.ts'
+import { sameChild } from '../lib/repeat.ts'
+import { mergeRehab, nextChildId, patchCase, requireUser, withAudit, withWorkLogs } from './caseMutations.ts'
 import type {
   AuditAction,
   Channel,
@@ -13,10 +15,13 @@ import type {
   ProsecutionStage,
   CciNote,
   CaseTransfer,
+  Admission,
   CwcOrder,
+  FailureCause,
   LegalEvent,
   Locale,
   Persisted,
+  ProductionOrder,
   QueuedRescue,
   RehabEntry,
   FollowUpVisit,
@@ -25,11 +30,13 @@ import type {
   User,
 } from './types.ts'
 import { dataScope } from '../app/access.ts'
+import { canLink } from './childWork.ts'
+import registers from '../data/registers.json'
 import { districtById } from '../data/masters.ts'
 import { readSettings } from './settings.ts'
-import { todayISO } from '../lib/format.ts'
-import { canAnswer, canCwc, canForward, canRecommend, canReintegration, canAddCciNote, registrationReady } from './workflow.ts'
-import { COMPENSATION_SCHEME, blankProduction, blankProfile, blankRelief, blankSir } from './records.ts'
+import { timeNow, todayISO } from '../lib/format.ts'
+import { canAddCciNote, canAddLegal, canAnswer, canCwc, canForward, canRecommend, canReintegration, canReviewFailure, canVerify, isProvisional, livesIn, needsAdmission, registrationReady, stageAfterOrder } from './workflow.ts'
+import { blankProduction, blankProfile, blankRelief, blankSir, sirFiled } from './records.ts'
 
 export interface Flash {
   key: string
@@ -38,7 +45,7 @@ export interface Flash {
 
 interface NewCaseInput {
   draft: boolean
-  /** Also send the finished registration to the labour superintendent. */
+  /** Also send the finished registration to the committee and the labour superintendent. */
   send?: boolean
   fields: Omit<
     ChildCase,
@@ -53,10 +60,15 @@ interface NewCaseInput {
     | 'closure'
     | 'legalEvents'
     | 'cwc'
+    | 'admission'
+    | 'failureReview'
     | 'rehab'
     | 'cciNotes'
     | 'followUps'
     | 'recommendations'
+    | 'workLog'
+    | 'changes'
+    | 'links'
     | 'demoLead'
     | 'createdBy'
     | 'updatedAt'
@@ -107,8 +119,11 @@ interface StoreValue {
   clearFlash: () => void
   saveCase: (input: NewCaseInput, existingId?: string) => ChildCase | null
   forwardCase: (id: string) => boolean
-  returnCase: (id: string, reason: string) => boolean
-  verifyCase: (id: string) => boolean
+  /** The committee verifies the record with the child before it: production and interim order in one step. */
+  verifyCase: (id: string, producedOn: string, production: ProductionOrder) => boolean
+  admitChild: (id: string, admission: Pick<Admission, 'date' | 'health' | 'nutrition' | 'plan'>) => boolean
+  reviewFailure: (id: string, cause: FailureCause, note: string) => boolean
+  saveFir: (id: string, firNo: string, firFileName: string) => boolean
   passCwcOrder: (id: string, order: Omit<CwcOrder, 'cardApproved'>) => boolean
   /** Hands the case to another district's committee, which then makes its own inquiry and order. */
   transferCase: (id: string, transfer: Omit<CaseTransfer, 'fromDistrictId' | 'byUserId'>) => boolean
@@ -128,6 +143,8 @@ interface StoreValue {
   saveRecord: <K extends RecordSection>(id: string, section: K, value: ChildCase[K], producedOn?: string) => boolean
   /** Sections and other laws applied, updated as the police add them. */
   saveLaw: (id: string, lawSections: string, otherLaws: string) => boolean
+  /** Links a middleman or an NGO of the registers to the child, or removes the link. */
+  setLink: (id: string, entryId: string, linked: boolean) => boolean
   queueRescue: (item: Omit<QueuedRescue, 'id' | 'capturedAt'>) => void
   discardQueued: (id: string) => void
   /** Turns every queued capture into a draft case. Returns the new Child IDs. */
@@ -155,15 +172,23 @@ function losesLastAdmin(users: User[], next: User) {
 
 function boot(channel: Channel): Persisted {
   const loaded = loadState(channel)
-  return { ...loaded, cases: loaded.cases.map((item) => hydrateCase(item)) }
+  return withWorkLogs({ ...loaded, cases: loaded.cases.map((item) => hydrateCase(item)) })
 }
 
 const FIR_TITLE = 'FIR registered'
 
-/** Keeps the FIR entry in the legal record in step with the FIR number on the registration. */
+/** A child rescued again keeps the first Child ID. An unlinked draft gets a new one, and place codes follow the form until the record is sent. */
+function childIdFor(existing: ChildCase, fields: NewCaseInput['fields'], cases: ChildCase[]) {
+  const earlier = fields.profile.previousChildId
+  if (earlier) return earlier
+  if (existing.profile.previousChildId) return nextChildId(cases, fields.districtId, fields.blockId)
+  return existing.status === 'draft' ? placeChildId(existing.childId, fields.districtId, fields.blockId) : existing.childId
+}
+
+/** Keeps the FIR entry in the legal record in step with the FIR number. */
 function firRecord(
   before: Pick<ChildCase, 'firNo' | 'prosecutionStage' | 'legalEvents'>,
-  fields: NewCaseInput['fields'],
+  fields: Pick<NewCaseInput['fields'], 'firNo' | 'firFileName' | 'rescueDate' | 'acts'>,
 ): Pick<ChildCase, 'prosecutionStage' | 'legalEvents'> {
   const { firNo } = fields
   const entry = before.legalEvents.find((event) => event.title === FIR_TITLE)
@@ -215,7 +240,8 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
     const incoming = parsePersisted(raw)
     if (!incoming) return live.current
     lastRaw.current = raw
-    return { ...incoming, session: live.current.session }
+    // Another tab, or this browser before an update, may have saved records of an older shape.
+    return { ...incoming, cases: incoming.cases.map((item) => hydrateCase(item)), session: live.current.session }
   }, [])
 
   /** Every change starts from the newest records and is saved at once, so open tabs cannot undo each other. */
@@ -396,7 +422,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           const merged = backup.users.map((item) => ({ ...item, password: current.users.find((known) => known.id === item.id)?.password ?? '' }))
           const me = current.users.find((item) => item.id === user.id) ?? user
           const accounts = merged.some((item) => item.id === me.id) ? merged.map((item) => (item.id === me.id ? me : item)) : [...merged, me]
-          const next: Persisted = { ...backup, cases: backup.cases.map((item) => hydrateCase(item)), users: accounts, locale: current.locale, session: current.session }
+          const next: Persisted = withWorkLogs({ ...backup, cases: backup.cases.map((item) => hydrateCase(item)), users: accounts, locale: current.locale, session: current.session })
           return audit(next, user, 'settings', 'audit.restored', {}, '')
         }, { key: 'flash.restored', tone: 'ok' })
         return true
@@ -453,7 +479,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         const actor = user
         commit((current) => {
           // Only the records go back to the start. Accounts, settings and the sign-in stay as they are.
-          const next: Persisted = { ...freshState(locale), users: current.users, settings: current.settings, session: current.session }
+          const next: Persisted = withWorkLogs({ ...freshState(locale), users: current.users, settings: current.settings, session: current.session })
           if (!actor) return next
           return audit(next, actor, 'reset', 'audit.reset', {})
         }, { key: 'flash.reset', tone: 'ok' })
@@ -463,12 +489,14 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         const now = new Date().toISOString()
         if (existingId) {
           const existing = state.cases.find((item) => item.id === existingId)
-          if (!existing) return null
+          if (!existing || existing.locked) return null
           const next: ChildCase = hydrateCase({
             ...existing,
             ...input.fields,
             ...firRecord(existing, input.fields),
-            status: input.draft ? 'draft' : 'registered',
+            childId: childIdFor(existing, input.fields, state.cases),
+            // A provisional record stays with the committee while its details are completed or corrected.
+            status: isProvisional(existing) ? existing.status : input.draft ? 'draft' : 'registered',
             locked: false,
             updatedAt: now,
           })
@@ -480,16 +508,16 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
                 user,
                 'edit',
                 input.draft ? 'audit.draft' : existing.status === 'draft' ? 'audit.created' : 'audit.edited',
-                { childId: existing.childId },
+                { childId: next.childId },
                 existingId,
               )
               if (!sent) return saved
               return audit(
-                patchCase(saved, existingId, (item) => ({ ...item, status: 'forwarded_locked', locked: true })),
+                patchCase(saved, existingId, (item) => ({ ...item, status: 'forwarded_locked' })),
                 user,
                 'lock',
                 'audit.locked',
-                { childId: existing.childId },
+                { childId: next.childId },
                 existingId,
               )
             },
@@ -500,7 +528,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           )
           return next
         }
-        const childId = nextChildId(state.cases)
+        const childId = input.fields.profile.previousChildId || nextChildId(state.cases, input.fields.districtId, input.fields.blockId)
         const created: ChildCase = hydrateCase({
           ...input.fields,
           id: `case-${crypto.randomUUID()}`,
@@ -515,10 +543,15 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           compensationNotice: { no: '', date: '' },
           closure: null,
           cwc: null,
+          admission: null,
+          failureReview: null,
           rehab: [],
           cciNotes: [],
           followUps: [],
           recommendations: [],
+          workLog: [],
+          changes: [],
+          links: [],
           demoLead: false,
           createdBy: user.id,
           updatedAt: now,
@@ -551,7 +584,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
               patchCase(current, id, (item) => ({
                 ...item,
                 status: 'forwarded_locked',
-                locked: true,
+                returnReason: '',
                 updatedAt: new Date().toISOString(),
               })),
               user,
@@ -564,44 +597,14 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         )
         return true
       },
-      returnCase: (id, reason) => {
-        if (!user || !reason.trim()) return false
+      verifyCase: (id, producedOn, production) => {
         const childCase = state.cases.find((item) => item.id === id)
-        if (!childCase || childCase.status !== 'forwarded_locked') return false
+        if (!user || !childCase || !canVerify(user, childCase) || !producedOn || !production.interimOrder) return false
+        if (production.interimOrder === 'cci_interim' && !production.institutionId) return false
         commit(
           (current) =>
             audit(
-              patchCase(current, id, (item) => ({
-                ...item,
-                status: 'registered',
-                locked: false,
-                returnReason: reason.trim(),
-                updatedAt: new Date().toISOString(),
-              })),
-              user,
-              'return',
-              'audit.returned',
-              { childId: childCase.childId },
-              id,
-            ),
-          { key: 'flash.returned', tone: 'warn' },
-        )
-        return true
-      },
-      verifyCase: (id) => {
-        if (!user) return false
-        const childCase = state.cases.find((item) => item.id === id)
-        if (!childCase || childCase.status !== 'forwarded_locked') return false
-        commit(
-          (current) =>
-            audit(
-              patchCase(current, id, (item) => ({
-                ...item,
-                status: 'ls_verified',
-                locked: true,
-                returnReason: '',
-                updatedAt: new Date().toISOString(),
-              })),
+              patchCase(current, id, (item) => ({ ...item, status: 'ls_verified', returnReason: '', producedOn, production, updatedAt: new Date().toISOString() })),
               user,
               'verify',
               'audit.verified',
@@ -612,22 +615,74 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         )
         return true
       },
+      admitChild: (id, admission) => {
+        const childCase = state.cases.find((item) => item.id === id)
+        if (!user || !childCase || !canAddCciNote(user, childCase) || !needsAdmission(childCase) || !admission.date || !admission.health.trim() || !admission.plan.trim()) return false
+        commit(
+          (current) =>
+            audit(
+              patchCase(current, id, (item) => ({ ...item, admission: { ...admission, institutionId: livesIn(item), byUserId: user.id }, updatedAt: new Date().toISOString() })),
+              user,
+              'cci',
+              'audit.admission',
+              { childId: childCase.childId },
+              id,
+            ),
+          { key: 'flash.admission', tone: 'ok' },
+        )
+        return true
+      },
+      reviewFailure: (id, cause, note) => {
+        const childCase = state.cases.find((item) => item.id === id)
+        if (!user || !childCase || !canReviewFailure(user, childCase) || !note.trim()) return false
+        commit(
+          (current) =>
+            audit(
+              patchCase(current, id, (item) => ({ ...item, failureReview: { cause, note: note.trim(), date: todayISO(), byUserId: user.id }, updatedAt: new Date().toISOString() })),
+              user,
+              'reintegration',
+              'audit.failure',
+              { childId: childCase.childId },
+              id,
+            ),
+          { key: 'flash.recordSaved', tone: 'ok' },
+        )
+        return true
+      },
+      saveFir: (id, firNo, firFileName) => {
+        const childCase = state.cases.find((item) => item.id === id)
+        if (!user || !childCase || !canAddLegal(user, childCase) || !firNo.trim()) return false
+        commit(
+          (current) =>
+            audit(
+              patchCase(current, id, (item) => {
+                const fields = { firNo: firNo.trim(), firFileName, rescueDate: todayISO(), acts: item.acts }
+                return { ...item, firNo: fields.firNo, firFileName, ...firRecord(item, fields), updatedAt: new Date().toISOString() }
+              }),
+              user,
+              'legal',
+              'audit.fir',
+              { childId: childCase.childId, no: firNo.trim() },
+              id,
+            ),
+          { key: 'flash.legal', tone: 'ok' },
+        )
+        return true
+      },
       passCwcOrder: (id, order) => {
         if (!user || !order.inquiryNote.trim() || !order.orderDate) return false
         const childCase = state.cases.find((item) => item.id === id)
-        if (!childCase || childCase.status !== 'ls_verified') return false
+        if (!childCase || childCase.status !== 'ls_verified' || !sirFiled(childCase.sir)) return false
         // A transfer is a handover, not a placement: see transferCase.
         if (order.placement === 'transfer') return false
         commit(
           (current) =>
             audit(
-              patchCase(current, id, (item) => ({
-                ...item,
-                status: 'cwc_ordered',
-                locked: true,
-                cwc: { ...order, cardApproved: false },
-                updatedAt: new Date().toISOString(),
-              })),
+              patchCase(current, id, (item) => {
+                // The entitlement card is made with the final order. Which benefits fit is worked out from the order.
+                const next = hydrateCase({ ...item, status: 'cwc_ordered', cwc: { ...order, cardApproved: true, cardDate: todayISO() }, updatedAt: new Date().toISOString() })
+                return { ...next, status: stageAfterOrder(next) }
+              }),
               user,
               'cwc',
               'audit.cwc',
@@ -671,12 +726,10 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         commit(
           (current) =>
             audit(
-              patchCase(current, id, (item) => ({
-                ...item,
-                status: 'card_issued',
-                cwc: item.cwc ? { ...item.cwc, cardApproved: true, cardDate: todayISO() } : item.cwc,
-                updatedAt: new Date().toISOString(),
-              })),
+              patchCase(current, id, (item) => {
+                const next = { ...item, cwc: item.cwc ? { ...item.cwc, cardApproved: true, cardDate: todayISO() } : item.cwc, updatedAt: new Date().toISOString() }
+                return { ...next, status: stageAfterOrder(next) }
+              }),
               user,
               'card',
               'audit.card',
@@ -694,12 +747,8 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         commit((current) =>
           audit(
             patchCase(current, id, (item) => {
-              const merged = mergeRehab(item.rehab, rehab)
-              let status = item.status
-              if (item.status === 'cwc_ordered' && merged.some((entry) => entry.recommended && entry.enrolled && entry.schemeId !== COMPENSATION_SCHEME)) {
-                status = 'rehab_in_progress'
-              }
-              return { ...item, rehab: merged, status, updatedAt: new Date().toISOString() }
+              const next = { ...item, rehab: mergeRehab(item.rehab, rehab), updatedAt: new Date().toISOString() }
+              return { ...next, status: stageAfterOrder(next) }
             }),
             user,
             'rehab',
@@ -919,6 +968,24 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         )
         return true
       },
+      setLink: (id, entryId, linked) => {
+        const childCase = state.cases.find((item) => item.id === id)
+        const entry = [...registers.middlemen, ...registers.ngos].find((item) => item.id === entryId)
+        if (!user || !childCase || !entry || !canLink(user, childCase) || childCase.links.includes(entryId) === linked) return false
+        commit(
+          (current) =>
+            audit(
+              patchCase(current, id, (item) => ({ ...item, links: linked ? [...item.links, entryId] : item.links.filter((known) => known !== entryId), updatedAt: new Date().toISOString() })),
+              user,
+              'edit',
+              linked ? 'audit.linked' : 'audit.unlinked',
+              { childId: childCase.childId, name: entry.name },
+              id,
+            ),
+          { key: linked ? 'flash.linked' : 'flash.unlinked', tone: 'ok' },
+        )
+        return true
+      },
       queueRescue: (item) => {
         commit(
           (current) => ({
@@ -939,8 +1006,15 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         const created: ChildCase[] = []
         let pool = state.cases
         for (const item of state.fieldQueue) {
-          const childId = nextChildId(pool)
           const districtId = user.districtId ?? 'gaya'
+          const blockId = item.blockId ?? ''
+          const rescueDate = item.rescueDate || todayISO(new Date(item.capturedAt))
+          // A child already on record keeps the first Child ID and is flagged as rescued again.
+          const earlier = sameChild(
+            { name: item.name, dob: item.dob ?? '', age: item.age, rescueDate, districtId, aadhaarLast4: item.aadhaarLast4 ?? '', guardianName: item.guardianName, guardianPhone: item.guardianPhone, profile: { fatherName: '', motherName: '' } },
+            pool,
+          )
+          const childId = earlier?.childId ?? nextChildId(pool, districtId, blockId)
           const next = hydrateCase({
             id: `case-${crypto.randomUUID()}`,
             childId,
@@ -949,27 +1023,28 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
             dob: item.dob ?? '',
             age: item.age,
             gender: item.gender,
-            // Not asked on the phone: the officer answers these when finishing the draft.
-            religion: 'unknown',
+            religion: item.religion || 'unknown',
+            // Not asked on the phone: completed by the officer until the committee verifies the record.
             caste: 'unknown',
-            aadhaarLast4: '',
-            rescueDate: item.capturedAt.slice(0, 10),
+            aadhaarLast4: item.aadhaarLast4 ?? '',
+            rescueDate,
             rescuePlace: item.rescuePlace,
             rescuePlaceHi: '',
             districtId,
-            blockId: '',
+            blockId,
             stationId: '',
             employerName: item.employerName,
             natureOfWork: item.natureOfWork,
             natureOfWorkHi: '',
-            rescueAgency: item.rescueAgency,
+            rescueAgencies: item.rescueAgencies ?? [],
             guardianName: item.guardianName,
             guardianRelation: 'unknown',
             guardianPhone: item.guardianPhone,
             familyIncome: null,
             bankAccount: '',
             ifsc: '',
-            status: 'draft',
+            // Both tracks open at once: the committee gets a provisional record, the labour superintendent the enforcement side.
+            status: 'forwarded_locked',
             locked: false,
             returnReason: '',
             firNo: '',
@@ -981,13 +1056,18 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
             lawSections: '',
             otherLaws: '',
             legalEvents: [],
-            referral: { districtId, date: '' },
+            referral: { districtId, date: rescueDate },
             producedOn: '',
             cwc: null,
+            admission: null,
+            failureReview: null,
             rehab: [],
             cciNotes: [],
             followUps: [],
             recommendations: [],
+            workLog: [],
+            changes: [],
+            links: [],
             geoLabel: `${item.rescuePlace} (${item.gpsSource === 'device' ? 'GPS' : 'sample GPS'})`,
             geoLabelHi: `${item.rescuePlace} (${item.gpsSource === 'device' ? 'जीपीएस' : 'नमूना जीपीएस'})`,
             lat: item.lat,
@@ -1003,7 +1083,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
             createdBy: user.id,
             updatedAt: new Date().toISOString(),
             statusSince: new Date().toISOString(),
-            profile: { ...blankProfile(), maritalStatus: 'not_specified', dobAvailable: Boolean(item.dob), rescueTime: new Date(item.capturedAt).toTimeString().slice(0, 5) },
+            profile: { ...blankProfile(), previousChildId: earlier?.childId ?? '', noPhone: Boolean(item.noPhone), saidUnknown: item.religion === 'unknown' ? ['religion'] : [], dobAvailable: Boolean(item.dob), rescueTime: item.rescueTime ?? timeNow(new Date(item.capturedAt)) },
             relief: blankRelief(),
             production: blankProduction(),
             sir: blankSir(),

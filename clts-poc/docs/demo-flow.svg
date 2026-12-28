@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1200" width="980" height="1200" font-family="Segoe UI, Noto Sans, Arial, sans-serif" role="img" aria-label="Flow chart of a child's case, from rescue to closing">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/></marker></defs>
+<rect width="980" height="1200" fill="#ffffff"/>
+<rect x="270" y="20" width="220" height="40" rx="20" fill="#10233f"/>
+<text x="380" y="46" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Child is rescued</text>
+<path d="M380 60 V87" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="90" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="113" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">1. Labour Enforcement Officer</text>
+<text x="380.0" y="134" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Records the rescue on the phone, also offline.</text>
+<text x="380.0" y="154" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">A known child keeps the first Child ID</text>
+<path d="M380 164 V191" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="194" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="217" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">2. The system sends it to two offices at once</text>
+<text x="380.0" y="238" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Committee: provisional record, for care</text>
+<text x="380.0" y="258" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Labour Superintendent: FIR and enforcement</text>
+<path d="M380 268 V295" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<path d="M570 231 H795.0 V435" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="795.0" y="220" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">B. Legal action</text>
+<rect x="190" y="298" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="321" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">3. Child Welfare Committee, within 24 hours</text>
+<text x="380.0" y="342" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Meets the child, checks and locks the record,</text>
+<text x="380.0" y="362" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">places the child for now, requests the SIR</text>
+<path d="M380 372 V435" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<path d="M190 335 H105 V435" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="105" y="324" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">If in shelter</text>
+<rect x="30" y="438" width="140" height="114" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="100.0" y="461" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">4. Institution</text>
+<text x="100.0" y="482" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Admission,</text>
+<text x="100.0" y="502" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">health, care</text>
+<text x="100.0" y="522" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">plan, daily</text>
+<text x="100.0" y="542" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">attendance</text>
+<rect x="190" y="438" width="380" height="94" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="461" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">5. Investigate the family (SIR), 15 days</text>
+<text x="380.0" y="482" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Probation Officer, Child Welfare Officer or</text>
+<text x="380.0" y="502" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Social Worker visits family and school.</text>
+<text x="380.0" y="522" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Late: alert to the District Magistrate</text>
+<rect x="640" y="438" width="310" height="94" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="795.0" y="461" font-size="15" font-weight="700" fill="#b45309" text-anchor="middle">6. Labour Superintendent, CID</text>
+<text x="795.0" y="482" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">FIR, prosecution, wages,</text>
+<text x="795.0" y="502" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">compensation and relief fund.</text>
+<text x="795.0" y="522" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Runs on until paid and decided</text>
+<path d="M380 532 V569" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<path d="M380 572 L505 617 L380 662 L255 617 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="380" y="613.0" font-size="14" font-weight="700" fill="#10233f" text-anchor="middle">Transfer to another</text>
+<text x="380" y="631.0" font-size="14" font-weight="700" fill="#10233f" text-anchor="middle">district?</text>
+<rect x="640" y="590" width="310" height="54" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+<text x="795.0" y="613" font-size="15" font-weight="700" fill="#64748b" text-anchor="middle">Committee of the other district</text>
+<text x="795.0" y="634" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Takes over the case</text>
+<path d="M505 617 H637" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="572.5" y="607" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">Yes</text>
+<path d="M380 662 V697" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="404" y="685.0" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">No</text>
+<rect x="190" y="700" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="723" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">7. Child Welfare Committee, within 4 months</text>
+<text x="380.0" y="744" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Reviews the report, passes the final order.</text>
+<text x="380.0" y="764" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">The QR entitlement card is issued with it</text>
+<path d="M380 774 V801" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="804" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="827" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">8. Education, Health, Social Welfare</text>
+<text x="380.0" y="848" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Each department enrols the child in its schemes</text>
+<text x="380.0" y="868" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">and adds the proof, about month 1 to 4</text>
+<path d="M380 878 V905" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="908" width="380" height="74" rx="10" fill="#ffffff" stroke="#0b5c40" stroke-width="2"/>
+<text x="380.0" y="931" font-size="15" font-weight="700" fill="#0b5c40" text-anchor="middle">9. Follow up to the age of 18</text>
+<text x="380.0" y="952" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Child Protection Unit visits; school, health, skills.</text>
+<text x="380.0" y="972" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Rescued again: flagged, and the cause recorded</text>
+<path d="M380 982 V1009" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<path d="M380 1012 L505 1057 L380 1102 L255 1057 Z" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="380" y="1053.0" font-size="14" font-weight="700" fill="#10233f" text-anchor="middle">Is all support</text>
+<text x="380" y="1071.0" font-size="14" font-weight="700" fill="#10233f" text-anchor="middle">complete?</text>
+<path d="M255 1057 H110 V945 H187" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="180" y="1047" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">No: visit again</text>
+<path d="M380 1102 V1137" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<text x="404" y="1125.0" font-size="14" font-weight="700" fill="#b45309" text-anchor="middle">Yes</text>
+<rect x="270" y="1140" width="220" height="40" rx="20" fill="#10233f"/>
+<text x="380" y="1166" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Case closed</text>
+<rect x="640" y="804" width="310" height="94" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+<text x="795.0" y="827" font-size="15" font-weight="700" fill="#64748b" text-anchor="middle">Who watches</text>
+<text x="795.0" y="848" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">District Magistrate and SCPS: view only.</text>
+<text x="795.0" y="868" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">Labour Commissioner: recommends,</text>
+<text x="795.0" y="888" font-size="14" font-weight="400" fill="#10233f" text-anchor="middle">and the office answers</text>
+</svg>

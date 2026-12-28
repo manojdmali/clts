@@ -6,6 +6,8 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { formatDate, formatMoney, todayISO } from '../../lib/format.ts'
+import { institutionLabel } from '../../data/masters.ts'
+import { BANK_ACCOUNT } from '../../data/memoScan.ts'
 import { homeAddress } from '../../lib/address.ts'
 import { useStore } from '../../store/Store.tsx'
 import {
@@ -18,34 +20,38 @@ import {
   sirProgress,
   type SirPart,
 } from '../../store/records.ts'
-import type { ChildCase, InterimOrder, LrdRelief, ProducedBy, ProductionOrder, SchoolStatus, SirRecord, User } from '../../store/types.ts'
+import type { ChildCase, InterimOrder, Locale, LrdRelief, ProducedBy, ProductionOrder, SchoolStatus, SirOfficer, SirRecord, User } from '../../store/types.ts'
 import { Button, DetailGrid, Field, FileField, SelectInput, TextArea, TextInput } from '../../components/ui.tsx'
 
 const LABOUR_ROLES = ['leo', 'ls', 'lc']
 const PRODUCTION_ROLES = ['cwc']
-const SIR_ROLES = ['cwc', 'dcpu']
+const SIR_ROLES = ['dcpu']
+const SIR_OFFICERS: SirOfficer[] = ['probation', 'cwo', 'social_worker']
 
 export const canEditRelief = (user: User, childCase: ChildCase) =>
   LABOUR_ROLES.includes(user.role) && childCase.status !== 'draft' && childCase.status !== 'closed'
 export const canEditProduction = (user: User, childCase: ChildCase) =>
-  PRODUCTION_ROLES.includes(user.role) && !['draft', 'registered', 'closed'].includes(childCase.status)
+  PRODUCTION_ROLES.includes(user.role) && !['draft', 'registered', 'forwarded_locked', 'closed'].includes(childCase.status)
 export const canEditSir = (user: User, childCase: ChildCase) =>
   SIR_ROLES.includes(user.role) && !['draft', 'registered', 'forwarded_locked', 'closed'].includes(childCase.status)
 
+/** The medical examination after the rescue, on one line. */
+export const medicalText = ({ profile }: ChildCase, locale: Locale) => [profile.medicalOn ? formatDate(profile.medicalOn, locale) : '', profile.medicalNote].filter(Boolean).join(' · ')
+
 /** Extra rows for the child section of a case. */
-export function profileRows(childCase: ChildCase, t: TFunction): [string, string][] {
+export function profileRows(childCase: ChildCase, t: TFunction, locale: Locale): [string, string][] {
   const p = childCase.profile
   const none = t('common.none')
   const rows: [string, string][] = [
     [t('profile.dobAvailable'), p.dobAvailable ? t('common.yes') : t('profile.ageAssessedShort')],
     [t('profile.education'), t(`education.${p.education}`)],
-    [t('profile.marital'), t(`marital.${p.maritalStatus}`)],
     [t('profile.casteName'), p.casteName || none],
     [t('profile.father'), p.fatherName || none],
     [t('profile.mother'), p.motherName || none],
     [t('profile.addressTitle'), homeAddress(childCase, t)],
     [t('profile.interState'), isOutsideState(childCase) ? t('profile.outside', { state: p.homeState }) : t('profile.within')],
   ]
+  if (p.medicalOn || p.medicalNote) rows.push([t('profile.medical'), medicalText(childCase, locale)])
   if (p.previousChildId) rows.push([t('profile.previous'), p.previousChildId])
   if (p.legacyId) rows.push([t('profile.legacyId'), p.legacyId])
   return rows
@@ -134,8 +140,12 @@ export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildC
                   ? ([
                       [t('relief.demandRaised'), yes(r.cmrf.demandRaised)],
                       [t('relief.demandReceived'), yes(r.cmrf.demandReceived)],
-                      [t('relief.bankAvailable'), r.cmrf.bankAvailable ? `${t('common.yes')}${r.cmrf.bankName ? ` (${r.cmrf.bankName})` : ''}` : t('common.no')],
-                      [t('relief.account'), childCase.bankAccount ? `${childCase.bankAccount} · ${childCase.ifsc}` : t('common.none')],
+                      ...(BANK_ACCOUNT
+                        ? [
+                            [t('relief.bankAvailable'), r.cmrf.bankAvailable ? `${t('common.yes')}${r.cmrf.bankName ? ` (${r.cmrf.bankName})` : ''}` : t('common.no')],
+                            [t('relief.account'), childCase.bankAccount ? `${childCase.bankAccount} · ${childCase.ifsc}` : t('common.none')],
+                          ]
+                        : []),
                       [t('relief.transferred'), r.cmrf.transferred ? `${t('common.yes')} (${date(r.cmrf.transferDate)})` : t('common.no')],
                       [t('relief.fd'), r.cmrf.fdNumber || t('common.none')],
                     ] as [string, string][])
@@ -149,7 +159,7 @@ export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildC
         <div className="grid gap-4 lg:grid-cols-2">
           <Group title={t('relief.packageTitle')}>
             <Field label={t('relief.packageProvided')}>
-              <YesNo value={draft.packageProvided} onChange={(value) => set({ packageProvided: value })} />
+              <YesNo value={draft.packageProvided} onChange={(value) => set({ packageProvided: value, packageDate: value ? draft.packageDate || todayISO() : draft.packageDate })} />
             </Field>
             {draft.packageProvided ? (
               <>
@@ -213,11 +223,13 @@ export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildC
                   <Field label={t('relief.demandReceived')}>
                     <YesNo value={draft.cmrf.demandReceived} onChange={(value) => setCmrf({ demandReceived: value })} />
                   </Field>
-                  <Field label={t('relief.bankAvailable')}>
-                    <YesNo value={draft.cmrf.bankAvailable} onChange={(value) => setCmrf({ bankAvailable: value })} />
-                  </Field>
+                  {BANK_ACCOUNT ? (
+                    <Field label={t('relief.bankAvailable')}>
+                      <YesNo value={draft.cmrf.bankAvailable} onChange={(value) => setCmrf({ bankAvailable: value })} />
+                    </Field>
+                  ) : null}
                 </div>
-                {draft.cmrf.bankAvailable ? (
+                {BANK_ACCOUNT && draft.cmrf.bankAvailable ? (
                   <Field label={t('relief.bankName')} hint={t('relief.accountHint', { account: childCase.bankAccount || t('common.none') })}>
                     <TextInput value={draft.cmrf.bankName} onChange={(event) => setCmrf({ bankName: event.target.value })} />
                   </Field>
@@ -272,7 +284,7 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
     onEditing?.(on)
   }
   const [draft, setDraft] = useState<ProductionOrder>(childCase.production)
-  const [producedOn, setProducedOn] = useState(childCase.producedOn || childCase.referral.date)
+  const [producedOn, setProducedOn] = useState(childCase.producedOn || todayISO())
   if (!user) return null
   const canEdit = !readOnly && canEditProduction(user, childCase)
   const p = childCase.production
@@ -286,8 +298,10 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
             [t('case.produced'), childCase.producedOn ? formatDate(childCase.producedOn, locale) : t('common.none')],
             [t('production.producedBy'), p.producedBy ? t(`production.by.${p.producedBy}`) : t('common.none')],
             [t('production.interim'), p.interimOrder ? t(`production.orders.${p.interimOrder}`) : t('common.none')],
+            ...(p.institutionId ? ([[t('cwc.institution'), institutionLabel(p.institutionId, locale)]] as [string, string][]) : []),
             [t('production.trackChild'), p.trackChild ? t('common.yes') : t('common.no')],
             [t('production.orderFile'), p.orderFileName || t('files.none')],
+            [t('production.remarks'), p.remarks || t('common.none')],
           ]}
         />
       ) : (
@@ -319,6 +333,11 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
             <YesNo value={draft.trackChild} onChange={(value) => set({ trackChild: value })} />
           </Field>
           <FileField label={t('production.orderFile')} hint={t('files.none')} action={t('files.choose')} value={draft.orderFileName} onPick={(fileName) => set({ orderFileName: fileName })} />
+          <div className="sm:col-span-2">
+            <Field label={t('production.remarks')} hint={t('production.remarksHint')}>
+              <TextArea rows={2} maxLength={1000} value={draft.remarks} onChange={(event) => set({ remarks: event.target.value })} />
+            </Field>
+          </div>
         </div>
       )}
       <div>
@@ -329,12 +348,12 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
           canEdit={canEdit}
           onEdit={() => {
             setDraft(childCase.production)
-            setProducedOn(childCase.producedOn || childCase.referral.date)
+            setProducedOn(childCase.producedOn || todayISO())
             setEditing(true)
           }}
           onCancel={() => setEditing(false)}
           onSave={() => {
-            if (saveRecord(childCase.id, 'production', draft, producedOn)) setEditing(false)
+            if (saveRecord(childCase.id, 'production', { ...draft, remarks: draft.remarks.trim() }, producedOn)) setEditing(false)
           }}
         />
       </div>
@@ -348,7 +367,8 @@ const TEXT_PARTS = SIR_PARTS.filter((key): key is Exclude<SirPart, 'education'> 
 export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase: ChildCase; readOnly?: boolean; onEditing?: (on: boolean) => void }) {
   const { t } = useTranslation()
   const { user, locale, saveRecord } = useStore()
-  const [editing, setOpen] = useState(false)
+  // The report is still to be written: the form opens ready to fill.
+  const [editing, setOpen] = useState(() => Boolean(user) && !readOnly && !childCase.sir.updatedOn && !childCase.sir.fileName && canEditSir(user!, childCase))
   const setEditing = (on: boolean) => {
     setOpen(on)
     onEditing?.(on)
@@ -367,6 +387,14 @@ export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase
       </p>
       {editing ? (
         <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('sir.officer')}>
+            <SelectInput value={draft.officer} onChange={(event) => set({ officer: event.target.value as SirOfficer })}>
+              <option value="">{t('common.select')}</option>
+              {SIR_OFFICERS.map((item) => (
+                <option key={item} value={item}>{t(`sir.officers.${item}`)}</option>
+              ))}
+            </SelectInput>
+          </Field>
           <Field label={t('sir.school')}>
             <SelectInput value={draft.schoolStatus} onChange={(event) => set({ schoolStatus: event.target.value as SchoolStatus })}>
               <option value="">{t('common.select')}</option>
@@ -395,6 +423,7 @@ export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase
       ) : (
         <DetailGrid
           rows={[
+            [t('sir.officer'), s.officer ? t(`sir.officers.${s.officer}`) : t('common.none')],
             [t('sir.school'), s.schoolStatus ? t(`sir.schoolStatus.${s.schoolStatus}`) : t('common.none')],
             [t('sir.vocational'), s.vocationalTraining ? `${t('common.yes')}${s.vocationalType ? ` — ${s.vocationalType}` : ''}` : t('common.no')],
             ...TEXT_PARTS.map((key): [string, string] => [t(`sir.parts.${key}`), s[key] || t('sir.empty')]),

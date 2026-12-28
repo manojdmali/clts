@@ -146,6 +146,17 @@ html.hc .border-slate-300 {
   border-color: #b91c1c;
 }
 
+/* Registration form: shorter fields where a mouse is likely; full height for fingers on a phone. */
+@media (min-width: 640px) {
+  .compact-form :is(input:not([type='checkbox'], [type='radio'], [type='file'], .sections-text), select) {
+    min-height: 2.25rem;
+  }
+}
+
+.sections-text:focus-visible {
+  outline: none;
+}
+
 @media print {
   .app-frame {
     display: block !important;

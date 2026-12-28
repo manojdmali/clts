@@ -64,8 +64,8 @@ export function PhotoCapture({
   }
 
   return (
-    <div className="grid content-start gap-2">
-      <p className="text-xs font-semibold tracking-wide text-slate-700">{t('photo.title')}</p>
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] content-start gap-2 md:grid-cols-1">
+      <p className="col-span-full text-xs font-semibold tracking-wide text-slate-700">{t('photo.title')}</p>
       <div
         onDragOver={(event) => {
           event.preventDefault()
@@ -77,7 +77,7 @@ export function PhotoCapture({
           setDragging(false)
           void take(event.dataTransfer.files?.[0])
         }}
-        className={`group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border-2 transition ${
+        className={`group relative aspect-square w-full overflow-hidden rounded-2xl border-2 transition ${
           dataUrl ? 'border-brand-700 bg-white' : dragging ? 'border-dashed border-brand-600 bg-brand-50' : 'border-dashed border-slate-300 bg-slate-50'
         }`}
       >
@@ -95,15 +95,16 @@ export function PhotoCapture({
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => input.current?.click()} className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
-              <UserRound size={28} aria-hidden />
+          <button type="button" onClick={() => input.current?.click()} className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 px-2 text-center" title={[t('photo.tip1'), t('photo.tip2'), t('photo.tip3')].join('. ')}>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+              <UserRound size={22} aria-hidden />
             </span>
-            <span className="text-sm font-semibold text-slate-700">{t('photo.drop')}</span>
-            <span className="text-[11px] text-slate-500">{t('photo.formats')}</span>
+            <span className="text-xs font-semibold text-slate-700">{t('photo.drop')}</span>
+            <span className="hidden text-[11px] text-slate-600 md:block">{t('photo.formats')}</span>
           </button>
         )}
       </div>
+      <div className="grid content-center gap-2">
       <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => void take(event.target.files?.[0])} />
       {dataUrl ? (
         <p className="truncate text-[11px] text-slate-500" title={fileName}>
@@ -116,23 +117,16 @@ export function PhotoCapture({
           {dataUrl ? <RefreshCw size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
           {dataUrl ? t('photo.replace') : t('photo.choose')}
         </button>
-        <button type="button" onClick={onSample} className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+        <button type="button" onClick={onSample} className={`inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${dataUrl ? '' : 'col-span-2'}`}>
           <Camera size={13} aria-hidden /> {t('photo.sample')}
         </button>
-        <button
-          type="button"
-          disabled={!dataUrl}
-          onClick={() => onChange({ dataUrl: '', fileName: '' })}
-          className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-red-200 px-2 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
-        >
-          <Trash2 size={13} aria-hidden /> {t('photo.remove')}
-        </button>
+        {dataUrl ? (
+          <button type="button" onClick={() => onChange({ dataUrl: '', fileName: '' })} className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-red-200 px-2 text-xs font-semibold text-red-700 hover:bg-red-50">
+            <Trash2 size={13} aria-hidden /> {t('photo.remove')}
+          </button>
+        ) : null}
       </div>
-      <ul className="no-print grid gap-0.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-        <li>• {t('photo.tip1')}</li>
-        <li>• {t('photo.tip2')}</li>
-        <li>• {t('photo.tip3')}</li>
-      </ul>
+      </div>
 
       <Modal open={large} onClose={() => setLarge(false)} size="lg" icon={<Camera size={18} aria-hidden />} title={childName || t('photo.title')} subtitle={`${fileName} · ${kb} KB`}>
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">

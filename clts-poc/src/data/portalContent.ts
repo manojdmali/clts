@@ -108,7 +108,7 @@ const orders: [string, string][] = [
 ]
 
 const guides: [string, string][] = [
-  ['Labour extension officer', 'श्रम विस्तार पदाधिकारी'],
+  ['Labour enforcement officer', 'श्रम प्रवर्तन पदाधिकारी'],
   ['Labour superintendent', 'श्रम अधीक्षक'],
   ['Child Welfare Committee', 'बाल कल्याण समिति'],
   ['Child care institution', 'बाल देखभाल संस्था'],
