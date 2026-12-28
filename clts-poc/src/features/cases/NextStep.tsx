@@ -101,6 +101,8 @@ function idleKey({ role }: User, childCase: ChildCase) {
       return 'duty.legalDone'
     case 'dcpu':
       return childCase.cwc?.cardApproved ? 'duty.dcpuFollowLater' : 'duty.dcpuLater'
+    case 'dm':
+      return 'duty.review'
     case 'lc':
       return 'duty.lcIdle'
     default:

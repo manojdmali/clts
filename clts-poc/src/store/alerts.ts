@@ -125,7 +125,7 @@ function concerns(user: Pick<User, 'role'>, alert: AlertItem, childCase: ChildCa
       if (['draft', 'registered'].includes(childCase.status)) return user.role === 'leo'
       return user.role === 'dcpu' || (user.role === 'cwc' && !childCase.cwc?.cardApproved) || Boolean(department && schemeWaiting(childCase, department))
     case 'visit_due':
-      return user.role === 'dcpu'
+      return ['dcpu', 'cwc', 'cci', 'dm'].includes(user.role)
     case 'care_due':
       return user.role === 'cci'
     case 'recommendation':
@@ -156,7 +156,8 @@ export function alertOwners(alert: AlertItem, childCase: ChildCase): RoleId[] {
     const item = childCase.recommendations.find((entry) => alert.id === `${childCase.id}:${entry.id}`)
     return item?.to === 'labour' ? ['ls'] : ['dcpu']
   }
-  return DOERS.filter((role) => concerns({ role }, alert, childCase))
+  const owners = DOERS.filter((role) => concerns({ role }, alert, childCase))
+  return alert.kind === 'visit_due' ? [...owners, 'dm'] : owners
 }
 
 export interface OfficerLoad {

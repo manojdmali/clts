@@ -40,9 +40,10 @@ export function rescueDistrictId(childCase: ChildCase) {
   return childCase.transfers?.[0]?.fromDistrictId ?? childCase.districtId
 }
 
-/** The labour officer fills the record until the committee verifies it. The committee never edits the entries: it writes remarks. */
+/** The labour officer fills the record until the committee verifies it. The committee can also correct a provisional record. */
 export function canEditRegistration(user: User, childCase: ChildCase) {
   if (user.districtId !== childCase.districtId || childCase.locked) return false
+  if (user.role === 'cwc' && isProvisional(childCase)) return true
   return user.role === 'leo' && (childCase.status === 'draft' || childCase.status === 'registered' || isProvisional(childCase))
 }
 
@@ -178,11 +179,9 @@ export function canUpdateCompensation(user: User, childCase: ChildCase) {
 }
 
 export function canReintegration(user: User, childCase: ChildCase) {
-  return (
-    user.role === 'dcpu' &&
-    user.districtId === childCase.districtId &&
-    ['cwc_ordered', 'rehab_in_progress', 'card_issued', 'monitoring'].includes(childCase.status)
-  )
+  if (!['cwc_ordered', 'rehab_in_progress', 'card_issued', 'monitoring'].includes(childCase.status)) return false
+  if (user.role === 'cci') return inCareOf(user, childCase)
+  return ['dcpu', 'cwc', 'dm'].includes(user.role) && user.districtId === childCase.districtId
 }
 
 export function needsDepartment(childCase: ChildCase, department: SchemeDept, schemeDepartment: (id: string) => SchemeDept | undefined) {
@@ -333,10 +332,12 @@ export function lastCareNote(childCase: ChildCase) {
   return childCase.cciNotes.map((note) => note.date).sort().at(-1) ?? ''
 }
 
-/** A child in an institution without a recent care note. The count starts from the order. */
-export function careNoteDue(childCase: ChildCase, settings: Settings) {
+/** A child in an institution without a recent care note. The first note is due as soon as the child is admitted; later notes follow the daily interval. */
+export function careNoteDue(childCase: ChildCase, settings: Settings, today = todayISO()) {
   if (childCase.status === 'closed' || !livesIn(childCase) || needsAdmission(childCase)) return false
-  return hoursSince(lastCareNote(childCase) || childCase.admission?.date || childCase.cwc?.orderDate || childCase.producedOn) >= settings.careNoteDays * 24
+  const last = lastCareNote(childCase)
+  if (!last) return true
+  return daysBetween(last, today) >= settings.careNoteDays
 }
 
 /** What the present time limit is for: the officer's step, or one of the committee's duties under the law. */
@@ -416,7 +417,8 @@ export function workQueue(user: User, cases: ChildCase[]) {
         (item) =>
           isProvisional(item) ||
           (item.status === 'ls_verified' && sirFiled(item.sir)) ||
-          ((item.status === 'cwc_ordered' || item.status === 'rehab_in_progress') && !item.cwc?.cardApproved),
+          ((item.status === 'cwc_ordered' || item.status === 'rehab_in_progress') && !item.cwc?.cardApproved) ||
+          canReintegration(user, item),
       )
       break
     case 'cci':
@@ -458,7 +460,7 @@ export function caseView(user: User) {
     legal: role === 'leo' || role === 'ls' || role === 'cid' || role === 'cwc' || role === 'dcpu' || role === 'dm' || role === 'lc' || role === 'admin',
     care: role === 'cci' || role === 'cwc' || role === 'dcpu' || role === 'ls' || role === 'admin',
     order: !nodal && role !== 'cid',
-    reintegration: role === 'dcpu' || role === 'cwc' || role === 'ls' || role === 'admin' || role === 'dm' || role === 'lc' || role === 'scps',
+    reintegration: role === 'dcpu' || role === 'cwc' || role === 'cci' || role === 'ls' || role === 'admin' || role === 'dm' || role === 'lc' || role === 'scps',
     recommendations: ['ls', 'cwc', 'dcpu', 'dm', 'lc', 'scps', 'admin'].includes(role),
     documents: !nodal,
     card: !nodal && role !== 'cci' && role !== 'cid',
@@ -504,8 +506,13 @@ export const ENFORCEMENT: DutyKind[] = ['fir', 'compensation', 'relief', 'legal'
 
 /** The forms this login should fill on this case. Oversight roles get a review note. */
 export function roleDuties(user: User, childCase: ChildCase): RoleDuty[] {
-  if (user.role === 'admin' || user.role === 'dm' || user.role === 'scps') {
+  if (user.role === 'admin' || user.role === 'scps') {
     return [{ kind: 'review', textKey: user.role === 'admin' ? 'duty.admin' : 'duty.review' }]
+  }
+  if (user.role === 'dm') {
+    const duties: RoleDuty[] = [{ kind: 'review', textKey: 'duty.review' }]
+    if (canReintegration(user, childCase)) duties.push({ kind: 'followup', textKey: 'duty.followup' })
+    return duties
   }
   if (childCase.status === 'closed') {
     if (user.role === 'cid' || (user.role === 'ls' && sameDistrict(user, childCase))) {
@@ -519,7 +526,7 @@ export function roleDuties(user: User, childCase: ChildCase): RoleDuty[] {
 
   const duties: RoleDuty[] = []
   if (canForward(user, childCase)) duties.push({ kind: 'forward', textKey: 'duty.leoSend' }, { kind: 'edit', textKey: 'duty.leoEdit' })
-  else if (canEditRegistration(user, childCase)) duties.push({ kind: 'edit', textKey: isProvisional(childCase) ? 'duty.leoProvisional' : 'duty.leoIncomplete' })
+  else if (canEditRegistration(user, childCase)) duties.push({ kind: 'edit', textKey: user.role === 'cwc' ? 'duty.cwcCorrect' : isProvisional(childCase) ? 'duty.leoProvisional' : 'duty.leoIncomplete' })
   if (canVerify(user, childCase)) duties.push({ kind: 'verify', textKey: 'duty.cwcVerify' })
   if (canReturn(user, childCase)) duties.push({ kind: 'return', textKey: 'duty.cwcReturn' })
   if (canCwc(user, childCase)) duties.push(sirFiled(childCase.sir) ? { kind: 'order', textKey: 'duty.cwcOrder' } : { kind: 'transfer', textKey: 'duty.transfer' })
@@ -578,8 +585,13 @@ export function primaryDuty(user: User, childCase: ChildCase, duties: RoleDuty[]
       if (childCase.cwc?.cardApproved && pick('followup') && !followUpStarted(childCase)) return pick('followup')
       if (followUpStarted(childCase)) return benefitsPending(childCase) || visitDue(childCase, settings) ? pick('followup') : pick('close')
       return undefined
+    case 'cwc':
+      if (childCase.cwc?.cardApproved && pick('followup') && visitDue(childCase, settings)) return pick('followup')
+      return undefined
     case 'cci':
-      return pick('admission') ?? pick('care')
+      return pick('admission') ?? (careNoteDue(childCase, settings) ? pick('care') : undefined) ?? (visitDue(childCase, settings) ? pick('followup') : undefined)
+    case 'dm':
+      return visitDue(childCase, settings) ? pick('followup') : undefined
     case 'cid':
       return ['convicted', 'acquitted'].includes(childCase.prosecutionStage) ? undefined : pick('legal')
     default:

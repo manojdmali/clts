@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { homeLabel } from '../../app/access.ts'
+import { EscalationInbox } from '../alerts/EscalationInbox.tsx'
 import { CaseTable, StatusPill, childLabel } from '../../components/caseUi.tsx'
 import { ScreenBar } from '../../components/ui.tsx'
 import { institutionById, institutionLabel } from '../../data/masters.ts'
@@ -53,12 +55,14 @@ export function workGroups(user: User, cases: ChildCase[], settings: Settings): 
         { key: 'order', rows: mine.filter((item) => item.status === 'ls_verified' && sirFiled(item.sir)) },
         { key: 'awaitSir', rows: mine.filter((item) => item.status === 'ls_verified' && !sirFiled(item.sir)) },
         ...(mine.some((item) => item.cwc && !item.cwc.cardApproved && item.status !== 'closed') ? [{ key: 'card', rows: mine.filter((item) => ['cwc_ordered', 'rehab_in_progress'].includes(item.status) && !item.cwc?.cardApproved) }] : []),
+        { key: 'followup', rows: mine.filter((item) => visitDue(item, settings)) },
       ]
     case 'cci':
       return [
         { key: 'admit', rows: mine.filter(needsAdmission) },
         { key: 'careDue', rows: mine.filter((item) => careNoteDue(item, settings)) },
         { key: 'inCare', rows: mine.filter((item) => item.status !== 'closed' && !needsAdmission(item) && !careNoteDue(item, settings)) },
+        { key: 'followup', rows: mine.filter((item) => visitDue(item, settings)) },
       ]
     case 'dcpu':
       return [
@@ -153,7 +157,8 @@ export function MyWork() {
   const ordered = [...groups.filter((group) => group.rows.length > 0), ...groups.filter((group) => group.rows.length === 0)]
   return (
     <div className="grid gap-4">
-      <ScreenBar title={t('nav.myWork')} note={home ? t('work.institution', { name: institutionLabel(home.id, locale), count: living, total: home.capacity }) : t(`work.lede_${user.role}`)}>
+      {user.role === 'dcpu' ? <EscalationInbox /> : null}
+      <ScreenBar title={t(homeLabel(user.role))} note={home ? t('work.institution', { name: institutionLabel(home.id, locale), count: living, total: home.capacity }) : t(`work.lede_${user.role}`)}>
         {user.role === 'leo' ? (
           <Link to="/app/cases/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-700 px-5 font-bold text-white hover:bg-brand-800">
             <Plus aria-hidden size={18} /> {t('case.new')}

@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   orderMonths: 4,
   visitDays: 30,
   visitDaysLater: 90,
-  careNoteDays: 30,
+  careNoteDays: 1,
   lastBackupAt: '',
 }
 
@@ -44,7 +44,8 @@ export function readSettings(raw: unknown): Settings {
     orderMonths: whole(input.orderMonths, base.orderMonths, SETTING_RANGE.orderMonths),
     visitDays: whole(input.visitDays, base.visitDays, SETTING_RANGE.visitDays),
     visitDaysLater: whole(input.visitDaysLater, base.visitDaysLater, SETTING_RANGE.visitDaysLater),
-    careNoteDays: whole(input.careNoteDays, base.careNoteDays, SETTING_RANGE.careNoteDays),
+    // 30 was the earlier demo default. Daily attendance is the starting rule now.
+    careNoteDays: input.careNoteDays === 30 ? 1 : whole(input.careNoteDays, base.careNoteDays, SETTING_RANGE.careNoteDays),
     lastBackupAt: typeof input.lastBackupAt === 'string' ? input.lastBackupAt : '',
   }
 }

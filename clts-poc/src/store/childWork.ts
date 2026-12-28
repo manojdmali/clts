@@ -154,12 +154,16 @@ export function childWork(viewer: User, childCase: ChildCase, users: User[], aud
   if (view.reintegration) {
     const visits = childCase.followUps.length
     const state = visitDue(childCase, settings) ? 'now' : visits > 0 ? 'done' : closed ? 'gap' : reached(childCase, 'card_issued') ? 'now' : 'later'
-    add('dcpu', 'followup', state, {
+    const visit = {
       log: did('reintegration'),
       date: childCase.followUps[0]?.date,
       byUserId: childCase.followUps[0]?.byUserId,
       detail: visits ? [{ key: 'dcpu.visits', params: { count: visits } }] : [],
-    })
+    }
+    add('dcpu', 'followup', state, visit)
+    add('cwc', 'followup', state, visit)
+    add('dm', 'followup', state, visit)
+    if (livesIn(childCase)) add('cci', 'followup', state, visit)
   }
   add('dcpu', 'close', closed ? 'done' : childCase.status === 'monitoring' ? 'now' : 'later', {
     log: did('close'),

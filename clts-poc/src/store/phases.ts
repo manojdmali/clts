@@ -23,7 +23,7 @@ export const PHASE_ROLES: Record<PhaseKey, RoleId[]> = {
   legal: ['ls', 'leo', 'cid'],
   order: ['cwc'],
   departments: ['nodal_education', 'nodal_health', 'nodal_social'],
-  longterm: ['cwc', 'cci', 'dcpu'],
+  longterm: ['cwc', 'cci', 'dcpu', 'dm'],
 }
 
 export interface CasePhase {

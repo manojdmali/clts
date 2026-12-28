@@ -15,7 +15,7 @@ import { SectionsInput } from '../../components/SectionsInput.tsx'
 import { registrationDateProblem } from '../../lib/dates.ts'
 import { ageFromDob, formatDate, formatMoney, pickText, timeNow, todayISO } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
-import { findEarlier } from '../../lib/repeat.ts'
+import { autoEarlier, findEarlier } from '../../lib/repeat.ts'
 import { useStore } from '../../store/Store.tsx'
 import { canEditRegistration, canViewCase, isProvisional } from '../../store/workflow.ts'
 import type { ChildCase, ChildProfile, EducationLevel, Gender, Relation, RescueAgency } from '../../store/types.ts'
@@ -262,9 +262,20 @@ function Registration({ existing }: { existing?: ChildCase }) {
   const linked = form.profile.previousChildId.trim()
   const [searched, setSearched] = useState(false)
 
+  // The system flags a re-rescue and keeps the first Child ID. The officer does not have to decide the match.
+  useEffect(() => {
+    if (linked || existing?.locked || form.profile.repeatCleared) return
+    if (existing && !['draft', 'registered'].includes(existing.status) && !provisional) return
+    const earlier = autoEarlier({ ...form, id: existing?.id, age: resolvedAge(form) }, cases.filter((item) => !notSame.includes(item.id)))
+    if (earlier) updateProfile({ previousChildId: earlier.childId })
+    // The match follows the typed clues; linking writes the first Child ID onto the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cases, existing?.id, existing?.locked, existing?.status, form.aadhaarLast4, form.age, form.dob, form.guardianName, form.guardianPhone, form.name, form.profile.repeatCleared, form.rescueDate, linked, notSame, provisional])
+
   /** Looks again through every record, including those the officer had set aside. */
   function findRecord() {
     setNotSame([])
+    updateProfile({ repeatCleared: false })
     setSearched(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -301,7 +312,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
       familyIncome: form.familyIncome.trim() ? Number(form.familyIncome) : null,
       profile: {
         ...form.profile,
-        previousChildId: earlier?.childId ?? linked,
+        previousChildId: form.profile.repeatCleared ? '' : (earlier?.childId ?? linked),
         saidUnknown: (['religion', 'caste'] as const).filter((key) => form[key] === 'unknown'),
         photoReason: form.photoDataUrl || form.photoFileName ? ('' as const) : form.profile.photoReason,
       },
@@ -477,8 +488,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
             matches={matches}
             linked={linked}
             rescueDate={form.rescueDate}
-            onLink={(childId) => updateProfile({ previousChildId: childId })}
-            onReject={(caseId) => setNotSame((current) => [...current, caseId])}
+            onLink={(childId) => updateProfile({ previousChildId: childId, repeatCleared: !childId })}
           />
         ) : null}
 
@@ -824,13 +834,11 @@ function RepeatRescue({
   linked,
   rescueDate,
   onLink,
-  onReject,
 }: {
   matches: ChildCase[]
   linked: string
   rescueDate: string
   onLink: (childId: string) => void
-  onReject: (caseId: string) => void
 }) {
   const { t } = useTranslation()
   const { user, locale } = useStore()
@@ -862,12 +870,6 @@ function RepeatRescue({
             <span className="font-mono">{item.childId}</span>
             {rescueDate && item.rescueDate === rescueDate ? <span className="block font-semibold text-red-800">{t('form.repeat.sameDay')}</span> : null}
           </p>
-          <Button variant="secondary" className="rounded-lg" onClick={() => onLink(item.childId)}>
-            {t('form.repeat.same')}
-          </Button>
-          <Button variant="ghost" className="rounded-lg" onClick={() => onReject(item.id)}>
-            {t('form.repeat.different')}
-          </Button>
         </div>
       ))}
     </div>

@@ -320,17 +320,28 @@ export function VerifyPage() {
             </div>
             <dl className="grid sm:grid-cols-2">
               {(
-                [
-                  [t('case.age'), t('case.years', { age: childCase.age })],
-                  [t('case.gender'), t(`gender.${childCase.gender}`)],
-                  [t('case.district'), districtLabel(childCase.districtId, locale)],
-                  [t('case.rescueDate'), formatDate(childCase.rescueDate, locale)],
-                  [t('case.place'), full ? pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi) : districtLabel(childCase.districtId, locale)],
-                  [t('case.guardian'), full ? childCase.guardianName || t('common.none') : maskIdentity(childCase.guardianName || '')],
-                  [t('case.produced'), childCase.producedOn ? formatDate(childCase.producedOn, locale) : t('common.none')],
-                  [t('case.aadhaar'), childCase.aadhaarLast4 ? `XXXX-XXXX-${childCase.aadhaarLast4}` : t('common.none')],
-                  [t('card.title'), childCase.cwc?.cardApproved ? t('verify.approved') : t('verify.waiting')],
-                ] as [string, string][]
+                (full
+                  ? [
+                      [t('case.age'), t('case.years', { age: childCase.age })],
+                      [t('case.gender'), t(`gender.${childCase.gender}`)],
+                      [t('case.district'), districtLabel(childCase.districtId, locale)],
+                      [t('case.rescueDate'), formatDate(childCase.rescueDate, locale)],
+                      [t('case.place'), pickText(locale, childCase.rescuePlace, childCase.rescuePlaceHi)],
+                      [t('case.guardian'), childCase.guardianName || t('common.none')],
+                      [t('case.produced'), childCase.producedOn ? formatDate(childCase.producedOn, locale) : t('common.none')],
+                      [t('case.aadhaar'), childCase.aadhaarLast4 ? `XXXX-XXXX-${childCase.aadhaarLast4}` : t('common.none')],
+                      [t('card.title'), childCase.cwc?.cardApproved ? t('verify.approved') : t('verify.waiting')],
+                    ]
+                  : [
+                      [t('case.age'), t('verify.hidden')],
+                      [t('case.gender'), t('verify.hidden')],
+                      [t('case.district'), t('verify.hidden')],
+                      [t('case.rescueDate'), t('verify.hidden')],
+                      [t('case.place'), t('verify.hidden')],
+                      [t('case.guardian'), maskIdentity(childCase.guardianName || '')],
+                      [t('case.aadhaar'), t('verify.hidden')],
+                      [t('card.title'), childCase.cwc?.cardApproved ? t('verify.approved') : t('verify.waiting')],
+                    ]) as [string, string][]
               ).map(([label, value]) => (
                 <div key={label} className="border-b border-ink/10 px-4 py-2">
                   <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{label}</dt>
@@ -339,21 +350,25 @@ export function VerifyPage() {
               ))}
             </dl>
             <div className="px-4 py-3">
-              <h3 className="text-sm font-bold uppercase">{t('verify.benefits')}</h3>
-              <ul className="mt-2 grid gap-1 text-sm">
-                {childCase.rehab.filter((entry) => entry.recommended && entry.enrolled).length === 0 ? <li>{t('verify.noBenefits')}</li> : null}
-                {childCase.rehab
-                  .filter((entry) => entry.recommended && entry.enrolled)
-                  .map((entry) => {
-                    const scheme = schemeById(entry.schemeId)
-                    if (!scheme) return null
-                    return (
-                      <li key={entry.schemeId}>
-                        {pickText(locale, scheme.name, scheme.nameHi)} — {t(`dbt.${entry.dbtStatus}`)}
-                      </li>
-                    )
-                  })}
-              </ul>
+              {full ? (
+                <>
+                  <h3 className="text-sm font-bold uppercase">{t('verify.benefits')}</h3>
+                  <ul className="mt-2 grid gap-1 text-sm">
+                    {childCase.rehab.filter((entry) => entry.recommended && entry.enrolled).length === 0 ? <li>{t('verify.noBenefits')}</li> : null}
+                    {childCase.rehab
+                      .filter((entry) => entry.recommended && entry.enrolled)
+                      .map((entry) => {
+                        const scheme = schemeById(entry.schemeId)
+                        if (!scheme) return null
+                        return (
+                          <li key={entry.schemeId}>
+                            {pickText(locale, scheme.name, scheme.nameHi)} — {t(`dbt.${entry.dbtStatus}`)}
+                          </li>
+                        )
+                      })}
+                  </ul>
+                </>
+              ) : null}
               <p className="mt-3 text-sm text-slate-600">{t('verify.masked')}</p>
               {full ? <p className="mt-2 text-sm">{t('verify.more')}</p> : null}
               {user && canViewCase(user, childCase) ? (

@@ -432,7 +432,7 @@ function CommandBoard({ view }: { view: 'overview' | 'charts' }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[.18em] text-amber-700">{focusDistrict ? pickText(locale, focusDistrict.name, focusDistrict.nameHi) : t('dash.allDistricts')}</p>
-          <h1 className="text-xl font-bold text-ink sm:text-2xl">{t(view === 'charts' ? 'reports.charts.title' : 'nav.overview')}</h1>
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">{t(view === 'charts' ? 'reports.charts.title' : user?.role === 'dm' ? 'nav.longTerm' : 'nav.overview')}</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <span className={`rounded-full px-2 py-0.5 font-semibold ${ownDistrict ? 'bg-slate-100 text-slate-700' : 'bg-sky-50 text-sky-800'}`}>
               {ownDistrict ? t('dash.scopeDistrict') : t('dash.scopeState')}
@@ -897,9 +897,9 @@ function ConvergenceQueue() {
   const unpaid = mine.filter((item) => !rows.includes(item) && transferWaiting(item, [department]))
   return (
     <div className="grid gap-3">
-      <PageHeading title={t('converge.title')} lede={t('converge.lede')} />
+      <PageHeading title={t('nav.schemeQueue')} lede={t('converge.lede')} />
       <CaseTable rows={mine} pageSize={5} title={t('work.all')} />
-      <h2 className="mt-2 text-lg font-bold">{t('work.byTask')}</h2>
+      <h2 className="mt-2 text-lg font-bold">{t('converge.title')}</h2>
       {rows.length === 0 ? <Notice>{t('converge.empty')}</Notice> : null}
       {rows.map((child) => (
         <section key={child.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

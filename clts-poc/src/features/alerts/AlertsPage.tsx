@@ -12,6 +12,7 @@ import { ALERT_GROUPS, DOERS, alertGroup, alertOwners, alertsFor, type AlertGrou
 import { slaOf, slaRank } from '../../store/sla.ts'
 import { useStore } from '../../store/Store.tsx'
 import { pickText } from '../../lib/format.ts'
+import { EscalationInbox } from './EscalationInbox.tsx'
 
 export function AlertsPage() {
   const { t } = useTranslation()
@@ -45,7 +46,8 @@ export function AlertsPage() {
 
   return (
     <div className="grid gap-3">
-      <ScreenBar title={t('alerts.title')} note={t(watches ? 'alerts.ledeWatch' : 'alerts.lede')} />
+      <ScreenBar title={user.role === 'dcpu' ? t('nav.sirQueue') : t('alerts.title')} note={t(watches ? 'alerts.ledeWatch' : 'alerts.lede')} />
+      <EscalationInbox />
       <GroupTiles
         label={t('alerts.title')}
         className="lg:grid-cols-4"

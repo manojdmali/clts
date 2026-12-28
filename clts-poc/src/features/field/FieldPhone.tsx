@@ -31,7 +31,7 @@ import { placeId, districts } from '../../data/masters.ts'
 import { MultiPills } from '../../components/Pills.tsx'
 import { agencies, religions } from '../../data/memoScan.ts'
 import { ageFromDob, formatDate, formatDateTime, hoursSince, pickText, timeNow, todayISO } from '../../lib/format.ts'
-import { findEarlier } from '../../lib/repeat.ts'
+import { autoEarlier, findEarlier } from '../../lib/repeat.ts'
 import { getPosition, watermarkPhoto, type Position } from '../../lib/fieldDevice.ts'
 import { alertsFor } from '../../store/alerts.ts'
 import { CWC_OUTCOMES, sirFiled, sirProgress, finalOrderFor, type CwcOutcome } from '../../store/records.ts'
@@ -767,7 +767,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
             set('dob', dob)
           }}
         />
-        {duplicates[0] ? <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-950">{t('field.duplicate', { id: duplicates[0].childId })}</p> : null}
+        {duplicates[0] ? <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-950">{t('field.duplicate', { id: (autoEarlier({ ...form, age: Number(form.age) || 0, districtId: user?.districtId ?? '', profile: { fatherName: '', motherName: '' } }, cases) ?? duplicates[0]).childId })}</p> : null}
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block font-semibold">{t('case.age')} *</span>

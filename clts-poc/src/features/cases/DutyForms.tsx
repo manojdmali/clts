@@ -1,7 +1,7 @@
 // The forms an officer fills on a case. Each is a component of its own, so typed text survives when the case is saved elsewhere.
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { COMMON_OTHER, COMMON_PENAL } from '../../data/lawSections.ts'
 import { SectionsInput } from '../../components/SectionsInput.tsx'
@@ -58,6 +58,9 @@ export function VerifyForm({ childCase }: { childCase: ChildCase }) {
   return (
     <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-700">{t('case.verifyRead')}</p>
+      <Link className="justify-self-start text-sm font-semibold text-brand-800 underline-offset-2 hover:underline" to={`/app/cases/${childCase.id}/edit`}>
+        {t('case.cwcCorrect')}
+      </Link>
       {isReRescue(childCase) ? <Notice tone="warn">{t('verifyStep.reRescue')}</Notice> : null}
       {earlier.length > 0 ? <Notice tone="warn">{t('verifyStep.maybe', { id: earlier[0].childId })}</Notice> : null}
       {!registrationReady(childCase) ? <Notice tone="warn">{t('verifyStep.incomplete')}</Notice> : null}
@@ -578,7 +581,7 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
     if (!date) return stop('dcpu.needDate')
     const dateProblem = laterDateProblem(date, childCase.cwc?.orderDate || childCase.producedOn || childCase.rescueDate, 'visit')
     if (dateProblem) return stop(dateProblem)
-    if (again && nextDate && laterDateProblem(nextDate, date, 'visit')) return stop('errors.visitBefore')
+    if (again && nextDate && nextDate <= date) return stop('errors.visitBefore')
     if (!livingWith) return stop('dcpu.needLiving')
     if (livingWith !== 'not_found' && !schooling) return stop('dcpu.needSchooling')
     if (!note.trim()) return stop('dcpu.needNote')
@@ -809,6 +812,9 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
   const [stage, setStage] = useState<ProsecutionStage>(childCase.prosecutionStage)
   const blank = { title: '', detail: '', date: todayISO(), actId: childCase.acts[0] ?? 'clpra', fileName: '' }
   const [form, setForm] = useState(blank)
+  useEffect(() => {
+    setStage(childCase.prosecutionStage)
+  }, [childCase.prosecutionStage])
   if (!user) return null
   return (
     <BusyForm busy={busy} className="grid gap-4">

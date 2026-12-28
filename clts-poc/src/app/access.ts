@@ -39,7 +39,14 @@ export function menuFor(role: RoleId): Screen[] {
 
 /** Officers who act on cases get "My work"; those who watch or administer get "Overview". */
 export function homeLabel(role: RoleId) {
-  return ['dm', 'lc', 'scps', 'admin'].includes(role) ? 'nav.overview' : 'nav.myWork'
+  if (role === 'leo') return 'nav.fieldRescue'
+  if (role === 'ls') return 'nav.enforcementQueue'
+  if (role === 'cwc') return 'nav.cwcQueue'
+  if (role === 'cci') return 'nav.cciDashboard'
+  if (role === 'dcpu') return 'nav.sirQueue'
+  if (role === 'nodal_education' || role === 'nodal_health' || role === 'nodal_social') return 'nav.schemeQueue'
+  if (role === 'dm') return 'nav.longTerm'
+  return ['lc', 'scps', 'admin'].includes(role) ? 'nav.overview' : 'nav.myWork'
 }
 
 export function canOpen(role: RoleId, screen: Screen) {

@@ -4,7 +4,7 @@ import { STORAGE_KEY, freshState, loadState, parsePersisted, readRaw, readSessio
 import { hydrateCase } from './hydrate.ts'
 import { DEMO_MODE } from '../lib/demo.ts'
 import { placeChildId } from '../lib/childId.ts'
-import { sameChild } from '../lib/repeat.ts'
+import { autoEarlier } from '../lib/repeat.ts'
 import { mergeRehab, nextChildId, patchCase, requireUser, withAudit, withWorkLogs } from './caseMutations.ts'
 import type {
   AuditAction,
@@ -36,7 +36,7 @@ import { districtById } from '../data/masters.ts'
 import { readSettings } from './settings.ts'
 import { timeNow, todayISO } from '../lib/format.ts'
 import { laterDateProblem, registrationDateProblem } from '../lib/dates.ts'
-import { canAddCciNote, canAddLegal, canAnswer, canClose, canCwc, canForward, canRecommend, canReintegration, canReturn, canReviewFailure, canVerify, isProvisional, livesIn, needsAdmission, registrationReady, stageAfterOrder } from './workflow.ts'
+import { canAddCciNote, canAddLegal, canAnswer, canClose, canCwc, canEditRegistration, canForward, canRecommend, canReintegration, canReturn, canReviewFailure, canVerify, isProvisional, livesIn, needsAdmission, registrationReady, stageAfterOrder } from './workflow.ts'
 import { blankProduction, blankProfile, blankRelief, blankSir, sirFiled } from './records.ts'
 
 export interface Flash {
@@ -498,11 +498,14 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (existingId) {
           const existing = state.cases.find((item) => item.id === existingId)
           if (!existing || existing.locked) return null
+          if (!canEditRegistration(user, existing) && !(user.role === 'admin' && existing.createdBy === user.id)) return null
+          const earlierId = input.fields.profile.repeatCleared ? '' : input.fields.profile.previousChildId || (['draft', 'registered'].includes(existing.status) ? autoEarlier({ ...input.fields, id: existingId }, state.cases)?.childId : '') || ''
+          const fields = { ...input.fields, profile: { ...input.fields.profile, previousChildId: earlierId } }
           const next: ChildCase = hydrateCase({
             ...existing,
-            ...input.fields,
-            ...firRecord(existing, input.fields),
-            childId: childIdFor(existing, input.fields, state.cases),
+            ...fields,
+            ...firRecord(existing, fields),
+            childId: childIdFor(existing, fields, state.cases),
             // A provisional record stays with the committee while its details are completed or corrected.
             status: isProvisional(existing) ? existing.status : input.draft ? 'draft' : 'registered',
             locked: false,
@@ -536,9 +539,11 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           )
           return sent ? { ...next, status: 'forwarded_locked', returnReason: '' } : next
         }
-        const childId = input.fields.profile.previousChildId || nextChildId(state.cases, input.fields.districtId, input.fields.blockId)
+        const earlierId = input.fields.profile.repeatCleared ? '' : input.fields.profile.previousChildId || autoEarlier(input.fields, state.cases)?.childId || ''
+        const fields = { ...input.fields, profile: { ...input.fields.profile, previousChildId: earlierId } }
+        const childId = earlierId || nextChildId(state.cases, fields.districtId, fields.blockId)
         const created: ChildCase = hydrateCase({
-          ...input.fields,
+          ...fields,
           id: `case-${crypto.randomUUID()}`,
           childId,
           status: input.draft ? 'draft' : 'registered',
@@ -845,7 +850,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase || !canReintegration(user, childCase)) return false
         if (laterDateProblem(visit.date, childCase.cwc?.orderDate || childCase.producedOn || childCase.rescueDate, 'visit')) return false
-        if (visit.nextDate && laterDateProblem(visit.nextDate, visit.date, 'visit')) return false
+        if (visit.nextDate && visit.nextDate <= visit.date) return false
         commit(
           (current) =>
             audit(
@@ -1052,7 +1057,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           const rescueDate = item.rescueDate || todayISO(new Date(item.capturedAt))
           if (registrationDateProblem({ dob: item.dob, rescueDate })) continue
           // A child already on record keeps the first Child ID and is flagged as rescued again.
-          const earlier = sameChild(
+          const earlier = autoEarlier(
             { name: item.name, dob: item.dob ?? '', age: item.age, rescueDate, districtId, aadhaarLast4: item.aadhaarLast4 ?? '', guardianName: item.guardianName, guardianPhone: item.guardianPhone, profile: { fatherName: '', motherName: '' } },
             pool,
           )

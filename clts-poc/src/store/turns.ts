@@ -8,7 +8,7 @@ import { sirFiled } from './records.ts'
 import { DEPARTMENT_OF, holderOf, livesIn, nextVisitOn, primaryDuty, roleDuties, stepClock, type DutyKind } from './workflow.ts'
 
 /** The officers who do the work on a child, in the order of the nine steps. */
-const DOERS: RoleId[] = ['leo', 'cwc', 'ls', 'cci', 'dcpu', 'nodal_education', 'nodal_health', 'nodal_social']
+const DOERS: RoleId[] = ['leo', 'cwc', 'ls', 'cci', 'dcpu', 'nodal_education', 'nodal_health', 'nodal_social', 'dm']
 
 /** The step of the nine that each form belongs to. */
 export const STEP_OF_DUTY: Partial<Record<DutyKind, PhaseKey>> = {
@@ -63,7 +63,7 @@ export function turnsNow(childCase: ChildCase, users: User[], settings: Settings
     // The post itself, so a job is listed even where nobody is posted.
     const post = { id: '', role, districtId: childCase.districtId, ...(role === 'cci' ? { institutionId: home } : {}) } as User
     const duty = primaryDuty(post, childCase, roleDuties(post, childCase), settings)
-    if (!duty) return []
+    if (!duty || duty.kind === 'review' || duty.kind === 'wait') return []
     const dueOn = jobDueOn(childCase, role, duty.kind, settings)
     const officers = users.filter((item) => item.active && item.role === role && (role === 'cci' ? item.institutionId === home : item.districtId === childCase.districtId))
     return [{ role, kind: duty.kind, dueOn, left: dueOn ? daysBetween(todayISO(), dueOn) : null, officers }]

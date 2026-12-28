@@ -260,6 +260,8 @@ export interface ChildProfile {
   legacyId: string
   /** Child ID of an earlier rescue of the same child (repeat rescue), if any. */
   previousChildId: string
+  /** The officer said this is a different child, so the system does not link the earlier record again. */
+  repeatCleared?: boolean
   /** The family has no phone, so the number is not missing. */
   noPhone: boolean
   /** Why there is no photograph. 'older' marks records made before a photograph was required. */

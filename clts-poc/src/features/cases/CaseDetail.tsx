@@ -7,7 +7,7 @@ import { BANK_ACCOUNT } from '../../data/memoScan.ts'
 import { formatDate, formatDateTime, formatMoney, pickText } from '../../lib/format.ts'
 import { useStore } from '../../store/Store.tsx'
 import type { ChildCase, User } from '../../store/types.ts'
-import { canEditRegistration, canViewCase, caseView, rescueDistrictId } from '../../store/workflow.ts'
+import { canEditRegistration, canReintegration, canViewCase, caseView, rescueDistrictId } from '../../store/workflow.ts'
 import { ChildPortrait, Fold, PhaseBar, ReRescueTag, StatusPill, agencyNames, childLabel, districtLabel } from '../../components/caseUi.tsx'
 import { DetailGrid, Notice, Section } from '../../components/ui.tsx'
 import { ChangeList } from './Added.tsx'
@@ -20,15 +20,15 @@ import { StepsBoard } from './StepsBoard.tsx'
 import { WorkingNow } from './WorkingNow.tsx'
 
 const TABS = ['next', 'steps', 'details', 'file'] as const
-/** These officers fill no form on a child, so they start at the nine steps. */
-const WATCHERS = ['dm', 'scps', 'admin']
+/** These officers fill no form on a child, so they start at the nine steps. The District Magistrate records follow-up visits. */
+const WATCHERS = ['scps', 'admin']
 
 export function CaseDetail() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
   const { user, cases, locale, logView, users } = useStore()
   const childCase = cases.find((item) => item.id === id)
-  const watches = Boolean(user && WATCHERS.includes(user.role))
+  const watches = Boolean(user && (WATCHERS.includes(user.role) || (user.role === 'dm' && childCase && !canReintegration(user, childCase))))
   const tabs = watches ? TABS.filter((key) => key !== 'next') : TABS
   // Another child or another officer starts at the first tab again.
   const seat = `${id}|${user?.id}`
