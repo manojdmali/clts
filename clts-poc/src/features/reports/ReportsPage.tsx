@@ -571,10 +571,10 @@ export function ReportsHome() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('reports.searchReports')}
-            className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm"
+            className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm"
           />
         </label>
-        <div role="tablist" aria-label={t('reports.title')} className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <div role="tablist" aria-label={t('reports.title')} className="flex flex-wrap gap-1.5">
           {[{ key: 'all', icon: LayoutGrid }, ...groups].map((item) => {
             const Icon = item.icon
             const n = item.key === 'all' ? allowed.length : allowed.filter((id) => groupOf(id).key === item.key).length
@@ -627,12 +627,14 @@ export function ReportsHome() {
                 <span className="mt-1 block text-sm text-slate-600">{t(`reports.${id}.lede`)}</span>
               </Link>
               <span className="text-xs font-semibold text-slate-500">{t('reports.rows', { count: counts[id] ?? 0 })} · {built[id].header.length} {t('reports.columns')}</span>
-              <span className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
-                <button type="button" onClick={() => setPreview(id)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-800">
-                  <Eye className="h-3.5 w-3.5" aria-hidden /> {t('reports.quickView')}
-                </button>
-                <DownloadIcons report={stamp(id)} id={id} />
-                <Link to={`/app/reports/${id}`} className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg bg-brand-700 px-2.5 text-xs font-bold text-white hover:bg-brand-800">
+              <span className="mt-auto grid gap-2 border-t border-slate-100 pt-3">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onClick={() => setPreview(id)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-800">
+                    <Eye className="h-3.5 w-3.5" aria-hidden /> {t('reports.quickView')}
+                  </button>
+                  <DownloadIcons report={stamp(id)} id={id} />
+                </span>
+                <Link to={`/app/reports/${id}`} className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-brand-700 px-2.5 text-xs font-bold text-white hover:bg-brand-800">
                   {t('reports.open')} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               </span>

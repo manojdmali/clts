@@ -89,7 +89,7 @@ export function IdCardFront({ childCase, photo, demoPhoto, issued }: IdCardProps
     </p>
   )
   return (
-    <article className={`${shell} bg-[linear-gradient(160deg,#fffaf0_0%,#ffffff_45%,#f1f8f1_100%)]`} aria-label={en('idcard.front')}>
+    <article className={`${shell} bg-white`} aria-label={en('idcard.front')}>
       <Tricolour />
       <Header />
       <Watermark issued={issued} />
@@ -140,7 +140,7 @@ export function IdCardBack({ childCase, verifyUrl, issued }: IdCardProps) {
     childCase.profile.pincode && `PIN ${childCase.profile.pincode}`,
   ].filter(Boolean)
   return (
-    <article className={`${shell} bg-[linear-gradient(200deg,#f6f9ff_0%,#ffffff_55%,#fffaf0_100%)]`} aria-label={en('idcard.back')}>
+    <article className={`${shell} bg-white`} aria-label={en('idcard.back')}>
       <Tricolour />
       <Header compact />
       <Watermark issued={issued} />

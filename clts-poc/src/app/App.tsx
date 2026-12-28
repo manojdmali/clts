@@ -23,6 +23,7 @@ import { ProfilePage } from '../features/admin/AdminPages.tsx'
 import { UsersPage } from '../features/admin/UsersPage.tsx'
 import { SettingsPage } from '../features/admin/SettingsPage.tsx'
 import { MastersPage } from '../features/admin/MastersPage.tsx'
+import { CmsPage } from '../features/admin/CmsPage.tsx'
 import { RegistersPage } from '../features/registers/RegistersPage.tsx'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -109,6 +110,7 @@ export function App() {
         <Route path="audit" element={<Guard screen="audit"><AuditPage /></Guard>} />
         <Route path="registers" element={<Guard screen="registers"><RegistersPage /></Guard>} />
         <Route path="masters" element={<Guard screen="masters"><MastersPage /></Guard>} />
+        <Route path="cms" element={<Guard screen="cms"><CmsPage /></Guard>} />
         <Route path="users" element={<Guard screen="users"><UsersPage /></Guard>} />
         <Route path="settings" element={<Guard screen="settings"><SettingsPage /></Guard>} />
         <Route path="access" element={<Navigate to="/app/users?tab=access" replace />} />

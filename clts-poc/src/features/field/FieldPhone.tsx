@@ -42,6 +42,7 @@ import { BirthDateInput } from '../../components/BirthDateInput.tsx'
 import { PHASE_COLOR, ReRescueTag, TransferNote, StatusPill, childLabel, demoPortrait, districtLabel } from '../../components/caseUi.tsx'
 import { AdmissionForm, AnswerForm, BenefitsForm, CareForm, CompensationForm, FailureForm, FollowUpForm, InstitutionSelect, LegalForm, VerifyForm } from '../cases/DutyForms.tsx'
 import { SirPanel } from '../cases/RecordPanels.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { casePhases } from '../../store/phases.ts'
 import { HeadsUp, NotificationCard, notificationsSupported, useFieldNotifications } from './notifications.tsx'
 
@@ -532,7 +533,8 @@ const ERROR_KEY: Partial<Record<keyof CaptureForm, string>> = { employerName: 'e
 
 function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: string) => void }) {
   const { t } = useTranslation()
-  const { user, cases, locale, queueRescue } = useStore()
+  const { user, cases, locale, queueRescue, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [form, setForm] = useState<CaptureForm>(emptyCapture)
   const [position, setPosition] = useState<Position | null>(null)
   const [locating, setLocating] = useState(true)
@@ -601,6 +603,8 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
           ]
         : [
             !form.rescueDate && 'rescueDate',
+            form.rescueDate && form.rescueDate > todayISO() && 'rescueDate',
+            form.dob && form.rescueDate && form.dob > form.rescueDate && 'age',
             !form.rescuePlace.trim() && 'rescuePlace',
             !form.block.trim() && 'block',
             !form.employerName.trim() && 'employer',
@@ -616,36 +620,42 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
     const age = Number(form.age)
     const missing = [...lacking(0), ...lacking(1)]
     setErrors(missing)
-    if (missing.length || !form.gender) return
+    const gender = form.gender
+    if (missing.length || !gender) {
+      notify('common.required', 'danger')
+      return
+    }
     const pos = position ?? { lat: 24.796, lng: 84.991, accuracy: 0, source: 'sample' as const }
-    queueRescue({
-      name: form.name.trim(),
-      dob: form.dob,
-      age,
-      rescueDate: form.rescueDate,
-      rescueTime: form.rescueTime,
-      gender: form.gender,
-      rescuePlace: form.rescuePlace.trim(),
-      employerName: form.employerName.trim(),
-      natureOfWork: form.natureOfWork.trim(),
-      rescueAgencies: form.rescueAgencies,
-      guardianName: form.guardianName.trim(),
-      guardianPhone: form.noPhone ? '' : form.guardianPhone,
-      noPhone: form.noPhone,
-      religion: form.religion,
-      aadhaarLast4: form.aadhaarLast4,
-      blockId: placeId('block', user?.districtId ?? 'gaya', form.block),
-      note: form.note.trim(),
-      lat: pos.lat,
-      lng: pos.lng,
-      accuracy: pos.accuracy,
-      gpsSource: pos.source,
-      photoDataUrl: photo,
+    void run(() => {
+      queueRescue({
+        name: form.name.trim(),
+        dob: form.dob,
+        age,
+        rescueDate: form.rescueDate,
+        rescueTime: form.rescueTime,
+        gender,
+        rescuePlace: form.rescuePlace.trim(),
+        employerName: form.employerName.trim(),
+        natureOfWork: form.natureOfWork.trim(),
+        rescueAgencies: form.rescueAgencies,
+        guardianName: form.guardianName.trim(),
+        guardianPhone: form.noPhone ? '' : form.guardianPhone,
+        noPhone: form.noPhone,
+        religion: form.religion,
+        aadhaarLast4: form.aadhaarLast4,
+        blockId: placeId('block', user?.districtId ?? 'gaya', form.block),
+        note: form.note.trim(),
+        lat: pos.lat,
+        lng: pos.lng,
+        accuracy: pos.accuracy,
+        gpsSource: pos.source,
+        photoDataUrl: photo,
+      })
+      setForm(emptyCapture())
+      setPhoto('')
+      setStep(0)
+      onSaved(form.name.trim())
     })
-    setForm(emptyCapture())
-    setPhoto('')
-    setStep(0)
-    onSaved(form.name.trim())
   }
 
   const err = (key: string) =>
@@ -656,11 +666,12 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
   function next() {
     const missing = lacking(step)
     setErrors(missing)
-    if (!missing.length) setStep((current) => current + 1)
+    if (missing.length) notify('common.required', 'danger')
+    else setStep((current) => current + 1)
   }
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <div>
         <div className="flex gap-1.5" aria-hidden="true">
           {[0, 1, 2].map((item) => (
@@ -881,7 +892,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
           <button
             type="button"
             onClick={save}
-            disabled={photoBusy}
+            disabled={photoBusy || busy}
             className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-lg font-bold text-white disabled:opacity-60"
           >
             {online ? t('field.saveSend') : t('field.saveOffline')}
@@ -891,7 +902,7 @@ function CaptureScreen({ online, onSaved }: { online: boolean; onSaved: (name: s
       <p className="text-center text-xs text-slate-600">
         {t('field.captureFoot', { date: formatDate(new Date().toISOString().slice(0, 10), locale) })}
       </p>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -1040,7 +1051,8 @@ function AlertsScreen({ alerts, onOpen }: { alerts: ReturnType<typeof alertsFor>
 
 function PhoneOrder({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { locale, passCwcOrder, saveRecord, transferCase } = useStore()
+  const { locale, passCwcOrder, saveRecord, transferCase, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [producedOn, setProducedOn] = useState(todayISO())
   const [note, setNote] = useState('')
   const home = livesIn(childCase)
@@ -1051,8 +1063,12 @@ function PhoneOrder({ childCase }: { childCase: ChildCase }) {
   const [orderDate, setOrderDate] = useState(todayISO())
   const [problem, setProblem] = useState('')
   const producedHours = childCase.producedOn ? Math.round(hoursSince(childCase.rescueDate) - hoursSince(childCase.producedOn)) : null
+  const stop = (key: string) => {
+    setProblem(key)
+    notify(key, 'danger')
+  }
   return (
-    <div className="grid gap-2 rounded-2xl border-2 border-brand-600 bg-white p-3">
+    <BusyForm busy={busy} className="grid gap-2 rounded-2xl border-2 border-brand-600 bg-white p-3">
       <p className="font-semibold">{t('cwc.summary')}</p>
       <p className="text-sm">
         {childCase.childId} · {t('case.years', { age: childCase.age })} · {districtLabel(childCase.districtId, locale)}
@@ -1114,37 +1130,43 @@ function PhoneOrder({ childCase }: { childCase: ChildCase }) {
       {problem ? <p className="text-sm text-red-800">{t(problem)}</p> : null}
       <button
         type="button"
+        disabled={busy}
         onClick={() => {
-          if (outcome !== 'transfer' && !sirFiled(childCase.sir)) return setProblem('cwc.needSir')
-          if (!note.trim()) return setProblem('cwc.needNote')
-          if (outcome === 'cci' && !institution) return setProblem('cwc.needInstitution')
-          if (outcome === 'fit' && !fit.trim()) return setProblem('cwc.needFit')
-          if (outcome === 'transfer' && !transferTo) return setProblem('cwc.needTransfer')
-          if (!orderDate) return setProblem('cwc.needOrderDate')
+          if (outcome !== 'transfer' && !sirFiled(childCase.sir)) return stop('cwc.needSir')
+          if (!note.trim()) return stop('cwc.needNote')
+          if (outcome === 'cci' && !institution) return stop('cwc.needInstitution')
+          if (outcome === 'fit' && !fit.trim()) return stop('cwc.needFit')
+          if (outcome === 'transfer' && !transferTo) return stop('cwc.needTransfer')
+          if (!orderDate) return stop('cwc.needOrderDate')
           setProblem('')
-          if (outcome === 'transfer') {
-            transferCase(childCase.id, { toDistrictId: transferTo, date: orderDate, note: note.trim(), noteHi: note.trim() })
-            return
-          }
-          if (!childCase.producedOn) {
-            if (!producedOn) return setProblem('cwc.needProduced')
-            saveRecord(childCase.id, 'production', childCase.production, producedOn)
-          }
-          passCwcOrder(childCase.id, {
-            inquiryNote: note.trim(),
-            inquiryNoteHi: note.trim(),
-            placement: CWC_OUTCOMES[outcome].placement,
-            fitPersonName: outcome === 'fit' ? fit.trim() : '',
-            ...(outcome === 'cci' ? { institutionId: institution } : {}),
-            orderDate,
-            finalOrderType: finalOrderFor(CWC_OUTCOMES[outcome].placement),
+          void run(() => {
+            if (outcome === 'transfer') {
+              transferCase(childCase.id, { toDistrictId: transferTo, date: orderDate, note: note.trim(), noteHi: note.trim() })
+              return
+            }
+            if (!childCase.producedOn) {
+              if (!producedOn) {
+                stop('cwc.needProduced')
+                return
+              }
+              saveRecord(childCase.id, 'production', childCase.production, producedOn)
+            }
+            passCwcOrder(childCase.id, {
+              inquiryNote: note.trim(),
+              inquiryNoteHi: note.trim(),
+              placement: CWC_OUTCOMES[outcome].placement,
+              fitPersonName: outcome === 'fit' ? fit.trim() : '',
+              ...(outcome === 'cci' ? { institutionId: institution } : {}),
+              orderDate,
+              finalOrderType: finalOrderFor(CWC_OUTCOMES[outcome].placement),
+            })
           })
         }}
-        className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-brand-700 text-lg font-bold text-white"
+        className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-brand-700 text-lg font-bold text-white disabled:opacity-60"
       >
         {t(outcome === 'transfer' ? 'cwc.passTransfer' : 'cwc.pass')}
       </button>
-    </div>
+    </BusyForm>
   )
 }
 

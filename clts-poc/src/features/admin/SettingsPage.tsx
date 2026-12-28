@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Download, Upload } from 'lucide-react'
 import { Modal } from '../../components/Modal.tsx'
 import { Button, Field, Notice, ScreenBar, Section, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { PREVIEW_EVENT } from '../../components/SessionTimeout.tsx'
 import { masterEdits, restoreMasterEdits } from '../../data/masterStore.ts'
 import { formatDateTime, todayISO } from '../../lib/format.ts'
@@ -52,6 +53,7 @@ export function SettingsPage() {
 function LimitsForm() {
   const { t } = useTranslation()
   const { settings, saveSettings } = useStore()
+  const { busy, run } = useBusySubmit()
   const [draft, setDraft] = useState<Draft>(() => toDraft(settings))
   const wrong = (key: keyof Draft) => {
     const [min, max] = rangeOf(key)
@@ -68,7 +70,7 @@ function LimitsForm() {
   )
   const n = (key: keyof Draft) => Number(draft[key])
   return (
-    <div className="grid gap-4">
+    <BusyForm busy={busy} className="grid gap-4">
       <Section title={t('settings.stepsTitle')}>
         <p className="mb-3 text-sm text-slate-700">{t('settings.stepsLede')}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -88,26 +90,28 @@ function LimitsForm() {
       </Section>
       <div className="flex flex-wrap gap-3">
         <Button
-          disabled={!changed || keys.some((key) => wrong(key))}
+          disabled={busy || !changed || keys.some((key) => wrong(key))}
           onClick={() =>
-            saveSettings({
-              ...settings,
-              idleMinutes: n('idleMinutes'),
-              orderMonths: n('orderMonths'),
-              visitDays: n('visitDays'),
-              visitDaysLater: n('visitDaysLater'),
-              careNoteDays: n('careNoteDays'),
-              stepDays: { leo: n('leo'), cwc: n('cwc'), departments: n('departments') },
+            void run(() => {
+              saveSettings({
+                ...settings,
+                idleMinutes: n('idleMinutes'),
+                orderMonths: n('orderMonths'),
+                visitDays: n('visitDays'),
+                visitDaysLater: n('visitDaysLater'),
+                careNoteDays: n('careNoteDays'),
+                stepDays: { leo: n('leo'), cwc: n('cwc'), departments: n('departments') },
+              })
             })
           }
         >
           {t('settings.save')}
         </Button>
-        <Button variant="secondary" onClick={() => setDraft(toDraft(DEFAULT_SETTINGS))}>
+        <Button variant="secondary" disabled={busy} onClick={() => setDraft(toDraft(DEFAULT_SETTINGS))}>
           {t('settings.defaults')}
         </Button>
       </div>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -135,7 +139,8 @@ function readBackup(text: string): Backup | null {
 
 function BackupSection() {
   const { t } = useTranslation()
-  const { cases, audit, seenAlerts, fieldQueue, users, settings, locale, logBackup, restoreBackup } = useStore()
+  const { cases, audit, seenAlerts, fieldQueue, users, settings, locale, logBackup, restoreBackup, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [found, setFound] = useState<Backup | null>(null)
   const [problem, setProblem] = useState(false)
 
@@ -163,6 +168,7 @@ function BackupSection() {
 
   return (
     <Section title={t('settings.backupTitle')}>
+      <BusyForm busy={busy}>
       <div className="grid gap-3 text-sm">
         <p>{t('settings.backupLede')}</p>
         <p className="font-semibold">{settings.lastBackupAt ? t('settings.lastBackup', { date: formatDateTime(settings.lastBackupAt, locale) }) : t('settings.noBackup')}</p>
@@ -184,6 +190,7 @@ function BackupSection() {
                 void file.text().then((text) => {
                   const backup = readBackup(text)
                   setProblem(!backup)
+                  if (!backup) notify('settings.badFile', 'danger')
                   setFound(backup)
                 })
               }}
@@ -191,6 +198,7 @@ function BackupSection() {
           </label>
         </div>
       </div>
+      </BusyForm>
       <Modal
         open={Boolean(found)}
         onClose={() => setFound(null)}
@@ -201,12 +209,15 @@ function BackupSection() {
             <Button variant="secondary" onClick={() => setFound(null)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
+              disabled={busy}
               onClick={() => {
                 if (!found) return
-                // The lists first: the records are checked against the schemes in force.
-                restoreMasterEdits(found.masters)
-                restoreBackup(found.state)
-                setFound(null)
+                void run(() => {
+                  // The lists first: the records are checked against the schemes in force.
+                  restoreMasterEdits(found.masters)
+                  restoreBackup(found.state)
+                  setFound(null)
+                })
               }}
             >
               {t('settings.restoreYes')}

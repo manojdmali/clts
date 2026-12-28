@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { canOpen } from '../../app/access.ts'
 import { StatusPill, districtLabel } from '../../components/caseUi.tsx'
 import { Button, SelectInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import registers from '../../data/registers.json'
 import { formatDate, pickText } from '../../lib/format.ts'
 import { WORK_ROLES, canLink, childWork, mukhiaOf, otherRescues, type LinkKind, type WorkItem, type WorkState } from '../../store/childWork.ts'
@@ -149,6 +150,7 @@ export function LinkedRecords({ childCase }: { childCase: ChildCase }) {
 function RegisterLinks({ childCase, kind }: { childCase: ChildCase; kind: LinkKind }) {
   const { t } = useTranslation()
   const { user, locale, setLink } = useStore()
+  const { busy, run } = useBusySubmit()
   const [picked, setPicked] = useState('')
   const all: Array<{ id: string; name: string; district: string }> = registers[kind]
   const linked = all.filter((item) => childCase.links.includes(item.id))
@@ -167,7 +169,7 @@ function RegisterLinks({ childCase, kind }: { childCase: ChildCase; kind: LinkKi
             <Link className={LINK} to={`/app/registers?tab=${kind}`}>{item.name}</Link>
             <span className="text-slate-600">{districtLabel(item.district, locale)}</span>
             {edit ? (
-              <button type="button" aria-label={t('childwork.unlink', { name: item.name })} title={t('childwork.unlink', { name: item.name })} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-900" onClick={() => setLink(childCase.id, item.id, false)}>
+              <button type="button" disabled={busy} aria-label={t('childwork.unlink', { name: item.name })} title={t('childwork.unlink', { name: item.name })} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-900" onClick={() => void run(() => { setLink(childCase.id, item.id, false) })}>
                 <X aria-hidden size={15} />
               </button>
             ) : null}
@@ -175,17 +177,17 @@ function RegisterLinks({ childCase, kind }: { childCase: ChildCase; kind: LinkKi
         ))}
       </ul>
       {edit && free.length > 0 ? (
-        <div className="flex gap-2">
+        <BusyForm busy={busy} className="flex gap-2">
           <SelectInput aria-label={`${t(`childwork.${kind}`)}: ${t('childwork.pick')}`} value={picked} onChange={(event) => setPicked(event.target.value)}>
             <option value="">{t('childwork.pick')}</option>
             {free.map((item) => (
               <option key={item.id} value={item.id}>{item.name} ({districtLabel(item.district, locale)})</option>
             ))}
           </SelectInput>
-          <Button variant="secondary" disabled={!picked} onClick={() => { if (setLink(childCase.id, picked, true)) setPicked('') }}>
+          <Button variant="secondary" disabled={busy || !picked} onClick={() => { void run(() => { if (setLink(childCase.id, picked, true)) setPicked('') }) }}>
             {t('childwork.link')}
           </Button>
-        </div>
+        </BusyForm>
       ) : null}
     </div>
   )

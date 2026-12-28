@@ -4,7 +4,7 @@
 import type { AuditEntry, RoleId } from '../store/types.ts'
 import { STATE_ROLES } from '../store/types.ts'
 
-export const SCREENS = ['home', 'tracking', 'officers', 'field', 'cases', 'register', 'reports', 'registers', 'alerts', 'audit', 'users', 'masters', 'settings', 'profile'] as const
+export const SCREENS = ['home', 'tracking', 'officers', 'field', 'cases', 'register', 'reports', 'registers', 'alerts', 'audit', 'users', 'masters', 'cms', 'settings', 'profile'] as const
 export type Screen = (typeof SCREENS)[number]
 
 /** Screens each role can open. The super administrator sees every screen, for showcasing. */
@@ -28,7 +28,7 @@ export const SCREEN_ACCESS: Record<RoleId, Screen[]> = {
 export const ADMIN_MENU: Array<{ key: string; screens: Screen[] }> = [
   { key: 'work', screens: ['home', 'cases', 'alerts', 'officers', 'tracking'] },
   { key: 'insight', screens: ['reports', 'registers'] },
-  { key: 'admin', screens: ['users', 'masters', 'audit', 'settings'] },
+  { key: 'admin', screens: ['users', 'masters', 'cms', 'audit', 'settings'] },
 ]
 
 /** The menu of the other roles: only daily screens. Everything else a role may open is reached from these, the bell or the profile menu. */
@@ -99,7 +99,7 @@ export function sectionOf(entry: Pick<AuditEntry, 'action' | 'summaryParams' | '
   if (entry.action === 'navigate') {
     const screen = entry.summaryParams.section ?? ''
     if (screen === 'register' || screen === 'district') return screen === 'register' ? 'cases' : 'home'
-    if (['masters', 'users', 'settings', 'access'].includes(screen)) return 'admin'
+    if (['masters', 'users', 'cms', 'settings', 'access'].includes(screen)) return 'admin'
     return (LOG_SECTIONS as readonly string[]).includes(screen) ? (screen as LogSection) : 'home'
   }
   if (entry.action === 'login' || entry.action === 'logout' || entry.action === 'timeout') return 'session'

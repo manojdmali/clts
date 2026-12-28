@@ -140,17 +140,30 @@ export function toAnswer(user: User, childCase: ChildCase) {
 }
 
 export function canAddLegal(user: User, childCase: ChildCase) {
-  if (childCase.status === 'draft') return false
+  if (childCase.status === 'draft' || childCase.status === 'registered') return false
   if (user.role === 'cid') return true
   if (user.role === 'ls' && user.districtId === childCase.districtId) return true
   return user.role === 'leo' && user.districtId === childCase.districtId
+}
+
+/** The committee can send a provisional record back to the labour officer, with a reason. */
+export function canReturn(user: User, childCase: ChildCase) {
+  return user.role === 'cwc' && user.districtId === childCase.districtId && isProvisional(childCase)
+}
+
+/** Follow-up has started once a visit is on file after the card, even if departments are still enrolling. */
+export function followUpStarted(childCase: ChildCase) {
+  return (
+    childCase.status === 'monitoring' ||
+    (Boolean(childCase.cwc?.cardApproved) && childCase.followUps.some((visit) => visit.kind !== 'earlier'))
+  )
 }
 
 export function canClose(user: User, childCase: ChildCase) {
   return (
     (user.role === 'cwc' || user.role === 'dcpu') &&
     user.districtId === childCase.districtId &&
-    childCase.status === 'monitoring' // follow-up must have started
+    followUpStarted(childCase)
   )
 }
 
@@ -229,9 +242,13 @@ export function departmentsOpen(childCase: ChildCase) {
  * then follow-up takes over. Money still on its way does not hold follow-up back.
  */
 export function stageAfterOrder(childCase: ChildCase): ChildCase['status'] {
+  if (childCase.status === 'card_issued' && childCase.followUps.some((visit) => visit.kind !== 'earlier')) return 'monitoring'
   if (childCase.status !== 'cwc_ordered' && childCase.status !== 'rehab_in_progress') return childCase.status
+  const visited = childCase.followUps.some((visit) => visit.kind !== 'earlier')
+  // The first visit after the card starts long-term tracking, even while departments are still enrolling.
+  if (childCase.cwc?.cardApproved && visited) return 'monitoring'
   if (childCase.cwc?.cardApproved && !NODAL.some((department) => schemeWaiting(childCase, department))) {
-    return childCase.followUps.some((visit) => visit.kind !== 'earlier') ? 'monitoring' : 'card_issued'
+    return visited ? 'monitoring' : 'card_issued'
   }
   const started = childCase.rehab.some((entry) => entry.recommended && entry.enrolled && entry.schemeId !== COMPENSATION_SCHEME)
   return started ? 'rehab_in_progress' : childCase.status
@@ -452,6 +469,7 @@ export type DutyKind =
   | 'edit'
   | 'forward'
   | 'verify'
+  | 'return'
   | 'order'
   | 'transfer'
   | 'card'
@@ -503,6 +521,7 @@ export function roleDuties(user: User, childCase: ChildCase): RoleDuty[] {
   if (canForward(user, childCase)) duties.push({ kind: 'forward', textKey: 'duty.leoSend' }, { kind: 'edit', textKey: 'duty.leoEdit' })
   else if (canEditRegistration(user, childCase)) duties.push({ kind: 'edit', textKey: isProvisional(childCase) ? 'duty.leoProvisional' : 'duty.leoIncomplete' })
   if (canVerify(user, childCase)) duties.push({ kind: 'verify', textKey: 'duty.cwcVerify' })
+  if (canReturn(user, childCase)) duties.push({ kind: 'return', textKey: 'duty.cwcReturn' })
   if (canCwc(user, childCase)) duties.push(sirFiled(childCase.sir) ? { kind: 'order', textKey: 'duty.cwcOrder' } : { kind: 'transfer', textKey: 'duty.transfer' })
   if (canApproveCard(user, childCase)) duties.push({ kind: 'card', textKey: 'duty.cwcCard' })
   if (canClose(user, childCase)) duties.push({ kind: 'close', textKey: 'duty.close' })
@@ -522,7 +541,7 @@ export function roleDuties(user: User, childCase: ChildCase): RoleDuty[] {
   if (canAddLegal(user, childCase)) {
     duties.push({ kind: 'fir', textKey: 'duty.fir' }, { kind: 'legal', textKey: 'duty.legal' })
   }
-  if (['leo', 'ls', 'lc'].includes(user.role) && sameDistrict(user, childCase) && childCase.status !== 'draft') {
+  if (['leo', 'ls', 'lc'].includes(user.role) && sameDistrict(user, childCase) && !['draft', 'registered'].includes(childCase.status)) {
     duties.push({ kind: 'relief', textKey: 'duty.relief' })
   }
   if (user.role === 'dcpu' && sameDistrict(user, childCase) && !['draft', 'registered', 'forwarded_locked'].includes(childCase.status)) {
@@ -555,8 +574,9 @@ export function primaryDuty(user: User, childCase: ChildCase, duties: RoleDuty[]
     case 'dcpu':
       if (childCase.status === 'ls_verified' && !sirFiled(childCase.sir)) return pick('sir')
       if (pick('failure')) return pick('failure')
-      if (childCase.status === 'card_issued') return pick('followup')
-      if (childCase.status === 'monitoring') return benefitsPending(childCase) || visitDue(childCase, settings) ? pick('followup') : pick('close')
+      // Follow-up opens with the card, while departments are still enrolling.
+      if (childCase.cwc?.cardApproved && pick('followup') && !followUpStarted(childCase)) return pick('followup')
+      if (followUpStarted(childCase)) return benefitsPending(childCase) || visitDue(childCase, settings) ? pick('followup') : pick('close')
       return undefined
     case 'cci':
       return pick('admission') ?? pick('care')

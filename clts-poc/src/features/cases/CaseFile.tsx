@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next'
 import { Fold, ProsecutionSteps, TransferNote, districtLabel } from '../../components/caseUi.tsx'
+import { FileName } from '../../components/FileName.tsx'
 import { DetailGrid } from '../../components/ui.tsx'
 import { actById, committeeLabel, departmentLabel, institutionLabel } from '../../data/masters.ts'
 import { schemeGate } from '../../lib/eligibility.ts'
@@ -69,7 +70,7 @@ export function CaseFile({ childCase }: { childCase: ChildCase }) {
                 <p className="text-sm">{pickText(locale, event.detail, event.detailHi)}</p>
                 {event.fileName ? (
                   <p className="text-sm text-slate-600">
-                    {t('files.attached')}: {event.fileName}
+                    {t('files.attached')}: <FileName name={event.fileName} />
                   </p>
                 ) : null}
               </li>

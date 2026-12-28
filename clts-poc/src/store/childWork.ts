@@ -170,7 +170,7 @@ export function childWork(viewer: User, childCase: ChildCase, users: User[], aud
 
   if (view.legal) {
     const stage = childCase.prosecutionStage
-    const state = stage === 'convicted' || stage === 'acquitted' ? 'done' : childCase.status === 'draft' ? 'later' : closed && stage === 'not_started' ? 'gap' : 'now'
+    const state = stage === 'convicted' || stage === 'acquitted' ? 'done' : !sent ? 'later' : closed && stage === 'not_started' ? 'gap' : 'now'
     add('cid', 'prosecution', state, { log: did('prosecution', 'legal'), detail: [{ key: `prosecution.${stage}` }] })
   }
 

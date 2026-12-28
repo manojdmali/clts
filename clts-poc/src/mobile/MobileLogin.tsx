@@ -8,6 +8,7 @@ import { pickText } from '../lib/format.ts'
 import { useStore } from '../store/Store.tsx'
 import type { User } from '../store/types.ts'
 import { BrandLogo } from '../components/Brand.tsx'
+import { BusyForm, useBusySubmit } from '../components/BusyForm.tsx'
 import { publicUrl } from '../lib/publicUrl.ts'
 
 const RESEND_SECONDS = 30
@@ -42,7 +43,8 @@ export function LanguageSwitch({ dark = false }: { dark?: boolean }) {
 
 export function MobileLogin() {
   const { t } = useTranslation()
-  const { locale, login, checkCredentials, users } = useStore()
+  const { locale, login, checkCredentials, users, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -70,9 +72,13 @@ export function MobileLogin() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const found = checkCredentials(username, password)
-    setFailed(!found ? 'wrong' : found.active ? '' : 'off')
-    if (found?.active) startOtp(found)
+    void run(() => {
+      const found = checkCredentials(username, password)
+      const next = !found ? 'wrong' : found.active ? '' : 'off'
+      setFailed(next)
+      if (next) notify(next === 'off' ? 'login.off' : 'login.failed', 'danger')
+      if (found?.active) startOtp(found)
+    })
   }
 
   function verify(event: FormEvent) {
@@ -80,16 +86,19 @@ export function MobileLogin() {
     if (!pending) return
     if (entered.trim() !== code) {
       setOtpFailed(true)
+      notify('otp.failed', 'danger')
       return
     }
-    login(pending.username, pending.password)
+    void run(() => {
+      login(pending.username, pending.password)
+    })
   }
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-[#f4f6fb] text-[#0B1F3A]">
       <header className="relative h-52 shrink-0">
         <img src={publicUrl('/child/child-path.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A] via-[#0B1F3A]/70 to-[#0B1F3A]/25" />
+        <div className="absolute inset-0 bg-[#0B1F3A]/78" />
         <div className="field-appbar relative flex h-full flex-col justify-between p-5 text-white">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -116,6 +125,7 @@ export function MobileLogin() {
             <p className="rounded-xl bg-[#fffbeb] p-3 text-[#0B1F3A] ring-1 ring-[#fcd34d]">
               {t('otp.demo')} <span className="font-mono text-lg font-bold tracking-widest">{code}</span>
             </p>
+            <BusyForm busy={busy} label={t('common.loading')}>
             <form className="grid gap-3" onSubmit={verify}>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold">{t('otp.label')}</span>
@@ -136,7 +146,7 @@ export function MobileLogin() {
               {otpFailed ? <p className="rounded-xl bg-red-50 p-3 text-red-900 ring-1 ring-red-200">{t('otp.failed')}</p> : null}
               <button
                 type="submit"
-                disabled={entered.length !== 6}
+                disabled={busy || entered.length !== 6}
                 className="min-h-14 cursor-pointer rounded-xl bg-[#F59E0B] text-lg font-bold text-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('otp.verify')}
@@ -158,12 +168,14 @@ export function MobileLogin() {
                 {t('otp.back')}
               </button>
             </form>
+            </BusyForm>
           </section>
         ) : (
           <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-[#B45309]">{t('login.sideKicker')}</p>
             <h1 className="text-2xl font-bold">{t('mobile.loginTitle')}</h1>
             <p className="text-slate-700">{t('mobile.loginLede')}</p>
+            <BusyForm busy={busy} label={t('common.loading')}>
             <form className="grid gap-3" onSubmit={submit}>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold">{t('login.username')}</span>
@@ -186,10 +198,11 @@ export function MobileLogin() {
                 <span className="mt-1.5 block text-sm text-slate-600">{t('login.hint')}</span>
               </label>
               {failed ? <p className="rounded-xl bg-red-50 p-3 text-red-900 ring-1 ring-red-200">{t(failed === 'off' ? 'login.off' : 'login.failed')}</p> : null}
-              <button type="submit" className="min-h-14 cursor-pointer rounded-xl bg-[#F59E0B] text-lg font-bold text-[#0B1F3A]">
+              <button type="submit" disabled={busy} className="min-h-14 cursor-pointer rounded-xl bg-[#F59E0B] text-lg font-bold text-[#0B1F3A] disabled:opacity-50">
                 {t('login.submit')}
               </button>
             </form>
+            </BusyForm>
           </section>
         )}
 

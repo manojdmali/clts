@@ -33,7 +33,7 @@ const statusClass: Record<CaseStatus, string> = {
 export function StatusPill({ status }: { status: CaseStatus }) {
   const { t } = useTranslation()
   return (
-    <span className={`inline-flex min-h-8 items-center rounded-full px-3 font-semibold ${statusClass[status]}`}>
+    <span className={`inline-flex min-h-8 max-w-full items-center rounded-full px-3 py-1 text-left font-semibold leading-tight ${statusClass[status]}`}>
       {t(`status.${status}`)}
     </span>
   )
@@ -225,7 +225,7 @@ export function CaseTable({
     {
       key: 'stage',
       label: t('table.stage'),
-      options: STATUS_ORDER.filter((status) => rows.some((row) => row.status === status)).map((status) => ({ value: status, label: t(`status.${status}`) })),
+      options: STATUS_ORDER.map((status) => ({ value: status, label: t(`status.${status}`) })),
       test: (row, value) => row.status === value,
     },
     {

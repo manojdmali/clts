@@ -42,10 +42,10 @@ export const FLOW_LANES: Array<{ key: LaneKey; role: RoleId; name: Text; short: 
     name: t('Labour Enforcement Officer (LEO)', 'श्रम प्रवर्तन पदाधिकारी'),
     short: t('LEO', 'श्रम प्रवर्तन'),
     tasks: [
-      { key: 'rescue', phase: 1, text: t('Rescue logged in the mobile app: GPS, site and employer', 'मोबाइल ऐप में बचाव दर्ज: जीपीएस, स्थान और नियोक्ता') },
-      { key: 'childId', phase: 1, text: t('Unique Child ID, after a check for duplicates', 'दोहराव की जाँच के बाद अलग बाल आईडी'), to: 'ls' },
+      { key: 'rescue', phase: 1, text: t('Rescue logged on the portal or the phone app: GPS, site and employer', 'पोर्टल या फ़ोन ऐप में बचाव दर्ज: जीपीएस, स्थान और नियोक्ता') },
+      { key: 'childId', phase: 1, text: t('Unique Child ID, after a check for duplicates', 'दोहराव की जाँच के बाद अलग बाल आईडी') },
       { key: 'medical', phase: 2, text: t('Medical examination recorded', 'चिकित्सा जाँच दर्ज') },
-      { key: 'handover', phase: 2, text: t('Handover to CWC, or overnight stay in a CCI', 'समिति को सौंपना, या रात भर संस्था में आवास'), to: 'cwc' },
+      { key: 'handover', phase: 2, text: t('Record sent to the committee and the labour superintendent', 'अभिलेख समिति और श्रम अधीक्षक को भेजा गया'), to: 'cwc' },
     ],
   },
   {
@@ -92,7 +92,7 @@ export const FLOW_LANES: Array<{ key: LaneKey; role: RoleId; name: Text; short: 
     name: t('Labour Superintendent (LS)', 'श्रम अधीक्षक'),
     short: t('Labour Superintendent', 'श्रम अधीक्षक'),
     tasks: [
-      { key: 'review', phase: 2, text: t('Review of the rescue and intake data', 'बचाव और पंजीकरण विवरण की समीक्षा') },
+      { key: 'review', phase: 2, text: t('Enforcement file opened when the record is sent', 'अभिलेख भेजते ही प्रवर्तन पत्रावली खुलती है') },
       { key: 'fir', phase: 3, text: t('Complaint filed and FIR reference recorded', 'शिकायत और प्राथमिकी संख्या दर्ज') },
       { key: 'wages', phase: 4, text: t('Compensation and wage recovery', 'मुआवज़ा और मजदूरी की वसूली') },
       { key: 'funds', phase: 4, text: t('Relief package and fund status', 'राहत पैकेज और कोष की स्थिति') },

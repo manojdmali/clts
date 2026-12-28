@@ -9,6 +9,7 @@ import type { AuditAction, RoleId } from '../../store/types.ts'
 import { canViewCase, workQueue } from '../../store/workflow.ts'
 import { formatDateTime, pickText } from '../../lib/format.ts'
 import { Button, DetailGrid, Field, Notice, ScreenBar, Section, SelectInput, Stat, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { Check, LayoutGrid, MapPinned, Minus, ShieldCheck, Workflow } from 'lucide-react'
 import { SCREENS, canOpen, dataScope } from '../../app/access.ts'
 import { auditText } from '../audit/AuditPage.tsx'
@@ -142,20 +143,31 @@ export function AccessTables() {
 /** An officer keeps their own phone number and password. Name, role and posting are the administrator's to change. */
 function OwnDetails() {
   const { t } = useTranslation()
-  const { user, savePhone, changePassword } = useStore()
+  const { user, savePhone, changePassword, notify } = useStore()
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [form, setForm] = useState({ present: '', next: '', again: '' })
   const [problem, setProblem] = useState('')
+  const phoneBusy = useBusySubmit()
+  const passwordBusy = useBusySubmit()
   if (!user) return null
   const validPhone = /^[6-9]\d{9}$/.test(phone)
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (form.next.length < 8) return setProblem('profile.tooShort')
-    if (form.next !== form.again) return setProblem('profile.notSame')
-    if (form.next === form.present) return setProblem('profile.sameAsOld')
-    if (!changePassword(form.present, form.next)) return setProblem('profile.wrongPassword')
-    setProblem('')
-    setForm({ present: '', next: '', again: '' })
+    const stop = (key: string) => {
+      setProblem(key)
+      notify(key, 'danger')
+    }
+    if (form.next.length < 8) return stop('profile.tooShort')
+    if (form.next !== form.again) return stop('profile.notSame')
+    if (form.next === form.present) return stop('profile.sameAsOld')
+    void passwordBusy.run(() => {
+      if (!changePassword(form.present, form.next)) {
+        stop('profile.wrongPassword')
+        return
+      }
+      setProblem('')
+      setForm({ present: '', next: '', again: '' })
+    })
   }
   const secret = (key: keyof typeof form, label: string, autoComplete: string, hint?: string) => (
     <Field label={label} hint={hint}>
@@ -165,28 +177,32 @@ function OwnDetails() {
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <Section title={t('profile.phone')}>
+        <BusyForm busy={phoneBusy.busy}>
         <form
           className="grid gap-3"
           onSubmit={(event) => {
             event.preventDefault()
-            if (validPhone) savePhone(phone)
+            if (validPhone) void phoneBusy.run(() => { savePhone(phone) })
           }}
         >
           <Field label={t('profile.phone')} hint={t('users.phoneHint')} error={phone && !validPhone ? t('users.needPhone') : undefined}>
             <TextInput inputMode="numeric" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ''))} />
           </Field>
-          <Button type="submit" className="justify-self-start" disabled={!validPhone || phone === user.phone}>{t('profile.savePhone')}</Button>
+          <Button type="submit" className="justify-self-start" disabled={phoneBusy.busy || !validPhone || phone === user.phone}>{t('profile.savePhone')}</Button>
         </form>
+        </BusyForm>
       </Section>
       <Section title={t('profile.changePassword')}>
+        <BusyForm busy={passwordBusy.busy}>
         <form className="grid gap-3" onSubmit={submit}>
           {user.tempPassword ? <Notice tone="warn">{t('profile.isTemp')}</Notice> : null}
           {problem ? <div role="alert"><Notice tone="danger">{t(problem)}</Notice></div> : null}
           {secret('present', t('profile.presentPassword'), 'current-password')}
           {secret('next', t('profile.newPassword'), 'new-password', t('profile.passwordRule'))}
           {secret('again', t('profile.againPassword'), 'new-password')}
-          <Button type="submit" className="justify-self-start" disabled={!form.present || !form.next || !form.again}>{t('profile.changePassword')}</Button>
+          <Button type="submit" className="justify-self-start" disabled={passwordBusy.busy || !form.present || !form.next || !form.again}>{t('profile.changePassword')}</Button>
         </form>
+        </BusyForm>
       </Section>
     </div>
   )

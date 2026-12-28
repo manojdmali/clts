@@ -7,6 +7,7 @@
 - the working demo in `clts-poc/` (called **POC** below)
 
 **Prepared:** 04.12.2026. Bid upload closes **07.12.2026, 6:00 PM**.
+**Flow note (28.12.2026):** the working demo now sends a registered child to the Child Welfare Committee and the Labour Superintendent at the same time. The committee verifies or sends the record back. The Labour Superintendent files the FIR; that office does not verify the record. Older rows below that still say LS verify describe the earlier plan.
 
 Status key: ✅ in the POC · 🟡 partly in the POC · ⬜ not in the POC (needed for the production build) · 🏭 production-only by nature (hosting, audit, staffing)
 

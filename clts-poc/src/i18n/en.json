@@ -39,6 +39,7 @@
     "startHere": "Priority case",
     "photoAlt": "Placeholder portrait",
     "loading": "Working…",
+    "saving": "Saving…",
     "prev": "Previous",
     "page": "Page {{page}} of {{pages}}",
     "showing": "{{from}}–{{to}} of {{total}}",
@@ -134,6 +135,7 @@
     "registers": "Registers",
     "users": "Users",
     "settings": "Settings",
+    "cms": "Public notices",
     "officers": "Officers' work"
   },
   "roles": {
@@ -206,7 +208,8 @@
     "recommend": "Write to the child protection unit or the labour office about this child.",
     "answer": "The Labour Commissioner has written about this child. Say what has been done.",
     "leoProvisional": "The committee already has this record. Add the details that are still missing before it verifies.",
-    "leoSent": "Your record is with the committee and the Labour Superintendent. You can correct it until the committee verifies it. Each correction is kept as a change.",
+    "leoSent": "Your record is with the committee and the Labour Superintendent. Open as Anil Prasad to verify, and as Sunita Devi to file the FIR. You can correct the record until the committee verifies it.",
+    "cwcReturn": "If the record cannot be verified yet, send it back to the labour officer with the reason.",
     "cwcVerify": "With the child before you, check the record, decide where the child stays for now, and verify.",
     "cwcAwaitSir": "The investigation report is not filed yet. The final order can be passed after it is.",
     "admission": "Acknowledge the admission, record the first health check and start the care plan.",
@@ -215,6 +218,7 @@
     "transfer": "Only if the child belongs to another district.",
     "legalDone": "The legal work on this child is complete. You can still change an entry.",
     "dcpuLater": "Your investigation report is with the committee. Follow-up visits start after the final order.",
+    "dcpuFollowLater": "The next follow-up visit is not due yet. You can record a visit now.",
     "lcIdle": "The district officers have this case. You can write to them if something is stuck.",
     "nodalDone": "All benefits of your department are complete for this child."
   },
@@ -388,6 +392,7 @@
     "failed": "That username or password does not match.",
     "hint": "Enter the password issued for this account.",
     "accounts": "All roles and users",
+    "demo": "Demonstration accounts",
     "pick": "Choose a person. The username and password fill in.",
     "enterAs": "Sign in as this user",
     "already": "You are signed in as {{name}}.",
@@ -408,7 +413,8 @@
   "files": {
     "choose": "Choose file",
     "none": "No file chosen",
-    "hint": "Only the file name is saved.",
+    "hint": "The file is kept in this browser with the record.",
+    "download": "Download",
     "photo": "Child photograph",
     "demoPhoto": "Photograph",
     "memo": "Rescue memo",
@@ -570,6 +576,7 @@
       "admission": "Admit the child",
       "failure": "Find the cause of the re-rescue",
       "fir": "File the FIR",
+      "return": "Send the record back",
       "transfer": "Transfer to another committee"
     },
     "saveStage": "Save stage",
@@ -645,6 +652,8 @@
     "do_planned": "Record visit",
     "incomplete": "Sent, details still missing",
     "do_incomplete": "Complete",
+    "returned": "Sent back for correction",
+    "do_returned": "Correct and send",
     "fir": "Enforcement and FIR queue",
     "do_fir": "File FIR",
     "prosecution": "Prosecution under way",
@@ -752,7 +761,7 @@
     "day": "Day",
     "month": "Month",
     "year": "Year",
-    "moreFamily": "Father, mother and income",
+    "moreFamily": "Father, mother, income and bank",
     "addSection": "Add",
     "removeSection": "Remove {{name}}",
     "commonSections": "Common sections",
@@ -836,7 +845,17 @@
     "village": "Enter the village or mohalla.",
     "homeDistrict": "Enter the home district.",
     "acts": "Choose at least one act.",
-    "referredOn": "Enter the date of referral."
+    "referredOn": "Enter the date of referral.",
+    "futureDate": "This date cannot be after today.",
+    "dobAfterRescue": "The date of birth cannot be after the rescue date.",
+    "referredBeforeRescue": "The referral date cannot be before the rescue date.",
+    "medicalBeforeRescue": "The medical examination cannot be before the rescue date.",
+    "producedBefore": "The production date cannot be before the rescue date.",
+    "orderBefore": "The order date cannot be before the production date.",
+    "admissionBefore": "The admission date cannot be before the production date.",
+    "visitBefore": "The visit date cannot be before the earlier case date.",
+    "noticeBefore": "The notice date cannot be before the rescue date.",
+    "eventBefore": "The event date cannot be before the rescue date."
   },
   "cwc": {
     "needProduced": "Record the date the child was produced before the committee first.",
@@ -1169,7 +1188,7 @@
     "division": "Division",
     "perm": {
       "register": "Register",
-      "forward": "Send and lock",
+      "forward": "Send to both offices",
       "verify": "Verify or send back",
       "cwc": "Committee order",
       "rehab": "Update schemes",
@@ -1244,6 +1263,7 @@
     "draft": "Draft saved.",
     "saved": "Details saved.",
     "forwarded": "Sent to the committee and the labour superintendent.",
+    "returned": "Sent back to the labour officer.",
     "verified": "Record verified and locked. The investigation report is ordered.",
     "ordered": "Final order saved. The entitlement card is issued.",
     "transferred": "Case transferred to the receiving committee.",
@@ -2450,7 +2470,11 @@
     "sirNote": "This verifies and locks the record, and requests the Social Investigation Report (SIR). The report is due {{days}} days after production.",
     "incomplete": "Some registration details are missing. The labour officer can still add them, or you can verify and place the child without them.",
     "reRescue": "This child was rescued before and keeps the first Child ID. If it is not the same child, ask the labour officer to remove the earlier record before you verify.",
-    "maybe": "{{id}} may be the same child. Ask the labour officer to compare the two records before you verify."
+    "maybe": "{{id}} may be the same child. Ask the labour officer to compare the two records before you verify.",
+    "returnReason": "Reason for sending back",
+    "returnHint": "The labour officer sees this reason and can correct the record, then send it again.",
+    "needReturn": "Write why the record is being sent back.",
+    "sendBack": "Send back to the labour officer"
   },
   "admission": {
     "date": "Admitted on",
@@ -2538,7 +2562,7 @@
       "longterm": "Up to the age of 18 and beyond"
     },
     "tab": {
-      "capture": "Field Rescue App → New Rescue / Offline Sync Queue",
+      "capture": "Register a child on the portal, or New Rescue on the phone app",
       "routing": "CWC Work Queue (Pending Verification) and Enforcement & FIR Queue",
       "verify": "Case Verification → Placement Orders",
       "shelter": "CCI Dashboard → Admissions & Attendance / ICP Tracker",
@@ -2709,5 +2733,29 @@
       "later": "Later",
       "none": "Not needed"
     }
+  },
+  "cmsAdmin": {
+    "lede": "Notices, news and tenders on the public page. Changes stay in this browser.",
+    "items": "Public items",
+    "contact": "Contact on the public page",
+    "add": "Add item",
+    "save": "Save public page",
+    "restore": "Restore starting notices",
+    "kind": "Kind",
+    "notice": "Notice",
+    "news": "News",
+    "tender": "Tender",
+    "date": "Date",
+    "title": "Title in English",
+    "titleHi": "Title in Hindi",
+    "body": "Text in English",
+    "bodyHi": "Text in Hindi",
+    "address": "Address in English",
+    "addressHi": "Address in Hindi",
+    "phone": "Phone",
+    "email": "Email",
+    "saved": "Public page saved.",
+    "restored": "Starting notices restored.",
+    "need": "Fill the title and the text in both languages."
   }
 }

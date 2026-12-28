@@ -27,7 +27,7 @@ export function flowStates(user: User, childCase: ChildCase, settings: Settings)
     childId: state(written, true),
     // Only the labour officer records it, and the record locks when the committee verifies it.
     medical: childCase.profile.medicalOn ? 'done' : verified ? 'gap' : 'now',
-    handover: state(sent, written),
+    handover: state(sent, childCase.status === 'registered' || written),
     interim: state(verified, sent),
     hearing: state(Boolean(childCase.producedOn), sent),
     orderSir: state(verified, sent),

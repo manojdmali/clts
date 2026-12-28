@@ -39,7 +39,7 @@
     .font-display { font-family: 'Fraunces', 'Noto Serif Devanagari', Georgia, serif; letter-spacing: -.01em; }
     html[lang="hi"] .font-display { font-family: 'Noto Serif Devanagari', 'Fraunces', serif; letter-spacing: 0; }
     .tnum { font-variant-numeric: tabular-nums; }
-    .accent-deep { background: linear-gradient(100deg, #D97706 0%, #ea580c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .accent-deep { color: #D97706; }
     /* Desktop: every section fills exactly one screen below the sticky header. */
     :root { --top: 0px; --hdr: 76px; }
     section[id], .screen { scroll-margin-top: var(--hdr); }
@@ -55,12 +55,14 @@
     .on-dark .text-slate-300 { color: #dbe3ef; }
     .on-dark .text-slate-400 { color: #b9c5d6; }
     .on-dark p, .on-dark li { line-height: 1.6; }
-    .grid-bg { background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 48px 48px; }
-    .grid-bg-light { background-image: linear-gradient(rgba(11,31,58,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11,31,58,.05) 1px, transparent 1px); background-size: 40px 40px; }
+    .grid-bg { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M48 0H0v48' fill='none' stroke='rgba(255,255,255,.045)' stroke-width='1'/%3E%3C/svg%3E"); background-size: 48px 48px; }
+    .grid-bg-light { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M40 0H0v40' fill='none' stroke='rgba(11,31,58,.05)' stroke-width='1'/%3E%3C/svg%3E"); background-size: 40px 40px; }
     .glass { background: rgba(16,36,66,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.14); }
     .glass-white { background: rgba(255,255,255,.1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.2); }
-    .tricolour { background: linear-gradient(90deg, #FF9933 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%); }
-    .accent { background: linear-gradient(100deg, #fcd34d 0%, #F59E0B 45%, #f97316 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .tricolour { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #ffffff; }
+    .tricolour::before { content: ''; background: #FF9933; }
+    .tricolour::after { content: ''; grid-column: 3; background: #138808; }
+    .accent { color: #F59E0B; }
     .glow-text { text-shadow: 0 0 30px rgba(245,158,11,.35); }
     .kicker::before { content: ''; display: inline-block; width: 28px; height: 2px; background: #F59E0B; margin-right: 10px; vertical-align: middle; }
 
@@ -127,7 +129,7 @@
     @media (min-width: 1280px) { .stat-n { font-size: 2rem; } }
     @media (max-width: 639px) { #districtPanel { margin-top: .75rem; } }
     @media (min-width: 640px) { #districtPanel { position: absolute; top: 0; right: 0; z-index: 20; width: 18rem; } #districtPanel.flip { right: auto; left: 0; } }
-    #mapStage.zoomed { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+    #mapStage.zoomed { overflow: hidden; }
     #districtPanel { background: #132d52; border: 1px solid rgba(245,158,11,.55); box-shadow: 0 20px 45px -12px rgba(0,0,0,.65); animation: pop .22s ease-out; }
     @keyframes pop { from { opacity: 0; transform: translateY(-8px) } }
 
@@ -152,13 +154,13 @@
     @media (min-width: 1280px) { .flow { grid-template-columns: minmax(0,1fr) 27rem minmax(0,1fr); } }
 
     /* A child's day: seven stops in a ring on desktop (1em = 1/112 of the ring), a vertical timeline below that. */
-    .day-section { background: radial-gradient(60rem 34rem at 50% 50%, #fff, #f4f6fb); }
+    .day-section { background: #f4f6fb; }
     .day-tags { display: flex; align-items: center; justify-content: center; gap: .5rem .9rem; flex-wrap: wrap; font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #0F766E; }
     html[lang="hi"] .day-tags { letter-spacing: .04em; font-size: .85rem; }
     .day-tags > span + span::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: .9rem; border-radius: 50%; background: #F59E0B; vertical-align: middle; }
     .day-wrap { container-type: inline-size; max-width: 70rem; margin: 0 auto; }
     .day-path { display: none; }
-    .day-core { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 18.5rem; height: 18.5rem; margin: 1.75rem auto 2.5rem; padding: 1rem; text-align: center; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #f3fbf9, #d3eeea); border: .5rem solid #fff; box-shadow: 0 0 0 .35rem #8fd3ca, 0 18px 40px -14px rgba(15,118,110,.4); }
+    .day-core { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 18.5rem; height: 18.5rem; margin: 1.75rem auto 2.5rem; padding: 1rem; text-align: center; border-radius: 50%; background: #d3eeea; border: .5rem solid #fff; box-shadow: 0 0 0 .35rem #8fd3ca, 0 18px 40px -14px rgba(15,118,110,.4); }
     .day-list { position: relative; display: grid; gap: 1.5rem; max-width: 26rem; margin: 0 auto; }
     .day-list::before { content: ''; position: absolute; left: 3.5rem; top: 3rem; bottom: 3rem; border-left: 3px dotted #3bb3a6; }
     .day-stop { position: relative; display: grid; grid-template-columns: 7rem minmax(0,1fr); column-gap: 1.1rem; align-items: center; }
@@ -189,11 +191,9 @@
     /* cards */
     .lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .35s ease; }
     .lift:hover { transform: translateY(-6px); }
-    .bar > i { display: block; height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, #D97706, #F59E0B); transition: width 1.6s cubic-bezier(.2,.7,.2,1); }
+    .bar > i { display: block; height: 100%; width: 0; border-radius: 9999px; background: #D97706; transition: width 1.6s cubic-bezier(.2,.7,.2,1); }
     .shine { position: relative; overflow: hidden; }
-    .shine::after { content: ''; position: absolute; top: 0; left: -120%; width: 60%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); }
-    .shine:hover::after { animation: shine .9s ease; }
-    @keyframes shine { to { left: 140% } }
+    .shine:hover { filter: brightness(1.04); }
     .pulse-btn::before { content: ''; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid #F59E0B; animation: ring 2.4s ease-out infinite; }
 
     .focus-ring:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
@@ -289,14 +289,14 @@
       <button type="button" data-open-card hidden class="ml-2 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-navy-900 hover:border-navy-900 xl:inline-flex">
         <i data-lucide="scan-search" class="h-4 w-4"></i><span data-i18n="checkShort">Check a card</span>
       </button>
-      <a href="#" data-signin class="shine ml-1 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-saffron-500/30 lg:inline-flex">
+      <a href="#" data-signin class="shine ml-1 hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-saffron-500 px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-saffron-500/30 lg:inline-flex">
         <span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-4 w-4"></i>
       </a>
       <button type="button" id="menuBtn" class="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 lg:hidden" aria-controls="drawer" aria-expanded="false" aria-label="Open menu">
         <i data-lucide="menu" class="h-5 w-5"></i>
       </button>
     </div>
-    <div class="h-[3px] w-full bg-transparent" aria-hidden="true"><div id="progress" class="h-full w-0 bg-gradient-to-r from-saffron-500 to-orange-500"></div></div>
+    <div class="h-[3px] w-full bg-transparent" aria-hidden="true"><div id="progress" class="h-full w-0 bg-saffron-500"></div></div>
   </header>
 
   <!-- Mobile drawer -->
@@ -318,7 +318,7 @@
         <a class="drawer-link" href="#contact" data-i18n="navContact">Contact</a>
       </nav>
       <div class="mt-auto grid gap-2 border-t border-slate-200 p-4">
-        <a href="#" data-signin class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 font-bold text-navy-950"><span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+        <a href="#" data-signin class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-saffron-500 font-bold text-navy-950"><span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-4 w-4"></i></a>
         <a href="tel:1098" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-navy-900 font-bold text-white"><i data-lucide="phone-call" class="h-4 w-4"></i>1098 · <span data-i18n="childline">Childline</span></a>
       </div>
     </aside>
@@ -341,7 +341,7 @@
           <p class="mt-1 font-display text-lg text-slate-700" data-i18n="heroAlt">बाल श्रम ट्रैकिंग प्रणाली</p>
           <p class="mt-1.5 text-[1.05rem] leading-relaxed text-slate-800 lg:max-xl:text-base lg:max-xl:leading-snug" data-i18n="heroLede">Track a rescued child from the rescue memo to the entitlement card, in Hindi or English.</p>
           <div class="mt-3.5 flex flex-wrap items-center gap-x-6 gap-y-3 2xl:mt-6">
-            <a href="#" data-signin class="shine inline-flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-6 font-bold text-navy-950 shadow-lg shadow-saffron-500/30">
+            <a href="#" data-signin class="shine inline-flex min-h-12 items-center gap-2 rounded-full bg-saffron-500 px-6 font-bold text-navy-950 shadow-lg shadow-saffron-500/30">
               <span data-i18n="signIn">Sign in</span><i data-lucide="arrow-right" class="h-5 w-5"></i>
             </a>
             <button type="button" data-open-card hidden class="inline-flex min-h-12 items-center gap-2 rounded-full border border-navy-900/25 bg-white/70 px-7 font-bold text-navy-900 hover:bg-white">
@@ -477,7 +477,7 @@
     </section>
 
     <!-- ===================== 8. Workflow ===================== -->
-    <section class="screen relative isolate overflow-hidden bg-gradient-to-b from-white to-[#eef6f5] py-20" aria-labelledby="flowTitle">
+    <section class="screen relative isolate overflow-hidden bg-[#eef6f5] py-20" aria-labelledby="flowTitle">
       <div class="absolute inset-0 -z-10 grid-bg-light" aria-hidden="true"></div>
       <div class="mx-auto max-w-7xl px-4">
         <div class="reveal flex flex-wrap items-end justify-between gap-4">
@@ -542,7 +542,7 @@
           <form id="cardForm" class="mt-6 flex flex-col gap-3 sm:flex-row" autocomplete="off">
             <label for="cardId" class="sr-only" data-i18n="childId">Child ID</label>
             <input id="cardId" class="tnum min-h-14 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-4 text-lg font-semibold uppercase tracking-wide text-navy-900 placeholder:text-slate-400 focus:border-saffron-500 focus:outline-none" placeholder="BR-CLTS-ECHA-SDR-2026-00018" />
-            <button type="submit" class="shine inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-saffron-500 to-orange-500 px-8 text-lg font-bold text-navy-950"><i data-lucide="search" class="h-5 w-5"></i><span data-i18n="check">Check</span></button>
+            <button type="submit" class="shine inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-saffron-500 px-8 text-lg font-bold text-navy-950"><i data-lucide="search" class="h-5 w-5"></i><span data-i18n="check">Check</span></button>
           </form>
           <p class="mt-3 text-sm text-slate-500" data-i18n="checkHint">Try BR-CLTS-ECHA-SDR-2026-00018. Only the stage, the committee order and the benefits are shown; the child's identity stays masked.</p>
         </div>
@@ -592,7 +592,7 @@
     <section id="contact" class="screen on-dark relative isolate overflow-hidden bg-navy-900 py-20 text-white" aria-labelledby="contactTitle">
       <div class="photo-bg absolute inset-0 -z-10" aria-hidden="true">
         <img src="./home/hero-secretariat.jpg" alt="" loading="lazy" class="h-full w-full object-cover" />
-        <div class="absolute inset-0 bg-gradient-to-r from-navy-950/90 via-navy-950/70 to-navy-950/45"></div>
+        <div class="absolute inset-0 bg-navy-950/78"></div>
       </div>
       <div class="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
         <div class="reveal">
@@ -607,7 +607,7 @@
             </p>
           </div>
         </div>
-        <div class="reveal lift overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-500 to-orange-500 text-navy-950 shadow-2xl shadow-black/50">
+        <div class="reveal lift overflow-hidden rounded-3xl bg-saffron-500 text-navy-950 shadow-2xl shadow-black/50">
           <img src="./home/story-classroom.jpg" alt="" loading="lazy" class="h-48 w-full object-cover sm:h-56" />
           <div class="p-7">
           <p class="font-display text-3xl font-bold" data-i18n="reportTitle">Seen a child at work?</p>
@@ -659,7 +659,7 @@
 
   <!-- floating actions -->
   <a href="#top" id="toTop" class="fixed bottom-5 left-5 z-[900] inline-flex h-12 w-12 translate-y-20 items-center justify-center rounded-full bg-white text-navy-900 opacity-0 shadow-xl ring-1 ring-slate-200 transition duration-300" aria-label="Back to top"><i data-lucide="arrow-up" class="h-5 w-5"></i></a>
-  <a href="tel:1098" class="fixed bottom-5 right-5 z-[900] inline-flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-saffron-500 to-orange-500 px-5 font-bold text-navy-950 shadow-2xl shadow-saffron-600/40" aria-label="Call Childline 1098">
+  <a href="tel:1098" class="fixed bottom-5 right-5 z-[900] inline-flex h-14 items-center gap-2 rounded-full bg-saffron-500 px-5 font-bold text-navy-950 shadow-2xl shadow-saffron-600/40" aria-label="Call Childline 1098">
     <i data-lucide="phone-call" class="h-5 w-5"></i><span class="hidden sm:inline">1098</span>
   </a>
 
@@ -880,6 +880,50 @@
       { date: '2026-11-28', en: 'Produce rescued children before the Child Welfare Committee within 24 hours', hi: 'बचाए गए बच्चों को 24 घंटे में बाल कल्याण समिति के समक्ष प्रस्तुत करें', tag: ['Circular', 'परिपत्र'] },
       { date: '2026-11-12', en: 'Entitlement cards to be issued only after the committee order', hi: 'हकदारी कार्ड समिति के आदेश के बाद ही जारी होंगे', tag: ['Order', 'आदेश'] },
     ];
+    function readSavedCms() {
+      try {
+        const raw = localStorage.getItem('clts-poc-cms');
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.items) || !data.contact) return null;
+        return data;
+      } catch { return null; }
+    }
+    function cmsNotices() {
+      const data = readSavedCms();
+      if (!data) return NOTICES;
+      return data.items.filter((item) => item.kind === 'notice').map((item) => ({
+        date: item.date, en: item.title, hi: item.titleHi, tag: ['Notice', 'सूचना'],
+      }));
+    }
+    function applyCmsContact() {
+      const data = readSavedCms();
+      if (!data || !data.contact) return;
+      const contact = data.contact;
+      const address = lang === 'hi' ? (contact.addressHi || contact.address) : contact.address;
+      $$('[data-i18n="address"]').forEach((el) => { if (address) el.textContent = address; });
+      if (contact.phone) {
+        const tel = 'tel:' + String(contact.phone).replace(/\D/g, '');
+        $$('a[href^="tel:"]').forEach((el) => {
+          const href = el.getAttribute('href');
+          if (href === 'tel:1098' || href === 'tel:112') return;
+          el.setAttribute('href', tel);
+          const icon = el.querySelector('i');
+          el.textContent = '';
+          if (icon) el.appendChild(icon);
+          el.appendChild(document.createTextNode(contact.phone));
+        });
+      }
+      if (contact.email) {
+        $$('a[href^="mailto:"]').forEach((el) => {
+          el.setAttribute('href', 'mailto:' + contact.email);
+          const icon = el.querySelector('i');
+          el.textContent = '';
+          if (icon) el.appendChild(icon);
+          el.appendChild(document.createTextNode(contact.email));
+        });
+      }
+    }
     const GALLERY = [
       ['dayWalk', 'The walk back to school', 'विद्यालय लौटने का रास्ता'], ['dayDesk', 'A classroom ready for returning children', 'लौटते बच्चों के लिए तैयार कक्षा'],
       ['dayMeal', 'Midday meal', 'मध्याह्न भोजन'], ['dayCheck', 'A room for a checkup', 'जाँच के लिए कमरा'],
@@ -944,7 +988,6 @@
       d.innerHTML = `
         <filter id="glow-${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <pattern id="dots-${id}" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="rgba(253,230,138,.14)"/></pattern>
-        <radialGradient id="halo-${id}"><stop offset="0" stop-color="#F59E0B" stop-opacity=".22"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
         <clipPath id="clip-${id}">${SHAPES.map((s) => `<path d="${ringPath(s.rings)}"/>`).join('')}</clipPath>`;
     }
 
@@ -972,7 +1015,7 @@
       if (!svg) return;
       svg.setAttribute('viewBox', `-30 -30 ${DATA.map.width + 60} ${DATA.map.height + 60}`);
       defs(svg, 'h');
-      svgEl('ellipse', { cx: DATA.map.width / 2, cy: DATA.map.height / 2, rx: DATA.map.width * 0.6, ry: DATA.map.height * 0.6, fill: 'url(#halo-h)' }, svg);
+      svgEl('ellipse', { cx: DATA.map.width / 2, cy: DATA.map.height / 2, rx: DATA.map.width * 0.6, ry: DATA.map.height * 0.6, fill: '#F59E0B', opacity: 0.12 }, svg);
       outline(svg, 'h', 7);
       const g = svgEl('g', {}, svg);
       SHAPES.forEach((s) => svgEl('path', { d: ringPath(s.rings), fill: '#10284c', stroke: 'rgba(253,230,138,.35)', 'stroke-width': 1, 'stroke-dasharray': '3 4' }, g));
@@ -1203,7 +1246,7 @@
           <p class="font-medium text-slate-800"><span class="tnum mr-1 font-bold text-teal-700">${i + 1}.</span>${esc(Lx(p))}</p>
         </li>`).join('');
       $('#purposes').innerHTML = PURPOSES.map((p, i) => `
-        <li class="lift flex items-start gap-4 rounded-2xl border border-saffron-100 bg-gradient-to-r from-saffron-50 to-white p-4 hover:shadow-lg">
+        <li class="lift flex items-start gap-4 rounded-2xl border border-saffron-100 bg-saffron-50 p-4 hover:shadow-lg">
           <span class="tnum flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 font-display font-bold text-saffron-300">${i + 1}</span>
           <p class="pt-1.5 font-medium text-slate-800">${esc(Lx(p))}</p>
         </li>`).join('');
@@ -1280,7 +1323,7 @@
           <span class="min-w-0 flex-1"><span class="block font-bold text-navy-900">${esc(Lx([r.en, r.hi]))}</span><span class="text-xs font-semibold uppercase tracking-wide text-slate-500">${esc(Lx(r.kind))}</span></span>
           <button type="button" class="inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-navy-900 hover:border-saffron-500" data-resource="${r.key}">${esc(t('open'))}<i data-lucide="arrow-up-right" class="h-4 w-4"></i></button>
         </li>`).join('');
-      $('#notice-list').innerHTML = NOTICES.map((n) => `
+      $('#notice-list').innerHTML = cmsNotices().map((n) => `
         <li class="lift flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 hover:shadow-lg">
           <span class="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-navy-900 py-2 text-white">
             <span class="tnum font-display text-2xl font-bold">${n.date.slice(8)}</span><span class="tnum text-[11px] text-slate-300">${n.date.slice(5, 7)}/${n.date.slice(0, 4)}</span>
@@ -1294,7 +1337,7 @@
       $('#galleryGrid').innerHTML = GALLERY.map((g, i) => `
         <button type="button" class="group relative overflow-hidden rounded-2xl ${i === 0 ? 'col-span-2 row-span-2' : ''} ${i === 5 ? 'md:col-span-2' : ''}" data-light="${g[0]}" data-cap="${esc(Lx([g[1], g[2]]))}">
           <img data-img="${g[0]}" alt="${esc(Lx([g[1], g[2]]))}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-          <span class="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-navy-950/85 to-transparent p-3 text-left text-sm font-semibold text-white opacity-90 transition group-hover:translate-y-0 group-hover:opacity-100">${esc(Lx([g[1], g[2]]))}</span>
+          <span class="absolute inset-x-0 bottom-0 translate-y-2 bg-navy-950/85 p-3 text-left text-sm font-semibold text-white opacity-90 transition group-hover:translate-y-0 group-hover:opacity-100">${esc(Lx([g[1], g[2]]))}</span>
         </button>`).join('');
     }
 
@@ -1424,7 +1467,7 @@
         ? c.benefits.map((b) => `<li class="flex items-center justify-between gap-2 rounded-xl bg-white/10 px-3 py-2"><span>${esc(lang === 'hi' ? b.nameHi : b.name)}</span><span class="shrink-0 rounded-full bg-saffron-500/20 px-2 py-0.5 text-xs text-saffron-300">${esc(Lx(DEPT_NAME[b.dept] || [b.dept, b.dept]))}</span></li>`).join('')
         : `<li class="text-slate-300">${esc(t('noBenefit'))}</li>`;
       return `<article class="card-in overflow-hidden rounded-3xl shadow-2xl shadow-black/40 ring-1 ring-white/15">
-        <div class="relative bg-gradient-to-br from-saffron-500 via-orange-500 to-saffron-700 p-6 text-navy-950">
+        <div class="relative bg-saffron-500 p-6 text-navy-950">
           <div class="relative flex items-start justify-between gap-4">
             <div><p class="text-[11px] font-bold uppercase tracking-widest">${esc(t('badge'))} · CLTS</p>
               <p class="mt-1 font-display text-3xl font-bold">${esc(t('cardTitle'))}</p><p class="tnum mt-2 font-mono text-lg font-semibold">${esc(c.childId)}</p></div>
@@ -1477,6 +1520,7 @@
       $$('[data-count]').forEach((c) => { if (c.dataset.done || $('#statGrid').contains(c)) c.textContent = num(c.dataset.count); });
       if ($('#cardResult').innerHTML) runCheck($('#cardId'), $('#cardResult'));
       if (window.CLTS3D) window.CLTS3D.repaint();
+      applyCmsContact();
       observe();
     }
     function applyFont(size) { document.documentElement.dataset.font = size; requestAnimationFrame(() => typeof measure === 'function' && measure()); store.set('clts-font', size); $$('[data-font]').forEach((b) => { if (b.tagName === 'BUTTON') b.classList.toggle('bg-white/20', b.dataset.font === size); }); }
@@ -1537,6 +1581,8 @@
     bind();
     bindTilt();
     applyLang();
+    window.addEventListener('storage', applyLang);
+    window.addEventListener('clts-cms', applyLang);
     measure();
     setView('2d');
     onScroll();

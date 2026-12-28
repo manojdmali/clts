@@ -94,9 +94,9 @@ section{padding-block:clamp(3.5rem,7vw,6.5rem)}
 .wire{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.9rem;max-width:36rem;margin-block:2rem 1.5rem}
 .wire svg{width:3.6rem;height:3.6rem;stroke:var(--ink);fill:none;stroke-width:1.6}
 .wire figcaption{grid-column:1/-1;display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}
-.track{position:relative;height:.5rem;border-radius:1rem;background:repeating-linear-gradient(90deg,#9db0a8 0 .7rem,transparent .7rem 1.4rem)}
+.track{position:relative;height:.5rem;border-radius:1rem;background:#9db0a8}
 .track::after{content:"1 record";position:absolute;top:50%;left:0;translate:0 -50%;padding:.25rem .7rem;border-radius:.4rem;background:var(--sun);font-weight:700;font-size:.9rem;line-height:1.4;white-space:nowrap;transition:left .7s ease,translate .7s ease}
-.sim[data-net=weak] .track{background:repeating-linear-gradient(90deg,var(--green) 0 .7rem,transparent .7rem 1.05rem)}
+.sim[data-net=weak] .track{background:var(--green)}
 .sim[data-net=weak] .track::after{left:40%;translate:-50% -50%}
 .sim[data-net=on] .track{background:var(--green)}
 .sim[data-net=on] .track::after{left:100%;translate:-100% -50%}

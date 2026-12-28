@@ -54,7 +54,7 @@ Good to know:
 - Phases 4, 5 and 6 run side by side. A missing FIR never holds up the child's care.
 - Until the committee verifies the record, the labour officer can add missing details and correct it. The committee does not edit: it writes remarks.
 - The record is append-only. Once it is sent, a correction keeps the old value, the officer and the time under **Child's details**, *Changes to this record*.
-- Bank account and IFSC are hidden for now. They wait for a later requirement.
+- Bank account and IFSC are optional on registration. Rescue memo fill and the memo file are on the registration form.
 - The committee's limits follow the Juvenile Justice Act, section 36. The administrator can make them shorter, not longer.
 - The final order needs the investigation report first. A transfer to another committee does not.
 - Visits are monthly for 6 months, then every 3 months. This schedule is for the department to confirm.
@@ -123,6 +123,7 @@ The other tabs are **Child's details** (the registration) and **Case file** (eve
 | System Administrator | **Overview** | The child's journey in six steps, grouped from the nine phases, with the late cases at each step |
 | System Administrator | **Cases** | Every case, the latest change first, with the officers who must act. The tiles on top show only the late ones, or any other time-limit group |
 | System Administrator | **Users** | Add an account, switch one off, and see **What each role can do** |
+| System Administrator | **Public notices** | Add or edit a notice, choose **Save public page**, then open `/notices` or `/contact` |
 | System Administrator | **Settings** | Days allowed at each step, backup, and **Show the timeout warning** |
 | System Administrator | **Activity log** | Who did what, when, and from the portal or the phone |
 
@@ -180,7 +181,8 @@ Choose the portal's officer first, then the phone's. Changing the portal's offic
 
 | To show | Do this |
 |---|---|
-| **A new registration** | As Ramesh Kumar, choose **Register a child** and complete the four steps. The rescue date, time and referral date are already filled with the present day and time; change them only if needed. The date of birth has separate day, month and year lists. Under **IPC / BNS sections**, tap or type as many sections as apply. Choose **Register and send**. The case page shows both offices under *Department and officer*, and the child is on top of the list for the committee and for the superintendent |
+| **A new registration** | As Ramesh Kumar, choose **Register a child** and complete the four steps. The rescue date, time and referral date are already filled with the present day and time; change them only if needed. The date of birth has separate day, month and year lists. Under **IPC / BNS sections**, tap or type as many sections as apply. Choose **Register and send**. The case is *Provisional, with committee*. The case page shows both offices, and the child is on top of the list for the committee and for the superintendent |
+| **Send back for correction** | After send, and before verification, as Anil Prasad open the child, write a reason under **Send back to the labour officer**, and send it back. As Ramesh Kumar the child is under *Sent back for correction*. Correct the record and send it again |
 | **A correction after sending** | Before step 3, as Ramesh Kumar, choose **Edit details** under **Child's details**, change a field and save. Then open **Child's details**, *Changes to this record*: the old and the new value are both there |
 | **The same child rescued again** | On the phone, as Ramesh Kumar, record *Manoj Paswan*, born 15/06/2013. He keeps the Child ID of 2016 and is marked **Re-rescue**. On the portal form, choose **Same child** when asked |
 | **Why the first rehabilitation failed** | As Rajeev Ranjan, open *Manoj Paswan* under **Re-rescue alerts** and record the cause |
@@ -204,4 +206,4 @@ Choose the portal's officer first, then the phone's. Changing the portal's offic
 | You were signed out | This happens after 30 minutes without activity. Sign in again |
 | A change is missing on another computer | The demo keeps its data in one browser. Use the same browser for the whole demo |
 
-**Limits of this demo:** the one-time code is shown on screen, not sent by SMS. Dates are not checked against each other yet; add those checks before real use. Names of children and middlemen are fictional.
+**Limits of this demo:** the one-time code is shown on screen, not sent by SMS. Dates are checked against each other and against today. Names of children and middlemen are fictional.

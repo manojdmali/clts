@@ -24,16 +24,13 @@ import {
   Wheat,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import cmsJson from '../../data/cms.json'
+import { useCms } from '../../lib/cmsStore.ts'
 import { departments, indicators, objectives, partners, publishedStats, purposes, resourceList, type ResourceGroup } from '../../data/portalContent.ts'
-import type { CmsData } from '../../store/types.ts'
 import { useStore } from '../../store/Store.tsx'
 import { formatDate, formatNumber, pickText } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import { Pager, usePaged } from '../../components/listing.tsx'
 import { PublicShell } from '../../components/PublicBar.tsx'
-
-const cms = cmsJson as CmsData
 
 const deptIcons = [Scale, Sprout, Landmark, HeartPulse, GraduationCap, Home, Wheat]
 const stepIcons = [Shield, BadgeCheck, Scale, Route]
@@ -110,7 +107,7 @@ function HomeSlider({ title, lede, enter, check }: { title: string; lede: string
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${slide === index ? `opacity-100 ${reduced ? '' : 'home-ken'}` : 'opacity-0'}`}
         />
       ))}
-      <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/55 to-ink/25" />
+      <div className="absolute inset-0 bg-ink/72" />
       <div className="relative mx-auto flex min-h-[30rem] max-w-6xl flex-col justify-center px-4 py-16 sm:min-h-[36rem] sm:px-6">
         <div className="max-w-2xl">
           <p className="text-sm font-semibold tracking-wide text-white/80">{t('app.gov')}</p>
@@ -156,6 +153,7 @@ export function HomePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { locale, cases } = useStore()
+  const cms = useCms()
   const [cardId, setCardId] = useState('BR-CLTS-ECHA-SDR-2026-00018')
   const notices = cms.items.filter((item) => item.kind === 'notice').slice(0, 3)
   const rescued = cases.length
@@ -572,6 +570,7 @@ function GroupIcon({ group }: { group: ResourceGroup }) {
 export function NoticesPage() {
   const { t } = useTranslation()
   const { locale } = useStore()
+  const cms = useCms()
   const [kind, setKind] = useState('')
   const rows = cms.items.filter((item) => !kind || item.kind === kind)
   const paged = usePaged(rows, 3)
@@ -619,6 +618,7 @@ export function NoticesPage() {
 export function ContactPage() {
   const { t } = useTranslation()
   const { locale } = useStore()
+  const cms = useCms()
   const [place, setPlace] = useState('')
   const [note, setNote] = useState('')
   const [fileName, setFileName] = useState('')

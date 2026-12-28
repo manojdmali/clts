@@ -1,5 +1,6 @@
 import auditSeedJson from '../data/audit-seed.json'
 import mobileConfig from '../data/mobile-app.json'
+import { todayISO } from '../lib/format.ts'
 import type { AuditEntry, Channel, Locale, Persisted, QueuedRescue, User } from './types.ts'
 import { freshCases } from './hydrate.ts'
 import { SCREEN_ACCESS } from '../app/access.ts'
@@ -21,11 +22,20 @@ export const sessionKeyOf = (channel: Channel) => (channel === 'mobile' ? MOBILE
 
 type Session = Persisted['session']
 
+function freshAudit(cases: Persisted['cases']): AuditEntry[] {
+  const today = todayISO()
+  const lead = new Set(cases.filter((item) => item.demoLead).map((item) => item.id))
+  return (structuredClone(auditSeedJson) as unknown as AuditEntry[]).map((entry) =>
+    lead.has(entry.entityId) ? { ...entry, at: `${today}${entry.at.slice(10)}` } : entry,
+  )
+}
+
 export function freshState(locale: Locale = 'hi'): Persisted {
+  const cases = freshCases()
   return {
     version: 1,
-    cases: freshCases(),
-    audit: structuredClone(auditSeedJson) as unknown as AuditEntry[],
+    cases,
+    audit: freshAudit(cases),
     seenAlerts: [],
     fieldQueue: structuredClone(mobileConfig.seedOutbox) as QueuedRescue[],
     users: structuredClone(seedUsers),

@@ -18,6 +18,7 @@ import {
   RotateCcw,
   ScrollText,
   Search,
+  Newspaper,
   Settings,
   Smartphone,
   UserRound,
@@ -37,6 +38,7 @@ import { OfficerOptions } from '../components/OfficerOptions.tsx'
 import { FontSize } from '../components/PublicBar.tsx'
 import { SessionTimeout } from '../components/SessionTimeout.tsx'
 import { BrandLogo, LOGO_SRC } from '../components/Brand.tsx'
+import { ToastHost } from '../components/Toast.tsx'
 
 const href: Record<string, string> = {
   home: '/app',
@@ -48,6 +50,7 @@ const href: Record<string, string> = {
   reports: '/app/reports',
   audit: '/app/audit',
   masters: '/app/masters',
+  cms: '/app/cms',
   users: '/app/users',
   settings: '/app/settings',
 }
@@ -62,6 +65,7 @@ const navIcon = {
   reports: BarChart3,
   audit: ScrollText,
   masters: Database,
+  cms: Newspaper,
   users: Users,
   settings: Settings,
 } as const
@@ -83,7 +87,7 @@ export function Shell() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, locale, setLocale, loginAs, logout, resetDemo, flash, cases, settings, seenAlerts, logSection } = useStore()
+  const { user, locale, setLocale, loginAs, logout, resetDemo, cases, settings, seenAlerts, logSection } = useStore()
   const [query, setQuery] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -357,9 +361,9 @@ export function Shell() {
             </form>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <div className="hidden items-center xl:flex">
-                <FontSize />
+                <FontSize compact />
               </div>
-              <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label={t('common.language')}>
+              <div className="flex h-9 items-center rounded-lg border border-slate-200 p-0.5" role="group" aria-label={t('common.language')}>
                 <button type="button" className={`h-8 cursor-pointer rounded-md px-2 text-xs font-semibold ${locale === 'hi' ? 'bg-ink text-white' : 'text-slate-700'}`} onClick={() => setLocale('hi')}>
                   हिन्दी
                 </button>
@@ -371,7 +375,7 @@ export function Shell() {
                 <Bell aria-hidden size={17} />
                 {unseen > 0 ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">{unseen}</span> : null}
               </NavLink>
-              {DEMO_MODE ? <label className="relative hidden items-center gap-2 rounded-lg border border-slate-200 py-0.5 pl-1 pr-1 md:flex" title={t('nav.demoRole')}>
+              {DEMO_MODE ? <label className="relative hidden h-9 items-center gap-2 rounded-lg border border-slate-200 pl-1 pr-1 md:flex" title={t('nav.demoRole')}>
                 <span className="pl-1 text-[11px] font-semibold text-slate-500">{t('nav.demo')}</span>
                 <select
                   className="h-8 max-w-44 cursor-pointer border-0 bg-transparent pr-1 text-xs font-semibold text-ink xl:max-w-60"
@@ -429,12 +433,6 @@ export function Shell() {
           </div> : null}
         </header>
         <main id="main" className="mx-auto w-full max-w-[100rem] px-3 py-5 sm:px-4 lg:px-6 lg:py-6">
-          {/* The registration form shows "Draft saved" beside its own buttons. */}
-          {flash && !(flash.key === 'flash.draft' && /\/cases\/[^/]+\/edit$/.test(location.pathname)) ? (
-            <p className={`no-print mb-4 rounded-2xl border px-4 py-3 ${flash.tone === 'ok' ? 'border-brand-100 bg-brand-50' : 'border-amber-300 bg-amber-50'}`}>
-              {t(flash.key)}
-            </p>
-          ) : null}
           {/* A new officer starts with clean screens: no filters, open forms or drafts of the one before. */}
           <Fragment key={user.id}>
             {seat === user.id ? <Outlet /> : null}
@@ -442,6 +440,7 @@ export function Shell() {
         </main>
       </div>
       <SessionTimeout />
+      <ToastHost />
       {confirmReset ? (
         <div className="no-print fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true">

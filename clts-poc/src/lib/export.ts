@@ -183,14 +183,14 @@ export function printReport(report: Report, footer: string) {
   win.document.write(`<!doctype html><html lang="${document.documentElement.lang}"><head><meta charset="utf-8"><title>${xml(report.title)}</title>
 <style>
   body{font-family:"Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;color:#0f172a;margin:24px}
-  .band{height:6px;background:linear-gradient(90deg,#f97316,#fff,#15803d);margin-bottom:16px}
+  .band{display:flex;height:6px;margin-bottom:16px}.band i{flex:1}.band i:nth-child(1){background:#f97316}.band i:nth-child(2){background:#fff;box-shadow:inset 0 1px 0 #e2e8f0,inset 0 -1px 0 #e2e8f0}.band i:nth-child(3){background:#15803d}
   h1{font-size:20px;margin:0 0 4px} p{margin:0 0 12px;color:#334155}
   table{width:100%;border-collapse:collapse;font-size:12px}
   th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
   th{background:#f1f5f9} tr{page-break-inside:avoid}
   footer{margin-top:16px;font-size:11px;color:#475569}
   @page{size:A4 landscape;margin:12mm}
-</style></head><body><div class="band"></div><h1>${xml(report.title)}</h1>${report.subtitle ? `<p>${xml(report.subtitle)}</p>` : ''}
+</style></head><body><div class="band"><i></i><i></i><i></i></div><h1>${xml(report.title)}</h1>${report.subtitle ? `<p>${xml(report.subtitle)}</p>` : ''}
 <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><footer>${xml(footer)}</footer>
 <script>window.onload=function(){window.focus();window.print();}</script></body></html>`)
   win.document.close()

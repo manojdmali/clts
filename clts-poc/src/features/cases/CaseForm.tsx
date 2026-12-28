@@ -12,6 +12,7 @@ import { BirthDateInput } from '../../components/BirthDateInput.tsx'
 import { MultiPills, Pills } from '../../components/Pills.tsx'
 import { COMMON_WORK } from '../../data/commonWork.ts'
 import { SectionsInput } from '../../components/SectionsInput.tsx'
+import { registrationDateProblem } from '../../lib/dates.ts'
 import { ageFromDob, formatDate, formatMoney, pickText, timeNow, todayISO } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import { findEarlier } from '../../lib/repeat.ts'
@@ -21,6 +22,7 @@ import type { ChildCase, ChildProfile, EducationLevel, Gender, Relation, RescueA
 import { EDUCATION_LEVELS, PHOTO_REASONS, blankProfile } from '../../store/records.ts'
 import { Fold, districtLabel } from '../../components/caseUi.tsx'
 import { Button, Field, FileField, Notice, SelectInput, TextArea, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { PhotoCapture, shrinkImage } from '../../components/PhotoCapture.tsx'
 
 interface FormState {
@@ -151,7 +153,7 @@ function resolvedAge(form: FormState) {
   return Number.isFinite(age) ? age : 0
 }
 
-/** What is still wrong in one step: field name → message key. For now any date is accepted; a date only has to be filled in. */
+/** What is still wrong in one step: field name → message key. Dates are checked against each other and against today. */
 function stepErrors(step: Step, form: FormState, cases: ChildCase[]): Errors {
   const errors: Errors = {}
   if (step === 'child') {
@@ -159,6 +161,10 @@ function stepErrors(step: Step, form: FormState, cases: ChildCase[]): Errors {
     if (!form.name.trim()) errors.name = 'errors.name'
     if (form.profile.dobAvailable) {
       if (!form.dob) errors.age = 'errors.dob'
+      else {
+        const problem = registrationDateProblem({ dob: form.dob, rescueDate: form.rescueDate })
+        if (problem === 'errors.dobAfterRescue' || problem === 'errors.futureDate') errors.age = problem
+      }
     } else if (age < 1 || age > 17) errors.age = 'errors.age'
     if (!form.gender) errors.gender = 'errors.gender'
     if (!form.religion) errors.religion = 'errors.religion'
@@ -170,6 +176,11 @@ function stepErrors(step: Step, form: FormState, cases: ChildCase[]): Errors {
   }
   if (step === 'rescue') {
     if (!form.rescueDate) errors.rescueDate = 'errors.rescueDate'
+    else {
+      const problem = registrationDateProblem({ dob: form.profile.dobAvailable ? form.dob : '', rescueDate: form.rescueDate, medicalOn: form.profile.medicalOn })
+      if (problem === 'errors.futureDate' || problem === 'errors.dobAfterRescue') errors.rescueDate = problem
+      if (problem === 'errors.medicalBeforeRescue') errors.medicalOn = problem
+    }
     if (!form.districtId) errors.district = 'errors.district'
     if (!form.block.trim()) errors.block = 'errors.block'
     if (!form.rescuePlace.trim()) errors.place = 'errors.rescuePlace'
@@ -189,6 +200,10 @@ function stepErrors(step: Step, form: FormState, cases: ChildCase[]): Errors {
   if (step === 'legal') {
     if (form.acts.length === 0) errors.acts = 'errors.acts'
     if (!form.referredOn) errors.referredOn = 'errors.referredOn'
+    else {
+      const problem = registrationDateProblem({ rescueDate: form.rescueDate, referredOn: form.referredOn })
+      if (problem) errors.referredOn = problem
+    }
   }
   return errors
 }
@@ -207,7 +222,8 @@ export function CaseForm() {
 function Registration({ existing }: { existing?: ChildCase }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { user, cases, locale, saveCase, flash } = useStore()
+  const { user, cases, locale, saveCase, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [params, setParams] = useSearchParams()
   const [form, setForm] = useState<FormState>(() => (existing ? fromCase(existing, locale) : blank(user?.districtId ?? '')))
   const [saved, setSaved] = useState(() => JSON.stringify(form))
@@ -320,14 +336,20 @@ function Registration({ existing }: { existing?: ChildCase }) {
     if (!form.name.trim() || (correcting && !provisional && !complete(step))) {
       setAttempted((current) => [...new Set([...current, form.name.trim() ? step : ('child' as const)])])
       if (step !== 'child' && !form.name.trim()) setParams({ step: 'child' })
+      notify('common.required', 'danger')
       return focusError()
     }
-    const savedId = keep()
-    if (!savedId) return
-    const target = blocked ? step : next
-    if (!existing) navigate(`/app/cases/${savedId}/edit?step=${target}`, { replace: true, state: { attempted: blocked ? [step] : [], notSame } })
-    else setParams({ step: target })
-    if (blocked) focusError()
+    void run(() => {
+      const savedId = keep()
+      if (!savedId) return
+      const target = blocked ? step : next
+      if (!existing) navigate(`/app/cases/${savedId}/edit?step=${target}`, { replace: true, state: { attempted: blocked ? [step] : [], notSame } })
+      else setParams({ step: target })
+      if (blocked) {
+        notify('common.required', 'danger')
+        focusError()
+      }
+    })
   }
 
   function finish(mode: 'draft' | 'register' | 'send') {
@@ -335,25 +357,37 @@ function Registration({ existing }: { existing?: ChildCase }) {
       if (!form.name.trim()) {
         setAttempted(['child'])
         setParams({ step: 'child' })
+        notify('common.required', 'danger')
         return focusError()
       }
-      const savedId = keep()
-      if (savedId) navigate(`/app/cases/${savedId}`)
+      void run(() => {
+        const savedId = keep()
+        if (savedId) navigate(`/app/cases/${savedId}`)
+      })
       return
     }
     // What is known so far is saved: the 24 hours do not wait for a missing detail.
     if (provisional) {
-      if (form.name.trim() && keep()) navigate(`/app/cases/${existing!.id}`)
+      if (!form.name.trim()) {
+        notify('common.required', 'danger')
+        return
+      }
+      void run(() => {
+        if (keep()) navigate(`/app/cases/${existing!.id}`)
+      })
       return
     }
     const wrong = STEPS.find((item) => !complete(item))
     if (wrong) {
       setAttempted([...STEPS])
       setParams({ step: wrong })
+      notify('common.required', 'danger')
       return focusError()
     }
-    const result = saveCase({ draft: false, send: mode === 'send', fields: fields() }, existing?.id)
-    if (result) navigate(`/app/cases/${result.id}`)
+    void run(() => {
+      const result = saveCase({ draft: false, send: mode === 'send', fields: fields() }, existing?.id)
+      if (result) navigate(`/app/cases/${result.id}`)
+    })
   }
 
   async function loadSamplePhoto() {
@@ -384,7 +418,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
   const maySend = user.role === 'leo' && !provisional
 
   return (
-    <div className="compact-form mx-auto grid w-full max-w-6xl gap-2.5">
+    <BusyForm busy={busy} className="compact-form mx-auto grid w-full max-w-6xl gap-2.5">
       <header className="grid items-center gap-x-5 gap-y-2 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -397,7 +431,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
             </Button>
           ) : null}
         </div>
-        <ol className="no-print grid grid-cols-5 gap-1.5 xl:grid-cols-[1fr_1fr_1fr_1.4fr_1.1fr]" aria-label={t('form.progress')}>
+        <ol className="no-print grid grid-cols-2 gap-1.5 sm:grid-cols-5 xl:grid-cols-[1fr_1fr_1fr_1.4fr_1.1fr]" aria-label={t('form.progress')}>
           {STEPS.map((item, position) => {
             // Ticked in order: a later step filled in by default is not done before the officer gets there.
             const done = item !== 'check' && STEPS.slice(0, position + 1).every(complete)
@@ -459,7 +493,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
                 </div>
                 <div className="grid content-start gap-0.5 col-span-2 xl:col-span-7">
                   {form.profile.dobAvailable ? (
-                    <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
+                    <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
                       <BirthDateInput label={`${t('case.dob')} *`} error={show('age')} value={form.dob} onChange={(dob) => update({ dob })} />
                       <Field label={t('case.age')}>
                         <TextInput readOnly tabIndex={-1} value={form.dob ? t('case.years', { age }) : ''} placeholder={t('form.ageAuto')} />
@@ -661,7 +695,7 @@ function Registration({ existing }: { existing?: ChildCase }) {
               <datalist id="common-work">
                 {COMMON_WORK.map((item) => <option key={item.en} value={pickText(locale, item.en, item.hi)} />)}
               </datalist>
-              <Field label={t('profile.medicalOn')}>
+              <Field label={t('profile.medicalOn')} error={show('medicalOn')}>
                 <TextInput type="date" value={form.profile.medicalOn} onChange={(event) => updateProfile({ medicalOn: event.target.value })} />
               </Field>
               <Field label={t('profile.medicalNote')}>
@@ -733,43 +767,40 @@ function Registration({ existing }: { existing?: ChildCase }) {
       <div className="no-print sticky bottom-0 z-10 flex items-center sm:flex-wrap justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-lg">
         <div className="flex items-center gap-2 sm:flex-wrap">
           {index > 0 ? (
-            <Button variant="secondary" className="rounded-lg" onClick={() => go(STEPS[index - 1], false)}>
+            <Button variant="secondary" className="rounded-lg" disabled={busy} onClick={() => go(STEPS[index - 1], false)}>
               <ArrowLeft size={16} aria-hidden /> <span className="max-sm:sr-only">{t('form.back')}</span>
             </Button>
           ) : null}
           {step === 'check' ? (
-            <Button variant="secondary" className="rounded-lg" onClick={() => window.print()}>
+            <Button variant="secondary" className="rounded-lg" disabled={busy} onClick={() => window.print()}>
               <Printer size={16} aria-hidden /> <span className="max-sm:sr-only">{t('form.print')}</span>
             </Button>
           ) : null}
           {!correcting && step !== 'check' ? (
-            <Button variant="ghost" className="rounded-lg max-sm:px-1 max-sm:text-[13px] max-sm:leading-tight" onClick={() => finish('draft')}>
+            <Button variant="ghost" className="rounded-lg max-sm:px-1 max-sm:text-[13px] max-sm:leading-tight" disabled={busy} onClick={() => finish('draft')}>
               {t('form.saveDraft')}
             </Button>
           ) : null}
-          <span role="status" className="inline-flex max-sm:sr-only items-center gap-1 text-sm font-semibold text-brand-800">
-            {flash?.key === 'flash.draft' ? <><Check size={15} aria-hidden /> {t('flash.draft')}</> : null}
-          </span>
         </div>
         {step === 'check' ? (
           <div className="flex flex-wrap gap-2">
             {maySend ? (
-              <Button className="rounded-lg" onClick={() => finish('send')}>
+              <Button className="rounded-lg" disabled={busy} onClick={() => finish('send')}>
                 {t(correcting ? 'form.saveSend' : 'form.registerSend')} <ArrowRight size={16} aria-hidden />
               </Button>
             ) : (
-              <Button className="rounded-lg" onClick={() => finish('register')}>
+              <Button className="rounded-lg" disabled={busy} onClick={() => finish('register')}>
                 {t(correcting ? 'common.save' : 'form.register')}
               </Button>
             )}
           </div>
         ) : (
-          <Button className="rounded-lg" onClick={() => go(STEPS[index + 1], true)}>
+          <Button className="rounded-lg" disabled={busy} onClick={() => go(STEPS[index + 1], true)}>
             {t('form.next')} <ArrowRight size={16} aria-hidden />
           </Button>
         )}
       </div>
-    </div>
+    </BusyForm>
   )
 }
 

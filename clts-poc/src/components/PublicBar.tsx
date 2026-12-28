@@ -4,12 +4,9 @@ import { Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../store/Store.tsx'
 import { pickText } from '../lib/format.ts'
-import cmsJson from '../data/cms.json'
-import type { CmsData } from '../store/types.ts'
+import { useCms } from '../lib/cmsStore.ts'
 import { BrandLogo } from './Brand.tsx'
 import { FONT_STEPS, useFontSize } from '../lib/fontSize.ts'
-
-const cms = cmsJson as CmsData
 
 const links = [
   ['/', 'cms.navHome'],
@@ -38,17 +35,17 @@ export function ContrastToggle() {
   )
 }
 
-export function FontSize() {
+export function FontSize({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation()
   const [step, setStep] = useFontSize()
   return (
     <div className="flex items-center gap-1" role="group" aria-label={t('cms.font')}>
-      <span className="mr-1 text-sm font-semibold">{t('cms.font')}</span>
+      <span className={compact ? 'sr-only' : 'mr-1 text-sm font-semibold'}>{t('cms.font')}</span>
       {FONT_STEPS.map((item) => (
         <button
           key={item.id}
           type="button"
-          className={`min-h-10 min-w-10 cursor-pointer rounded-lg border border-slate-300 px-2 font-semibold ${step === item.id ? 'border-brand-700 bg-brand-700 text-white' : 'bg-white'}`}
+          className={`cursor-pointer rounded-lg border border-slate-300 px-2 font-semibold ${compact ? 'h-9 min-w-9 text-xs' : 'min-h-10 min-w-10'} ${step === item.id ? 'border-brand-700 bg-brand-700 text-white' : 'bg-white'}`}
           onClick={() => setStep(item.id)}
         >
           {item.label}
@@ -79,6 +76,7 @@ function HeaderHelpline() {
 export function PublicShell({ children, showEnter = true, bleed = false }: { children: ReactNode; showEnter?: boolean; bleed?: boolean }) {
   const { t } = useTranslation()
   const { locale, setLocale, user } = useStore()
+  const cms = useCms()
   const enter = user ? (
     <Link className="inline-flex min-h-11 items-center rounded-full bg-brand-700 px-4 font-semibold text-white" to="/app">
       {t('common.continue')}

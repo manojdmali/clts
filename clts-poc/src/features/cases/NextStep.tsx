@@ -5,6 +5,7 @@ import { ArrowRight, Check, Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Fold, TransferNote } from '../../components/caseUi.tsx'
 import { Button, Notice } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { useStore } from '../../store/Store.tsx'
 import type { ChildCase, User } from '../../store/types.ts'
 import { todayISO, daysBetween } from '../../lib/format.ts'
@@ -15,6 +16,17 @@ import { AdmissionForm, AnswerForm, BenefitsForm, CareForm, CloseForm, Compensat
 import { AddedList, ChangeList, addedItems } from './Added.tsx'
 import { ProductionPanel, ReliefPanel, SirPanel } from './RecordPanels.tsx'
 import { DueText } from './WorkingNow.tsx'
+
+function BusyAction({ label, onClick }: { label: string; onClick: () => void }) {
+  const { busy, run } = useBusySubmit()
+  return (
+    <BusyForm busy={busy} className="justify-self-start">
+      <Button disabled={busy} onClick={() => void run(onClick)}>
+        {label}
+      </Button>
+    </BusyForm>
+  )
+}
 
 function DutyForm({ kind, childCase, main = false }: { kind: DutyKind; childCase: ChildCase; main?: boolean }) {
   const { t } = useTranslation()
@@ -30,22 +42,14 @@ function DutyForm({ kind, childCase, main = false }: { kind: DutyKind; childCase
         </Link>
       )
     case 'forward':
-      return (
-        <Button className="justify-self-start" onClick={() => store.forwardCase(childCase.id)}>
-          {t('case.forward')}
-        </Button>
-      )
+      return <BusyAction label={t('case.forward')} onClick={() => store.forwardCase(childCase.id)} />
     case 'verify':
       return <VerifyForm childCase={childCase} />
     case 'order':
     case 'transfer':
       return <OrderForm childCase={childCase} />
     case 'card':
-      return (
-        <Button className="justify-self-start" onClick={() => store.approveCard(childCase.id)}>
-          {t('cwc.approve')}
-        </Button>
-      )
+      return <BusyAction label={t('cwc.approve')} onClick={() => store.approveCard(childCase.id)} />
     case 'close':
       return <CloseForm childCase={childCase} />
     case 'schemes':
@@ -96,7 +100,7 @@ function idleKey({ role }: User, childCase: ChildCase) {
     case 'cid':
       return 'duty.legalDone'
     case 'dcpu':
-      return 'duty.dcpuLater'
+      return childCase.cwc?.cardApproved ? 'duty.dcpuFollowLater' : 'duty.dcpuLater'
     case 'lc':
       return 'duty.lcIdle'
     default:
@@ -112,7 +116,7 @@ export function NextStep({ childCase }: { childCase: ChildCase }) {
   const main = primaryDuty(user, childCase, duties, settings)
   // The order form already holds the production record and the investigation report.
   const extras = duties.filter(
-    (duty) => duty !== main && duty.kind !== 'wait' && duty.kind !== 'review' && !(main?.kind === 'order' && (duty.kind === 'sir' || duty.kind === 'production')),
+    (duty) => duty !== main && duty.kind !== 'wait' && duty.kind !== 'review' && duty.kind !== 'return' && !(main?.kind === 'order' && (duty.kind === 'sir' || duty.kind === 'production')),
   )
   const closed = childCase.status === 'closed'
   const waitKey = main ? '' : (duties.find((duty) => duty.kind === 'wait')?.textKey ?? idleKey(user, childCase))

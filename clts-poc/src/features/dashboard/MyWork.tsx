@@ -30,9 +30,11 @@ export function workGroups(user: User, cases: ChildCase[], settings: Settings): 
   const mine = cases.filter((item) => canViewCase(user, item)).sort(newestFirst)
   switch (user.role) {
     case 'leo': {
-      const ready = mine.filter((item) => item.status === 'registered' && registrationReady(item))
-      const unfinished = mine.filter((item) => item.status === 'draft' || (item.status === 'registered' && !registrationReady(item)))
+      const returned = mine.filter((item) => item.status === 'registered' && item.returnReason)
+      const ready = mine.filter((item) => item.status === 'registered' && registrationReady(item) && !item.returnReason)
+      const unfinished = mine.filter((item) => item.status === 'draft' || (item.status === 'registered' && !registrationReady(item) && !item.returnReason))
       return [
+        { key: 'returned', rows: returned, edit: true },
         { key: 'ready', rows: ready },
         { key: 'drafts', rows: unfinished, edit: true },
         { key: 'incomplete', rows: mine.filter((item) => isProvisional(item) && !registrationReady(item)), edit: true },

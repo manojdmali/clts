@@ -11,6 +11,7 @@
     "build:clts-v2": "tsc -b && vite build --base /clts-v2/",
     "build:clts-v3": "tsc -b && vite build --base /clts-v3/",
     "build:clts-v4": "tsc -b && vite build --base /clts-v4/",
+    "build:clts-v5": "tsc -b && vite build --base /clts-v5/",
     "lint": "oxlint",
     "preview": "vite preview"
   },

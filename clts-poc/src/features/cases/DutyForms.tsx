@@ -8,6 +8,7 @@ import { SectionsInput } from '../../components/SectionsInput.tsx'
 import { acts, districts, institutionById, institutionLabel, institutions, placeName } from '../../data/masters.ts'
 import { homeAddress } from '../../lib/address.ts'
 import { schemeGate } from '../../lib/eligibility.ts'
+import { laterDateProblem } from '../../lib/dates.ts'
 import { daysBetween, formatDate, hoursSince, pickText, todayISO } from '../../lib/format.ts'
 import { findEarlier } from '../../lib/repeat.ts'
 import { schemeById } from '../../lib/schemes.ts'
@@ -18,6 +19,7 @@ import { CLOSURE_REASONS, COMPENSATION_ORDER, PROSECUTION_ORDER } from '../../st
 import { CLOSE_FOLLOW_UP_MONTHS, canRehab, canUpdateProsecution, committeeDates, droppedOut, isReRescue, lastCareNote, livesIn, nextVisitOn, registrationReady, toAnswer, visitAfter } from '../../store/workflow.ts'
 import { Fold, agencyNames, districtLabel } from '../../components/caseUi.tsx'
 import { Button, DetailGrid, Field, FileField, Notice, SelectInput, TextArea, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { ChangeList } from './Added.tsx'
 import { ProductionPanel, SirPanel, medicalText } from './RecordPanels.tsx'
 
@@ -25,7 +27,8 @@ import { ProductionPanel, SirPanel, medicalText } from './RecordPanels.tsx'
 export function VerifyForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const store = useStore()
-  const { locale } = store
+  const { locale, notify } = store
+  const { busy, run } = useBusySubmit()
   const [producedOn, setProducedOn] = useState(childCase.producedOn || todayISO())
   const [draft, setDraft] = useState<ProductionOrder>({ ...childCase.production, producedBy: childCase.production.producedBy || 'leo' })
   const [problem, setProblem] = useState('')
@@ -35,17 +38,25 @@ export function VerifyForm({ childCase }: { childCase: ChildCase }) {
     setProblem('')
   }
   const earlier = childCase.profile.previousChildId ? [] : findEarlier(childCase, store.cases)
+  const stop = (key: string) => {
+    setProblem(key)
+    notify(key, 'danger')
+  }
 
   function verify() {
-    if (!producedOn) return setProblem('cwc.needProduced')
-    if (!draft.interimOrder) return setProblem('cwc.needInterim')
-    if (draft.interimOrder === 'cci_interim' && !draft.institutionId) return setProblem('cwc.needInstitution')
+    if (!producedOn) return stop('cwc.needProduced')
+    const dateProblem = laterDateProblem(producedOn, childCase.rescueDate, 'produced')
+    if (dateProblem) return stop(dateProblem)
+    if (!draft.interimOrder) return stop('cwc.needInterim')
+    if (draft.interimOrder === 'cci_interim' && !draft.institutionId) return stop('cwc.needInstitution')
     setProblem('')
-    store.verifyCase(childCase.id, producedOn, { ...draft, remarks: draft.remarks.trim(), institutionId: draft.interimOrder === 'cci_interim' ? draft.institutionId : '' })
+    void run(() => {
+      store.verifyCase(childCase.id, producedOn, { ...draft, remarks: draft.remarks.trim(), institutionId: draft.interimOrder === 'cci_interim' ? draft.institutionId : '' })
+    })
   }
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-700">{t('case.verifyRead')}</p>
       {isReRescue(childCase) ? <Notice tone="warn">{t('verifyStep.reRescue')}</Notice> : null}
       {earlier.length > 0 ? <Notice tone="warn">{t('verifyStep.maybe', { id: earlier[0].childId })}</Notice> : null}
@@ -104,8 +115,43 @@ export function VerifyForm({ childCase }: { childCase: ChildCase }) {
       </fieldset>
       <p className="text-sm text-slate-700">{t('verifyStep.sirNote', { days: store.settings.stepDays.cwc })}</p>
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
-      <Button className="justify-self-start" onClick={verify}>{t('verifyStep.confirm')}</Button>
-    </div>
+      <Button className="justify-self-start" disabled={busy} onClick={verify}>{t('verifyStep.confirm')}</Button>
+      <ReturnForm childCase={childCase} />
+    </BusyForm>
+  )
+}
+
+/** Sends a provisional record back to the labour officer. The reason is kept on the case. */
+function ReturnForm({ childCase }: { childCase: ChildCase }) {
+  const { t } = useTranslation()
+  const { returnCase, notify } = useStore()
+  const { busy, run } = useBusySubmit()
+  const [reason, setReason] = useState('')
+  const [problem, setProblem] = useState('')
+  return (
+    <BusyForm busy={busy} className="grid gap-3 rounded-xl border border-slate-200 p-3">
+      <Field label={t('verifyStep.returnReason')} hint={t('verifyStep.returnHint')}>
+        <TextArea rows={2} maxLength={500} value={reason} onChange={(event) => { setReason(event.target.value); setProblem('') }} />
+      </Field>
+      {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
+      <Button
+        variant="secondary"
+        className="justify-self-start"
+        disabled={busy}
+        onClick={() => {
+          if (!reason.trim()) {
+            setProblem('verifyStep.needReturn')
+            notify('verifyStep.needReturn', 'danger')
+            return
+          }
+          void run(() => {
+            returnCase(childCase.id, reason)
+          })
+        }}
+      >
+        {t('verifyStep.sendBack')}
+      </Button>
+    </BusyForm>
   )
 }
 
@@ -169,7 +215,8 @@ function CommitteeLimits({ childCase }: { childCase: ChildCase }) {
 export function OrderForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const store = useStore()
-  const { locale } = store
+  const { locale, notify } = store
+  const { busy, run } = useBusySubmit()
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [fit, setFit] = useState('')
@@ -183,36 +230,45 @@ export function OrderForm({ childCase }: { childCase: ChildCase }) {
   const [editing, setEditing] = useState(false)
   const producedHours = childCase.producedOn ? Math.round(hoursSince(childCase.rescueDate) - hoursSince(childCase.producedOn)) : null
 
+  const stop = (key: string) => {
+    setProblem(key)
+    notify(key, 'danger')
+  }
+
   function submit() {
     // An open section holds text that this order would leave behind.
-    if (editing) return setProblem('cwc.saveFirst')
-    if (outcome !== 'transfer' && !childCase.producedOn) return setProblem('cwc.needProduced')
-    if (outcome !== 'transfer' && !filed) return setProblem('cwc.needSir')
-    if (!note.trim()) return setProblem('cwc.needNote')
-    if (outcome === 'cci' && !institution) return setProblem('cwc.needInstitution')
-    if (outcome === 'fit' && !fit.trim()) return setProblem('cwc.needFit')
-    if (outcome === 'transfer' && !transferTo) return setProblem('cwc.needTransfer')
-    if (!orderDate) return setProblem('cwc.needOrderDate')
+    if (editing) return stop('cwc.saveFirst')
+    if (outcome !== 'transfer' && !childCase.producedOn) return stop('cwc.needProduced')
+    if (outcome !== 'transfer' && !filed) return stop('cwc.needSir')
+    if (!note.trim()) return stop('cwc.needNote')
+    if (outcome === 'cci' && !institution) return stop('cwc.needInstitution')
+    if (outcome === 'fit' && !fit.trim()) return stop('cwc.needFit')
+    if (outcome === 'transfer' && !transferTo) return stop('cwc.needTransfer')
+    if (!orderDate) return stop('cwc.needOrderDate')
+    const dateProblem = laterDateProblem(orderDate, childCase.producedOn || childCase.rescueDate, 'order')
+    if (dateProblem) return stop(dateProblem)
     setProblem('')
     const text = note.trim()
-    if (outcome === 'transfer') {
-      // The case leaves this district, so this officer can no longer open it.
-      if (store.transferCase(childCase.id, { toDistrictId: transferTo, date: orderDate, note: text, noteHi: text })) navigate('/app/cases')
-      return
-    }
-    store.passCwcOrder(childCase.id, {
-      inquiryNote: text,
-      inquiryNoteHi: text,
-      placement: CWC_OUTCOMES[outcome].placement,
-      fitPersonName: outcome === 'fit' ? fit.trim() : '',
-      ...(outcome === 'cci' ? { institutionId: institution } : {}),
-      orderDate,
-      finalOrderType: finalOrderFor(CWC_OUTCOMES[outcome].placement),
+    void run(() => {
+      if (outcome === 'transfer') {
+        // The case leaves this district, so this officer can no longer open it.
+        if (store.transferCase(childCase.id, { toDistrictId: transferTo, date: orderDate, note: text, noteHi: text })) navigate('/app/cases')
+        return
+      }
+      store.passCwcOrder(childCase.id, {
+        inquiryNote: text,
+        inquiryNoteHi: text,
+        placement: CWC_OUTCOMES[outcome].placement,
+        fitPersonName: outcome === 'fit' ? fit.trim() : '',
+        ...(outcome === 'cci' ? { institutionId: institution } : {}),
+        orderDate,
+        finalOrderType: finalOrderFor(CWC_OUTCOMES[outcome].placement),
+      })
     })
   }
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       {filed ? (
         <>
           <p className="text-sm">
@@ -270,10 +326,10 @@ export function OrderForm({ childCase }: { childCase: ChildCase }) {
       </Field>
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
       {outcome === 'transfer' ? null : <p className="text-sm text-slate-700">{t('cwc.cardNote')}</p>}
-      <Button className="justify-self-start" onClick={submit}>
+      <Button className="justify-self-start" disabled={busy} onClick={submit}>
         {t(outcome === 'transfer' ? 'cwc.passTransfer' : 'cwc.pass')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -286,6 +342,7 @@ function delivered(entry: RehabEntry) {
 export function BenefitsForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { user, locale, saveRehab } = useStore()
+  const { busy, run } = useBusySubmit()
   const [edits, setEdits] = useState<Record<string, Partial<RehabEntry>>>({})
   if (!user) return null
   const mine = childCase.rehab.filter((entry) => {
@@ -299,7 +356,7 @@ export function BenefitsForm({ childCase }: { childCase: ChildCase }) {
     return { ...entry, dbtStatus: entry.enrolled ? entry.dbtStatus : 'pending', completed, completedOn: completed ? entry.completedOn || todayISO() : '' }
   }
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       {mine.map((saved) => {
         const scheme = schemeById(saved.schemeId)
         if (!scheme) return null
@@ -350,25 +407,28 @@ export function BenefitsForm({ childCase }: { childCase: ChildCase }) {
       })}
       <Button
         className="justify-self-start"
-        disabled={Object.keys(edits).length === 0}
+        disabled={busy || Object.keys(edits).length === 0}
         onClick={() => {
-          if (saveRehab(childCase.id, mine.map((entry) => settled({ ...entry, ...edits[entry.schemeId] })))) setEdits({})
+          void run(() => {
+            if (saveRehab(childCase.id, mine.map((entry) => settled({ ...entry, ...edits[entry.schemeId] })))) setEdits({})
+          })
         }}
       >
         {t('converge.save')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
 /** The institution takes the child in: admission, first health check and the individual care plan. */
 export function AdmissionForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { admitChild } = useStore()
+  const { admitChild, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [form, setForm] = useState({ date: todayISO(), health: '', nutrition: '', plan: '' })
-  const [problem, setProblem] = useState(false)
+  const [problem, setProblem] = useState('')
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <div className="grid gap-3 lg:grid-cols-2">
         <Field label={`${t('admission.date')} *`}>
           <TextInput type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
@@ -383,11 +443,23 @@ export function AdmissionForm({ childCase }: { childCase: ChildCase }) {
           <TextArea value={form.plan} onChange={(event) => setForm({ ...form, plan: event.target.value })} />
         </Field>
       </div>
-      {problem ? <Notice tone="danger">{t('admission.need')}</Notice> : null}
-      <Button className="justify-self-start" onClick={() => setProblem(!admitChild(childCase.id, form))}>
+      {problem ? <Notice tone="danger">{t(typeof problem === 'string' ? problem : 'admission.need')}</Notice> : null}
+      <Button className="justify-self-start" disabled={busy} onClick={() => {
+        const dateProblem = laterDateProblem(form.date, childCase.producedOn || childCase.rescueDate, 'admission')
+        if (dateProblem) {
+          setProblem(dateProblem)
+          notify(dateProblem, 'danger')
+          return
+        }
+        void run(() => {
+          const failed = !admitChild(childCase.id, form)
+          setProblem(failed ? 'admission.need' : '')
+          if (failed) notify('admission.need', 'danger')
+        })
+      }}>
         {t('admission.save')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -397,10 +469,11 @@ const CAUSES: FailureCause[] = ['poverty', 'debt', 'dropout', 'no_benefits', 'tr
 export function FailureForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { reviewFailure } = useStore()
+  const { busy, run } = useBusySubmit()
   const [cause, setCause] = useState<FailureCause | ''>('')
   const [note, setNote] = useState('')
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <Field label={`${t('failure.cause')} *`}>
         <SelectInput value={cause} onChange={(event) => setCause(event.target.value as FailureCause)}>
           <option value="">{t('common.select')}</option>
@@ -412,10 +485,10 @@ export function FailureForm({ childCase }: { childCase: ChildCase }) {
       <Field label={`${t('failure.note')} *`} hint={t('failure.noteHint')}>
         <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
-      <Button className="justify-self-start" disabled={!cause || !note.trim()} onClick={() => cause && reviewFailure(childCase.id, cause, note)}>
+      <Button className="justify-self-start" disabled={busy || !cause || !note.trim()} onClick={() => cause && void run(() => { reviewFailure(childCase.id, cause, note) })}>
         {t('failure.save')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -425,11 +498,12 @@ const CARE_FIELDS = ['education', 'health', 'counselling', 'behaviour', 'progres
 export function CareForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { addCciNote, locale } = useStore()
+  const { busy, run } = useBusySubmit()
   const last = lastCareNote(childCase)
   const blank = { education: '', health: '', counselling: '', behaviour: '', progress: '', fileName: '', attendance: 'present' as Attendance }
   const [form, setForm] = useState(blank)
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-700">{last ? t('work.lastNote', { date: formatDate(last, locale) }) : t('work.noNote')}</p>
       {childCase.admission ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm"><b>{t('admission.plan')}:</b> {childCase.admission.plan}</p> : null}
       <Field label={t('admission.attendance')}>
@@ -449,6 +523,7 @@ export function CareForm({ childCase }: { childCase: ChildCase }) {
       <FileField label={t('cci.file')} hint={t('files.hint')} action={t('files.choose')} value={form.fileName} onPick={(fileName) => setForm({ ...form, fileName })} />
       <Button
         className="justify-self-start"
+        disabled={busy}
         onClick={() => {
           const note = {
             ...form,
@@ -459,12 +534,14 @@ export function CareForm({ childCase }: { childCase: ChildCase }) {
             behaviourHi: form.behaviour,
             progressHi: form.progress,
           }
-          if (addCciNote(childCase.id, note)) setForm(blank)
+          void run(() => {
+            if (addCciNote(childCase.id, note)) setForm(blank)
+          })
         }}
       >
         {t('cci.add')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -475,7 +552,8 @@ const LIVING: LivingWith[] = ['family', 'institution', 'fit_person', 'not_found'
 /** One dated visit. Earlier visits stay on the file; this form only adds the next one. */
 export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
-  const { locale, settings, addVisit } = useStore()
+  const { locale, settings, addVisit, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const inCare = Boolean(livesIn(childCase))
   const [date, setDate] = useState(todayISO())
   const [kind, setKind] = useState<VisitKind>(inCare ? 'institution' : 'home')
@@ -491,26 +569,35 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
   // The schedule suggests the next visit until the officer picks a later date.
   const nextDate = chosen === null || (chosen && chosen <= date) ? visitAfter(childCase, date || todayISO(), settings) : chosen
 
+  const stop = (key: string) => {
+    setProblem(key)
+    notify(key, 'danger')
+  }
+
   function save() {
-    // For now any date is accepted: it is not compared with today or with the committee's order.
-    if (!date) return setProblem('dcpu.needDate')
-    if (!livingWith) return setProblem('dcpu.needLiving')
-    if (livingWith !== 'not_found' && !schooling) return setProblem('dcpu.needSchooling')
-    if (!note.trim()) return setProblem('dcpu.needNote')
-    if (again && !nextDate) return setProblem('dcpu.needNext')
+    if (!date) return stop('dcpu.needDate')
+    const dateProblem = laterDateProblem(date, childCase.cwc?.orderDate || childCase.producedOn || childCase.rescueDate, 'visit')
+    if (dateProblem) return stop(dateProblem)
+    if (again && nextDate && laterDateProblem(nextDate, date, 'visit')) return stop('errors.visitBefore')
+    if (!livingWith) return stop('dcpu.needLiving')
+    if (livingWith !== 'not_found' && !schooling) return stop('dcpu.needSchooling')
+    if (!note.trim()) return stop('dcpu.needNote')
+    if (again && !nextDate) return stop('dcpu.needNext')
     setProblem('')
     const text = note.trim()
-    if (addVisit(childCase.id, { date, kind, livingWith, ...(schooling ? { schooling } : {}), health: health.trim(), note: text, noteHi: text, nextDate: again ? nextDate : '' })) {
-      setNote('')
-      setLivingWith('')
-      setSchooling('')
-      setHealth('')
-      setChosen(null)
-    }
+    void run(() => {
+      if (addVisit(childCase.id, { date, kind, livingWith, ...(schooling ? { schooling } : {}), health: health.trim(), note: text, noteHi: text, nextDate: again ? nextDate : '' })) {
+        setNote('')
+        setLivingWith('')
+        setSchooling('')
+        setHealth('')
+        setChosen(null)
+      }
+    })
   }
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-700">
         {last ? t('dcpu.last', { date: formatDate(last.date, locale) }) : t('dcpu.none')}
         {planned ? ` ${t(planned <= todayISO() ? 'dcpu.wasDue' : 'dcpu.planned', { date: formatDate(planned, locale) })}` : ''}
@@ -568,10 +655,10 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
       </div>
       {again ? <p className="text-sm text-slate-600">{t('dcpu.schedule', { first: settings.visitDays, months: CLOSE_FOLLOW_UP_MONTHS, later: settings.visitDaysLater })}</p> : null}
       {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
-      <Button className="justify-self-start" onClick={save}>
+      <Button className="justify-self-start" disabled={busy} onClick={save}>
         {t('dcpu.save')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -579,10 +666,11 @@ export function FollowUpForm({ childCase }: { childCase: ChildCase }) {
 export function RecommendForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { recommend } = useStore()
+  const { busy, run } = useBusySubmit()
   const [to, setTo] = useState<RecommendTo>('dcpu')
   const [text, setText] = useState('')
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <Field label={t('recommend.to')}>
         <SelectInput value={to} onChange={(event) => setTo(event.target.value as RecommendTo)}>
           <option value="dcpu">{t('recommend.office.dcpu')}</option>
@@ -592,10 +680,10 @@ export function RecommendForm({ childCase }: { childCase: ChildCase }) {
       <Field label={`${t('recommend.text')} *`}>
         <TextArea value={text} onChange={(event) => setText(event.target.value)} />
       </Field>
-      <Button className="justify-self-start" disabled={!text.trim()} onClick={() => recommend(childCase.id, to, text) && setText('')}>
+      <Button className="justify-self-start" disabled={busy || !text.trim()} onClick={() => void run(() => { if (recommend(childCase.id, to, text)) setText('') })}>
         {t('recommend.send')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -603,10 +691,11 @@ export function RecommendForm({ childCase }: { childCase: ChildCase }) {
 export function AnswerForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { user, locale, answerRecommendation } = useStore()
+  const { busy, run } = useBusySubmit()
   const [answers, setAnswers] = useState<Record<string, string>>({})
   if (!user) return null
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       {toAnswer(user, childCase).map((item) => (
         <div key={item.id} className="grid gap-2 rounded-xl border border-slate-200 p-3">
           <p className="text-sm font-semibold text-slate-600">{t('recommend.from', { date: formatDate(item.date, locale) })}</p>
@@ -614,24 +703,25 @@ export function AnswerForm({ childCase }: { childCase: ChildCase }) {
           <Field label={`${t('recommend.answer')} *`}>
             <TextArea value={answers[item.id] ?? ''} onChange={(event) => setAnswers({ ...answers, [item.id]: event.target.value })} />
           </Field>
-          <Button className="justify-self-start" disabled={!answers[item.id]?.trim()} onClick={() => answerRecommendation(childCase.id, item.id, answers[item.id] ?? '')}>
+          <Button className="justify-self-start" disabled={busy || !answers[item.id]?.trim()} onClick={() => void run(() => { answerRecommendation(childCase.id, item.id, answers[item.id] ?? '') })}>
             {t('recommend.sendAnswer')}
           </Button>
         </div>
       ))}
-    </div>
+    </BusyForm>
   )
 }
 
 export function CloseForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { closeCase, locale, settings } = useStore()
+  const { busy, run } = useBusySubmit()
   const planned = nextVisitOn(childCase, settings)
   const open = childCase.recommendations.some((item) => !item.answer)
   const [reason, setReason] = useState<ClosureReason>('rehab_complete')
   const [note, setNote] = useState('')
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-700">{t('closure.help')}</p>
       {planned ? <Notice tone="warn">{t('closure.visitPlanned', { date: formatDate(planned, locale) })}</Notice> : null}
       {open ? <Notice tone="warn">{t('closure.recommendationOpen')}</Notice> : null}
@@ -648,16 +738,17 @@ export function CloseForm({ childCase }: { childCase: ChildCase }) {
       <Field label={t('closure.note')}>
         <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
-      <Button className="justify-self-start" disabled={!note.trim()} onClick={() => closeCase(childCase.id, reason, note)}>
+      <Button className="justify-self-start" disabled={busy || !note.trim()} onClick={() => void run(() => { closeCase(childCase.id, reason, note) })}>
         {t('closure.confirm')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
 export function CompensationForm({ childCase }: { childCase: ChildCase }) {
   const { t } = useTranslation()
   const { setCompensation } = useStore()
+  const { busy, run } = useBusySubmit()
   const [status, setStatus] = useState<CompensationStatus>(childCase.compensationStatus)
   const [amount, setAmount] = useState(childCase.compensation ? String(childCase.compensation) : '')
   const [noticeNo, setNoticeNo] = useState(childCase.compensationNotice.no)
@@ -672,7 +763,7 @@ export function CompensationForm({ childCase }: { childCase: ChildCase }) {
     noticeNo.trim() === childCase.compensationNotice.no &&
     noticeOn === childCase.compensationNotice.date
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('compStatus.update')}>
           <SelectInput value={status} onChange={(event) => setStatus(event.target.value as CompensationStatus)}>
@@ -699,19 +790,20 @@ export function CompensationForm({ childCase }: { childCase: ChildCase }) {
       </div>
       <Button
         className="justify-self-start"
-        disabled={unchanged || (due && !value)}
-        onClick={() => setCompensation(childCase.id, status, value, { no: noticeNo.trim(), date: noticeOn })}
+        disabled={busy || unchanged || (due && !value)}
+        onClick={() => void run(() => { setCompensation(childCase.id, status, value, { no: noticeNo.trim(), date: noticeOn }) })}
       >
         {t('compStatus.save')}
       </Button>
-    </div>
+    </BusyForm>
   )
 }
 
 /** The FIR and the court case. The portal shows each as a form of its own; the phone shows both together. */
 export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'fir' | 'court' }) {
   const { t } = useTranslation()
-  const { user, locale, setProsecution, addLegalEvent, saveLaw, saveFir } = useStore()
+  const { user, locale, setProsecution, addLegalEvent, saveLaw, saveFir, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [fir, setFir] = useState({ no: childCase.firNo, file: childCase.firFileName })
   const [law, setLaw] = useState({ sections: childCase.lawSections, other: childCase.otherLaws })
   const [stage, setStage] = useState<ProsecutionStage>(childCase.prosecutionStage)
@@ -719,7 +811,7 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
   const [form, setForm] = useState(blank)
   if (!user) return null
   return (
-    <div className="grid gap-4">
+    <BusyForm busy={busy} className="grid gap-4">
       {part === 'fir' ? (
         <Fold title={t('legal.intake')} note={[childCase.employerName, pickText(locale, childCase.natureOfWork, childCase.natureOfWorkHi)].filter(Boolean).join(' · ')}>
           <DetailGrid
@@ -746,9 +838,11 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
             <FileField label={t('files.fir')} hint={t('files.hint')} action={t('files.choose')} value={fir.file} onPick={(file) => setFir({ ...fir, file })} />
             <Button
               className="justify-self-start"
-              disabled={!fir.no.trim() || (fir.no.trim() === childCase.firNo && fir.file === childCase.firFileName)}
+              disabled={busy || !fir.no.trim() || (fir.no.trim() === childCase.firNo && fir.file === childCase.firFileName)}
               onClick={() => {
-                if (saveFir(childCase.id, fir.no, fir.file) && stage === 'not_started') setStage('fir')
+                void run(() => {
+                  if (saveFir(childCase.id, fir.no, fir.file) && stage === 'not_started') setStage('fir')
+                })
               }}
             >
               {t('legal.saveFir')}
@@ -761,8 +855,8 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
             </div>
             <Button
               className="justify-self-start"
-              disabled={law.sections === childCase.lawSections && law.other === childCase.otherLaws}
-              onClick={() => saveLaw(childCase.id, law.sections.trim(), law.other.trim())}
+              disabled={busy || (law.sections === childCase.lawSections && law.other === childCase.otherLaws)}
+              onClick={() => void run(() => { saveLaw(childCase.id, law.sections.trim(), law.other.trim()) })}
             >
               {t('common.save')}
             </Button>
@@ -784,7 +878,7 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
                   </SelectInput>
                 </Field>
               </div>
-              <Button disabled={stage === childCase.prosecutionStage} onClick={() => setProsecution(childCase.id, stage)}>
+              <Button disabled={busy || stage === childCase.prosecutionStage} onClick={() => void run(() => { setProsecution(childCase.id, stage) })}>
                 {t('step.saveStage')}
               </Button>
             </div>
@@ -813,11 +907,18 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
             </Field>
             <Button
               className="justify-self-start"
-              disabled={!form.title.trim()}
+              disabled={busy || !form.title.trim()}
               onClick={() => {
                 const title = form.title.trim()
                 const detail = form.detail.trim()
-                if (addLegalEvent(childCase.id, { ...form, title, titleHi: title, detail, detailHi: detail })) setForm(blank)
+                const dateProblem = form.date ? laterDateProblem(form.date, childCase.rescueDate, 'event') : null
+                if (dateProblem) {
+                  notify(dateProblem, 'danger')
+                  return
+                }
+                void run(() => {
+                  if (addLegalEvent(childCase.id, { ...form, title, titleHi: title, detail, detailHi: detail })) setForm(blank)
+                })
               }}
             >
               {t('legal.save')}
@@ -825,6 +926,6 @@ export function LegalForm({ childCase, part }: { childCase: ChildCase; part?: 'f
           </Fold>
         </>
       ) : null}
-    </div>
+    </BusyForm>
   )
 }

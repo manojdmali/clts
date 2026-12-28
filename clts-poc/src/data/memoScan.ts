@@ -1,10 +1,10 @@
 import type { Gender, Locale, RescueAgency } from '../store/types.ts'
 
-/** Hides "Fill from rescue memo" and the memo file in registration for now. Set to true to bring both back. */
-export const RESCUE_MEMO: boolean = false
+/** Shows "Fill from rescue memo" and the memo file in registration. */
+export const RESCUE_MEMO: boolean = true
 
-/** Bank account and IFSC wait for a later requirement. Set to true to bring the fields back; saved numbers are kept. */
-export const BANK_ACCOUNT: boolean = false
+/** Shows bank account and IFSC on registration, the case file, the card and the missing-information report. */
+export const BANK_ACCOUNT: boolean = true
 
 export const memoScan = {
   name: 'Anita Kumari',

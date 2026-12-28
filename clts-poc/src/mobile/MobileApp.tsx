@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CircleCheck, ExternalLink, LogOut, RotateCcw, TriangleAlert, X } from 'lucide-react'
+import { Check, ExternalLink, LogOut, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import mobileConfig from '../data/mobile-app.json'
 import { districtLabel } from '../components/caseUi.tsx'
 import { DEMO_MODE, switchAccounts } from '../lib/demo.ts'
@@ -11,6 +11,7 @@ import { MobileLinkCard } from '../features/field/MobileLink.tsx'
 import { NotificationCard } from '../features/field/notifications.tsx'
 import { LanguageSwitch, MobileLogin } from './MobileLogin.tsx'
 import { BrandLogo } from '../components/Brand.tsx'
+import { ToastHost } from '../components/Toast.tsx'
 import { publicUrl } from '../lib/publicUrl.ts'
 
 /** Case pages belong to the web portal; they open in the portal's own tab. */
@@ -20,7 +21,7 @@ function openInPortal(caseId: string) {
 
 export function MobileApp() {
   const { t } = useTranslation()
-  const { user, flash, clearFlash } = useStore()
+  const { user } = useStore()
   const [sheet, setSheet] = useState(false)
   const enabled = user ? mobileFeatures(user.role).length > 0 : false
 
@@ -43,20 +44,7 @@ export function MobileApp() {
           <FieldPhone key={user.id} framed={false} onOpenFull={openInPortal} onAccount={() => setSheet(true)} />
         )}
 
-        {flash ? (
-          <div className="pointer-events-none absolute inset-x-3 bottom-20 z-30 flex justify-center" role="status" aria-live="polite">
-            <button
-              type="button"
-              onClick={clearFlash}
-              className={`pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg ${
-                flash.tone === 'ok' ? 'bg-ink' : 'bg-amber-700'
-              }`}
-            >
-              {flash.tone === 'ok' ? <CircleCheck aria-hidden size={16} /> : <TriangleAlert aria-hidden size={16} />}
-              {t(flash.key)}
-            </button>
-          </div>
-        ) : null}
+        <ToastHost place="phone" />
 
         {sheet && user ? <AccountSheet onClose={() => setSheet(false)} /> : null}
       </div>

@@ -383,7 +383,7 @@ export function DistrictFocusCard({
                       <span className="font-bold tabular-nums">{formatNumber(value, locale)}</span>
                     </span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300" style={{ width: `${(value / topMax) * 100}%` }} />
+                      <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(value / topMax) * 100}%` }} />
                     </span>
                   </button>
                 </li>

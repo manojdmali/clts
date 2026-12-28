@@ -42,6 +42,7 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 | `npm run dev:mobile` | Also opens it to phones on the same Wi-Fi. Use the network address it prints, with `/mobile/` |
 | `npm run build` | Builds the portal, the phone app and the guide into `dist` |
 | `npm run build:clts-v3` | The same, for hosting under `/clts-v3/` |
+| `npm run build:clts-v5` | The same, for hosting under `/clts-v5/` |
 | `python scripts/demo_flow.py` | Draws the flow chart in `DEMO.md` again |
 | `python scripts/enrich_seed.py` | Fills the sample fields again. Safe to repeat |
 

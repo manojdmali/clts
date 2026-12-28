@@ -1,16 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#d7efe4"/>
-      <stop offset="0.45" stop-color="#e7f1f8"/>
-      <stop offset="1" stop-color="#c9ddf2"/>
-    </linearGradient>
-    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0a5a41"/>
-      <stop offset="1" stop-color="#10243f"/>
-    </linearGradient>
-  </defs>
-  <rect width="1440" height="900" fill="url(#sky)"/>
+  <rect width="1440" height="900" fill="#e7f1f8"/>
   <g opacity="0.35" stroke="#0a5a41" stroke-width="1">
     <path d="M40 40h80M40 40v80M1400 40h-80M1400 40v80M40 860h80M40 860v-80M1400 860h-80M1400 860v-80"/>
   </g>
@@ -45,7 +34,7 @@
     <circle cx="150" cy="175" r="28" fill="#0a5a41"/>
     <path d="M140 175l7 7 14-16" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <path d="M0 690c160-90 280-40 430-80 170-46 250-20 400 10 160 32 250-10 370-50 90-30 160-20 240 10v320H0Z" fill="url(#hill)" opacity="0.18"/>
+  <path d="M0 690c160-90 280-40 430-80 170-46 250-20 400 10 160 32 250-10 370-50 90-30 160-20 240 10v320H0Z" fill="#0a5a41" opacity="0.18"/>
   <path d="M0 760c180-70 340-30 500-60 180-34 280 10 450 30 150 18 250-24 490-40v210H0Z" fill="#0a5a41" opacity="0.16"/>
   <path d="M90 250c40 20 70 70 40 110-20 28-60 24-84 4" stroke="#0a5a41" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
   <path d="M1320 300c-50 16-70 70-36 104 24 24 62 16 82-8" stroke="#10243f" stroke-width="3" stroke-linecap="round" opacity="0.35"/>

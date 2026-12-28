@@ -7,6 +7,7 @@ import { Briefcase, Building2, Eye, Gavel, HandCoins, House, MapPinned, Pencil, 
 import { DataTable, type Column } from '../../components/DataTable.tsx'
 import { DetailList, Modal } from '../../components/Modal.tsx'
 import { Field, Notice, ScreenBar, SelectInput, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { departmentLabel } from '../../data/masters.ts'
 import {
   FIXED_TABLES,
@@ -101,7 +102,8 @@ function blankDraft(table: MasterTable): Draft {
 
 export function MastersPage() {
   const { t } = useTranslation()
-  const { user, users, cases, locale, logMaster } = useStore()
+  const { user, users, cases, locale, logMaster, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   useMasterVersion()
   const [table, setTable] = useState<MasterTable>('districts')
   const [viewing, setViewing] = useState<AnyRow | null>(null)
@@ -109,7 +111,6 @@ export function MastersPage() {
   const [removing, setRemoving] = useState<AnyRow | null>(null)
   const [restoring, setRestoring] = useState(false)
   const [problem, setProblem] = useState('')
-  const [notice, setNotice] = useState('')
 
   const districtName = (id: string) => {
     const district = masterRows('districts').find((item) => item.id === id)
@@ -250,7 +251,12 @@ export function MastersPage() {
     if (!editing) return
     const { row, draft } = editing
     const missing = fieldsFor(table).filter((field) => field.required && !draft[field.key]?.trim())
-    if (missing.length) return setProblem(t('masters.fill', { fields: missing.map((field) => t(field.label)).join(', ') }))
+    if (missing.length) {
+      const text = t('masters.fill', { fields: missing.map((field) => t(field.label)).join(', ') })
+      setProblem(text)
+      notify('masters.fill', 'danger', text)
+      return
+    }
     const clean: Record<string, unknown> = { ...(row ?? {}) }
     for (const field of fieldsFor(table)) clean[field.key] = field.kind === 'number' ? Number(draft[field.key] || 0) : draft[field.key].trim()
     if (table === 'districts') {
@@ -258,27 +264,46 @@ export function MastersPage() {
       if (!row) Object.assign(clean, { x: 50, y: 50, sampleRescues: 0, sampleRehabRate: 0, samplePendingCwc: 0 })
     }
     if (table === 'schemes' && !row) Object.assign(clean, { rule: {}, reason: clean.reason || '', reasonHi: clean.reasonHi || clean.reason || '' })
-    if (table === 'committees' && masterRows('committees').some((item) => item.id !== row?.id && item.districtId === clean.districtId)) return setProblem(t('masters.oneCommittee'))
-    if (draft.phone?.trim() && !/^\d{5,12}$/.test(draft.phone.trim())) return setProblem(t('masters.badPhone'))
+    if (table === 'committees' && masterRows('committees').some((item) => item.id !== row?.id && item.districtId === clean.districtId)) {
+      const text = t('masters.oneCommittee')
+      setProblem(text)
+      notify('masters.oneCommittee', 'danger', text)
+      return
+    }
+    if (draft.phone?.trim() && !/^\d{5,12}$/.test(draft.phone.trim())) {
+      const text = t('masters.badPhone')
+      setProblem(text)
+      notify('masters.badPhone', 'danger', text)
+      return
+    }
     const duplicate = rows.find((item) => item.id !== row?.id && item.name.trim().toLowerCase() === String(clean.name).toLowerCase() && (!('districtId' in item) || (item as Block).districtId === clean.districtId))
-    if (duplicate) return setProblem(t('masters.duplicate', { name: duplicate.name }))
+    if (duplicate) {
+      const text = t('masters.duplicate', { name: duplicate.name })
+      setProblem(text)
+      notify('masters.duplicate', 'danger', text)
+      return
+    }
     if (!row) {
       const short = { blocks: 'blk', stations: 'ps', committees: 'cwc', institutions: 'cci' }[table as string]
       const prefix = short ? `${short}-${clean.districtId}` : ''
       clean.id = newMasterId(table, String(clean.name), prefix)
     }
-    saveMasterRow(table, clean as never, row?.id)
-    logMaster(row ? 'edit' : 'add', t(`admin.${table}`), String(clean.name))
-    setEditing(null)
-    setNotice(t(row ? 'masters.savedEdit' : 'masters.savedAdd', { name: clean.name }))
+    void run(() => {
+      saveMasterRow(table, clean as never, row?.id)
+      logMaster(row ? 'edit' : 'add', t(`admin.${table}`), String(clean.name))
+      setEditing(null)
+      notify(row ? 'masters.savedEdit' : 'masters.savedAdd', 'ok', t(row ? 'masters.savedEdit' : 'masters.savedAdd', { name: clean.name }))
+    })
   }
 
   function remove() {
     if (!removing) return
-    deleteMasterRow(table, removing.id)
-    logMaster('delete', t(`admin.${table}`), removing.name)
-    setNotice(t('masters.deleted', { name: removing.name }))
-    setRemoving(null)
+    void run(() => {
+      deleteMasterRow(table, removing.id)
+      logMaster('delete', t(`admin.${table}`), removing.name)
+      notify('masters.deleted', 'ok', t('masters.deleted', { name: removing.name }))
+      setRemoving(null)
+    })
   }
 
   const Icon = ICON[table]
@@ -288,16 +313,6 @@ export function MastersPage() {
   return (
     <div className="grid gap-3">
       <ScreenBar title={t('admin.mastersTitle')} note={t('masters.lede')} />
-      {notice ? (
-        <Notice tone="ok">
-          <span className="flex items-center justify-between gap-2">
-            {notice}
-            <button type="button" className="text-xs font-semibold underline" onClick={() => setNotice('')}>
-              {t('common.close')}
-            </button>
-          </span>
-        </Notice>
-      ) : null}
 
       <div role="tablist" aria-label={t('admin.mastersTitle')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MASTER_TABLES.map((key) => {
@@ -440,13 +455,14 @@ export function MastersPage() {
             <button type="button" className={`${btn} border border-slate-300 bg-white text-slate-700`} onClick={() => setEditing(null)}>
               {t('common.cancel')}
             </button>
-            <button type="button" className={`${btn} bg-brand-700 text-white hover:bg-brand-800`} onClick={save}>
+            <button type="button" className={`${btn} bg-brand-700 text-white hover:bg-brand-800`} disabled={busy} onClick={save}>
               {t('common.save')}
             </button>
           </>
         }
       >
         {editing ? (
+          <BusyForm busy={busy}>
           <form
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event) => {
@@ -520,6 +536,7 @@ export function MastersPage() {
               {t('common.save')}
             </button>
           </form>
+          </BusyForm>
         ) : null}
       </Modal>
 
@@ -573,10 +590,12 @@ export function MastersPage() {
               type="button"
               className={`${btn} bg-brand-700 text-white`}
               onClick={() => {
-                restoreMasterTable(table)
-                logMaster('restore', t(`admin.${table}`), '')
-                setRestoring(false)
-                setNotice(t('masters.restored', { table: t(`admin.${table}`) }))
+                void run(() => {
+                  restoreMasterTable(table)
+                  logMaster('restore', t(`admin.${table}`), '')
+                  setRestoring(false)
+                  notify('masters.restored', 'ok', t('masters.restored', { table: t(`admin.${table}`) }))
+                })
               }}
             >
               {t('masters.restore')}

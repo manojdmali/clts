@@ -5,6 +5,7 @@ import type { ChildCase, CompensationStatus, FollowUpVisit, ProsecutionStage, Re
 import { schemeGate } from '../lib/eligibility.ts'
 import { schemes } from '../lib/schemes.ts'
 import { COMPENSATION_SCHEME, finalOrderFor, withRecords } from './records.ts'
+import { stageAfterOrder } from './workflow.ts'
 
 function blankRehab(schemeId: string, recommended: boolean): RehabEntry {
   return {
@@ -118,6 +119,8 @@ export function hydrateCase(input: ChildCase): ChildCase {
 
   // The record locks when the committee verifies it, not when it is sent.
   childCase.locked = !['draft', 'registered', 'forwarded_locked'].includes(childCase.status)
+  // A visit saved before departments enrolled still starts long-term tracking.
+  childCase.status = stageAfterOrder(childCase)
   return childCase
 }
 

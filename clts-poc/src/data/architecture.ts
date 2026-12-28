@@ -85,8 +85,8 @@ export const layers: ArchLayer[] = [
     tone: 'border-brand-100 bg-brand-50',
     title: t('Layer 4 · Application services', 'परत 4 · एप्लिकेशन सेवाएँ'),
     detail: t(
-      'Stateless Python FastAPI (or NestJS) services behind the load balancer keep peak response under 4 seconds (RFP §12). The workflow engine enforces the lifecycle from rescue to closure and locks the record once it is forwarded. Value-adds: document OCR and a scheme-eligibility engine.',
-      'लोड बैलेंसर के पीछे स्टेटलेस Python FastAPI (या NestJS) सेवाएँ व्यस्त समय में भी 4 सेकंड से कम प्रतिक्रिया रखती हैं (RFP §12)। वर्कफ़्लो इंजन बचाव से बंद होने तक जीवनचक्र लागू करता है और आगे भेजते ही अभिलेख लॉक करता है। अतिरिक्त: दस्तावेज़ OCR और योजना-पात्रता इंजन।',
+      'Stateless Python FastAPI (or NestJS) services behind the load balancer keep peak response under 4 seconds (RFP §12). The workflow engine enforces the lifecycle from rescue to closure. The record locks when the committee verifies it. Value-adds: document OCR and a scheme-eligibility engine.',
+      'लोड बैलेंसर के पीछे स्टेटलेस Python FastAPI (या NestJS) सेवाएँ व्यस्त समय में भी 4 सेकंड से कम प्रतिक्रिया रखती हैं (RFP §12)। वर्कफ़्लो इंजन बचाव से बंद होने तक जीवनचक्र लागू करता है। समिति के सत्यापन पर अभिलेख लॉक होता है। अतिरिक्त: दस्तावेज़ OCR और योजना-पात्रता इंजन।',
     ),
     chips: [
       { label: t('Child registration and ID', 'बाल पंजीकरण और पहचान संख्या'), demo: true },
@@ -96,7 +96,7 @@ export const layers: ArchLayer[] = [
       { label: t('Rehabilitation and department convergence', 'पुनर्वास और विभागीय अभिसरण'), demo: true },
       { label: t('QR entitlement card', 'क्यूआर हकदारी कार्ड'), demo: true },
       { label: t('MIS, GIS and reports', 'एमआईएस, जीआईएस और रिपोर्ट'), demo: true },
-      { label: t('Document OCR and scheme engine', 'दस्तावेज़ OCR और योजना इंजन'), demo: true },
+      { label: t('Document OCR and scheme engine', 'दस्तावेज़ OCR और योजना इंजन') },
     ],
   },
   {
@@ -186,17 +186,17 @@ export const enforcement: { role: Text; scope: Text; can: Text }[] = [
   {
     role: t('LEO / flying squad', 'LEO / फ़्लाइंग स्क्वाड'),
     scope: t('Block / district', 'प्रखंड / जिला'),
-    can: t('Register the child, record rescue and FIR, upload evidence, forward to LS (locks the record).', 'बच्चे का पंजीकरण, बचाव और प्राथमिकी दर्ज, साक्ष्य अपलोड, LS को भेजना (अभिलेख लॉक)।'),
+    can: t('Register the child, record the rescue, send the record to the committee and the labour superintendent, and correct it until verification.', 'बच्चे का पंजीकरण, बचाव दर्ज, अभिलेख समिति और श्रम अधीक्षक को भेजना, और सत्यापन तक सुधार।'),
   },
   {
     role: t('Labour Superintendent', 'श्रम अधीक्षक'),
     scope: t('District', 'जिला'),
-    can: t('Verify or send back, watch district pendency, track compensation and prosecution.', 'सत्यापित करना या लौटाना, जिले की लंबितता देखना, मुआवज़ा और अभियोजन ट्रैक करना।'),
+    can: t('File the FIR, recover wages and compensation, give labour relief, and follow prosecution. This runs beside the child\'s care.', 'प्राथमिकी दर्ज करना, मजदूरी और मुआवज़ा वसूलना, श्रम राहत देना, और अभियोजन देखना। यह बच्चे की देखभाल के साथ चलता है।'),
   },
   {
     role: t('Child Welfare Committee', 'बाल कल्याण समिति'),
     scope: t('CWC jurisdiction', 'समिति क्षेत्राधिकार'),
-    can: t('Review locked cases, upload SIR, pass placement orders, approve the entitlement card, close the case.', 'लॉक मामलों की समीक्षा, SIR अपलोड, प्लेसमेंट आदेश, हकदारी कार्ड स्वीकृति, मामला बंद करना।'),
+    can: t('Verify or send back a provisional record, request the SIR, pass the final order with the entitlement card, and close the case after follow-up.', 'अनंतिम अभिलेख सत्यापित या वापस भेजना, एसआईआर माँगना, हकदारी कार्ड के साथ अंतिम आदेश, और अनुवर्तन के बाद मामला बंद करना।'),
   },
   {
     role: t('CCI and DCPU', 'CCI और DCPU'),
@@ -216,7 +216,7 @@ export const enforcement: { role: Text; scope: Text; can: Text }[] = [
   {
     role: t('System administrator', 'सिस्टम प्रशासक'),
     scope: t('Whole system', 'पूरी प्रणाली'),
-    can: t('Users and roles, master data, CMS, SIEM alerts, backup and recovery.', 'उपयोगकर्ता और भूमिकाएँ, मास्टर डेटा, CMS, SIEM अलर्ट, बैकअप और पुनर्प्राप्ति।'),
+    can: t('Users and roles, master data, public notices, backup and recovery.', 'उपयोगकर्ता और भूमिकाएँ, मास्टर डेटा, सार्वजनिक सूचनाएँ, बैकअप और पुनर्प्राप्ति।'),
   },
 ]
 

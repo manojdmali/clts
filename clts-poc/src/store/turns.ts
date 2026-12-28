@@ -13,7 +13,8 @@ const DOERS: RoleId[] = ['leo', 'cwc', 'ls', 'cci', 'dcpu', 'nodal_education', '
 /** The step of the nine that each form belongs to. */
 export const STEP_OF_DUTY: Partial<Record<DutyKind, PhaseKey>> = {
   edit: 'capture',
-  forward: 'capture',
+  forward: 'routing',
+  return: 'verify',
   verify: 'verify',
   production: 'verify',
   admission: 'shelter',

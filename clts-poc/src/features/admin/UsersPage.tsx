@@ -8,6 +8,7 @@ import { KeyRound, Pencil, Plus, UserCheck, UserX } from 'lucide-react'
 import { DataTable } from '../../components/DataTable.tsx'
 import { Modal } from '../../components/Modal.tsx'
 import { Button, Field, Notice, ScreenBar, SelectInput, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 import { dataScope } from '../../app/access.ts'
 import { districts, institutions, officerPlace } from '../../data/masters.ts'
 import { formatDateTime, pickText } from '../../lib/format.ts'
@@ -55,7 +56,8 @@ export function UsersPage() {
 function UserList() {
   const { t } = useTranslation()
   const [params] = useSearchParams()
-  const { user: me, users, cases, audit, locale, saveUser, setUserActive, resetPassword } = useStore()
+  const { user: me, users, cases, audit, locale, saveUser, setUserActive, resetPassword, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   const [editing, setEditing] = useState<User | null>(null)
   const [problem, setProblem] = useState<string>('')
   const [switching, setSwitching] = useState<User | null>(null)
@@ -85,25 +87,45 @@ function UserList() {
   function save() {
     if (!editing) return
     const account: User = { ...editing, name: editing.name.trim(), nameHi: editing.nameHi.trim(), phone: editing.phone.trim() }
-    if (!account.name || !account.nameHi) return setProblem('users.needName')
-    if (!/^[6-9]\d{9}$/.test(account.phone)) return setProblem('users.needPhone')
+    if (!account.name || !account.nameHi) {
+      setProblem('users.needName')
+      notify('users.needName', 'danger')
+      return
+    }
+    if (!/^[6-9]\d{9}$/.test(account.phone)) {
+      setProblem('users.needPhone')
+      notify('users.needPhone', 'danger')
+      return
+    }
     account.posting = account.posting.trim() || usualPosting(account, 'en')
     account.postingHi = account.postingHi.trim() || usualPosting(account, 'hi')
     // Once the administrator puts another person's name on it, it is no longer an invented officer.
     if (account.name !== users.find((item) => item.id === account.id)?.name) delete account.sample
     const isNew = !account.id
     if (isNew) Object.assign(account, { id: `user-${crypto.randomUUID()}`, password: newPassword(), tempPassword: true })
-    const refused: UserProblem | null = saveUser(account)
-    if (refused) return setProblem(`users.problem.${refused}`)
-    if (isNew) setHandover({ name: account.name, username: account.username.trim().toLowerCase(), password: account.password })
-    setEditing(null)
+    void run(() => {
+      const refused: UserProblem | null = saveUser(account)
+      if (refused) {
+        setProblem(`users.problem.${refused}`)
+        notify(`users.problem.${refused}`, 'danger')
+        return
+      }
+      if (isNew) setHandover({ name: account.name, username: account.username.trim().toLowerCase(), password: account.password })
+      setEditing(null)
+    })
   }
 
   function confirmSwitch() {
     if (!switching) return
-    const refused = setUserActive(switching.id, !switching.active)
-    if (refused) return setProblem(`users.problem.${refused}`)
-    setSwitching(null)
+    void run(() => {
+      const refused = setUserActive(switching.id, !switching.active)
+      if (refused) {
+        setProblem(`users.problem.${refused}`)
+        notify(`users.problem.${refused}`, 'danger')
+        return
+      }
+      setSwitching(null)
+    })
   }
 
   /** Work that would have nobody to do it once this account is off. */
@@ -229,11 +251,12 @@ function UserList() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
-            <Button onClick={save}>{t('common.save')}</Button>
+            <Button disabled={busy} onClick={save}>{t('common.save')}</Button>
           </>
         }
       >
         {editing ? (
+          <BusyForm busy={busy}>
           <form
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event) => {
@@ -274,6 +297,7 @@ function UserList() {
             {editing.id ? null : <p className="text-sm text-slate-600 sm:col-span-2">{t('users.newPasswordNote')}</p>}
             <button type="submit" className="sr-only">{t('common.save')}</button>
           </form>
+          </BusyForm>
         ) : null}
       </Modal>
 
@@ -285,7 +309,7 @@ function UserList() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setSwitching(null)}>{t('common.cancel')}</Button>
-            <Button variant={switching?.active ? 'danger' : 'primary'} onClick={confirmSwitch}>{t(switching?.active ? 'users.turnOff' : 'users.turnOn')}</Button>
+            <Button variant={switching?.active ? 'danger' : 'primary'} disabled={busy} onClick={confirmSwitch}>{t(switching?.active ? 'users.turnOff' : 'users.turnOn')}</Button>
           </>
         }
       >
@@ -308,8 +332,10 @@ function UserList() {
               onClick={() => {
                 if (!resetting) return
                 const password = newPassword()
-                if (resetPassword(resetting.id, password)) setHandover({ name: resetting.name, username: resetting.username, password })
-                setResetting(null)
+                void run(() => {
+                  if (resetPassword(resetting.id, password)) setHandover({ name: resetting.name, username: resetting.username, password })
+                  setResetting(null)
+                })
               }}
             >
               {t('users.reset')}

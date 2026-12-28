@@ -16,8 +16,8 @@ export function SlaPill({ sla }: { sla: Sla }) {
   const { locale } = useStore()
   const { icon: Icon, pill } = SLA_LOOK[slaGroup(sla)]
   return (
-    <span className={`inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-bold ${pill}`}>
-      <Icon aria-hidden size={14} className="shrink-0" /> {slaText(sla, t, locale)}
+    <span className={`inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-left text-sm font-bold leading-tight ${pill}`}>
+      <Icon aria-hidden size={14} className="shrink-0" /> <span className="min-w-0">{slaText(sla, t, locale)}</span>
     </span>
   )
 }
@@ -27,7 +27,7 @@ export function SlaCell({ childCase }: { childCase: ChildCase }) {
   const { settings, locale } = useStore()
   const sla = slaOf(childCase, settings)
   return (
-    <div className="grid min-w-[9.5rem] content-start justify-items-start gap-1">
+    <div className="grid min-w-[9.5rem] max-w-[14rem] content-start justify-items-start gap-1">
       <SlaPill sla={sla} />
       {sla.kind && sla.kind !== 'step' ? <span className="text-xs font-semibold">{t(`sla.clock.${sla.kind}`)}</span> : null}
       {sla.limit !== null ? <span className="text-xs text-slate-600">{sla.kind === 'order' ? t('sla.dueMonths', { date: formatDate(sla.dueOn, locale), count: settings.orderMonths }) : t('sla.dueLimit', { date: formatDate(sla.dueOn, locale), count: sla.limit })}</span> : null}

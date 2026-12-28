@@ -1,13 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import cmsJson from '../../data/cms.json'
-import type { CmsData } from '../../store/types.ts'
+import { useCms } from '../../lib/cmsStore.ts'
 import { formatDate, pickText } from '../../lib/format.ts'
 import { publicUrl } from '../../lib/publicUrl.ts'
 import { useStore } from '../../store/Store.tsx'
 import { PublicShell } from '../../components/PublicBar.tsx'
-
-const cms = cmsJson as CmsData
 
 const albums = [
   { src: publicUrl('/child/child-path.jpg'), en: 'The walk back to school', hi: 'विद्यालय लौटने का रास्ता', place: 'Gaya', placeHi: 'गया' },
@@ -23,6 +20,7 @@ const albums = [
 export function TendersPage() {
   const { t } = useTranslation()
   const { locale } = useStore()
+  const cms = useCms()
   const rows = cms.items.filter((item) => item.kind === 'tender')
   return (
     <PublicShell>

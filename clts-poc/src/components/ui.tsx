@@ -5,6 +5,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react'
+import { FILE_LIMIT, readFileAsDataUrl, saveStoredFile } from '../lib/files.ts'
 
 const inputClass =
   'min-h-10 w-full rounded-sm border border-ink/30 bg-white px-2 text-sm text-ink disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-600 read-only:not-disabled:not-[select]:bg-slate-100'
@@ -63,7 +64,17 @@ export function FileField({
           type="file"
           disabled={disabled}
           className="sr-only"
-          onChange={(event) => onPick(event.target.files?.[0]?.name ?? '')}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (!file) {
+              onPick('')
+              return
+            }
+            onPick(file.name)
+            if (file.size <= FILE_LIMIT) {
+              void readFileAsDataUrl(file).then((dataUrl) => saveStoredFile(file.name, dataUrl))
+            }
+          }}
         />
       </label>
     </div>

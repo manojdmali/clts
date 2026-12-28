@@ -44,8 +44,8 @@ export function casePhases(childCase: ChildCase, settings: Settings): CasePhase[
   const legalOver = childCase.compensationStatus === 'paid' && ['convicted', 'acquitted'].includes(childCase.prosecutionStage)
 
   const state: Record<PhaseKey, PhaseState> = {
-    capture: sent ? 'done' : 'now',
-    routing: sent ? 'done' : 'later',
+    capture: sent || childCase.status === 'registered' ? 'done' : 'now',
+    routing: sent ? 'done' : childCase.status === 'registered' ? 'now' : 'later',
     verify: verified ? 'done' : sent ? 'now' : 'later',
     shelter: !verified ? 'later' : livesIn(childCase) || childCase.admission ? (closed || !livesIn(childCase) ? 'done' : 'now') : 'none',
     sir: filed || closed ? 'done' : verified ? 'now' : 'later',

@@ -87,7 +87,7 @@ export function PhotoCapture({
             <button
               type="button"
               onClick={() => setLarge(true)}
-              className="no-print absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/55 via-transparent to-transparent pb-3 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+              className="no-print absolute inset-0 flex items-end justify-center bg-black/45 pb-3 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-ink">
                 <Maximize2 size={13} aria-hidden /> {t('photo.viewLarge')}
@@ -133,7 +133,7 @@ export function PhotoCapture({
           <img src={dataUrl} alt="" className="mx-auto max-h-[65vh] w-auto rounded-xl border border-slate-200 object-contain" />
           <div className="grid gap-3">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t('photo.onCard')}</p>
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-gradient-to-br from-amber-50 to-white p-3">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-amber-50 p-3">
               <img src={dataUrl} alt="" className="h-20 w-16 rounded-md border border-slate-300 object-cover" />
               <div className="min-w-0 text-xs">
                 <p className="font-bold text-ink">{childName || '—'}</p>

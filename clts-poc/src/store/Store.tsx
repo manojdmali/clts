@@ -35,12 +35,15 @@ import registers from '../data/registers.json'
 import { districtById } from '../data/masters.ts'
 import { readSettings } from './settings.ts'
 import { timeNow, todayISO } from '../lib/format.ts'
-import { canAddCciNote, canAddLegal, canAnswer, canCwc, canForward, canRecommend, canReintegration, canReviewFailure, canVerify, isProvisional, livesIn, needsAdmission, registrationReady, stageAfterOrder } from './workflow.ts'
+import { laterDateProblem, registrationDateProblem } from '../lib/dates.ts'
+import { canAddCciNote, canAddLegal, canAnswer, canClose, canCwc, canForward, canRecommend, canReintegration, canReturn, canReviewFailure, canVerify, isProvisional, livesIn, needsAdmission, registrationReady, stageAfterOrder } from './workflow.ts'
 import { blankProduction, blankProfile, blankRelief, blankSir, sirFiled } from './records.ts'
 
 export interface Flash {
   key: string
-  tone: 'ok' | 'warn'
+  tone: 'ok' | 'warn' | 'danger'
+  /** Already translated, for notices that are not i18n keys. */
+  text?: string
 }
 
 interface NewCaseInput {
@@ -117,10 +120,13 @@ interface StoreValue {
   logout: (reason?: 'timeout') => void
   resetDemo: () => void
   clearFlash: () => void
+  notify: (key: string, tone?: Flash['tone'], text?: string) => void
   saveCase: (input: NewCaseInput, existingId?: string) => ChildCase | null
   forwardCase: (id: string) => boolean
   /** The committee verifies the record with the child before it: production and interim order in one step. */
   verifyCase: (id: string, producedOn: string, production: ProductionOrder) => boolean
+  /** The committee sends a provisional record back to the labour officer. */
+  returnCase: (id: string, reason: string) => boolean
   admitChild: (id: string, admission: Pick<Admission, 'date' | 'health' | 'nutrition' | 'plan'>) => boolean
   reviewFailure: (id: string, cause: FailureCause, note: string) => boolean
   saveFir: (id: string, firNo: string, firFileName: string) => boolean
@@ -296,7 +302,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
 
   useEffect(() => {
     if (!flash) return
-    const timer = window.setTimeout(() => setFlash(null), 4000)
+    const timer = window.setTimeout(() => setFlash(null), 5200)
     return () => window.clearTimeout(timer)
   }, [flash])
 
@@ -305,7 +311,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
 
     const commit = (recipe: (current: Persisted) => Persisted, notice?: Flash) => {
       const saved = apply(recipe)
-      if (!saved) setFlash({ key: 'flash.notSaved', tone: 'warn' })
+      if (!saved) setFlash({ key: 'flash.notSaved', tone: 'danger' })
       else if (notice) setFlash(notice)
     }
 
@@ -345,6 +351,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
       settings: state.settings,
       setLocale: (locale) => commit((current) => ({ ...current, locale })),
       clearFlash: () => setFlash(null),
+      notify: (key, tone = 'ok', text) => setFlash({ key, tone, text }),
       checkCredentials: match,
       saveUser: (account) => {
         if (!user || !isAdmin) return 'notAllowed'
@@ -487,6 +494,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
       saveCase: (input, existingId) => {
         if (!user) return null
         const now = new Date().toISOString()
+        if (!input.draft && registrationDateProblem({ dob: input.fields.dob, rescueDate: input.fields.rescueDate, referredOn: input.fields.referral.date, medicalOn: input.fields.profile.medicalOn })) return null
         if (existingId) {
           const existing = state.cases.find((item) => item.id === existingId)
           if (!existing || existing.locked) return null
@@ -513,7 +521,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
               )
               if (!sent) return saved
               return audit(
-                patchCase(saved, existingId, (item) => ({ ...item, status: 'forwarded_locked' })),
+                patchCase(saved, existingId, (item) => ({ ...item, status: 'forwarded_locked', returnReason: '' })),
                 user,
                 'lock',
                 'audit.locked',
@@ -526,7 +534,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
               tone: 'ok',
             },
           )
-          return next
+          return sent ? { ...next, status: 'forwarded_locked', returnReason: '' } : next
         }
         const childId = input.fields.profile.previousChildId || nextChildId(state.cases, input.fields.districtId, input.fields.blockId)
         const created: ChildCase = hydrateCase({
@@ -560,19 +568,24 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           production: blankProduction(),
           sir: blankSir(),
         })
+        const sent = Boolean(input.send) && canForward(user, created)
+        const saved = sent ? { ...created, status: 'forwarded_locked' as const } : created
         commit(
-          (current) =>
-            audit(
-              { ...current, cases: [created, ...current.cases] },
+          (current) => {
+            const next = audit(
+              { ...current, cases: [saved, ...current.cases] },
               user,
               'create',
               input.draft ? 'audit.draft' : 'audit.created',
               { childId },
-              created.id,
-            ),
-          { key: input.draft ? 'flash.draft' : 'flash.registered', tone: 'ok' },
+              saved.id,
+            )
+            if (!sent) return next
+            return audit(next, user, 'lock', 'audit.locked', { childId }, saved.id)
+          },
+          { key: input.draft ? 'flash.draft' : sent ? 'flash.forwarded' : 'flash.registered', tone: 'ok' },
         )
-        return created
+        return saved
       },
       forwardCase: (id) => {
         if (!user) return false
@@ -600,6 +613,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
       verifyCase: (id, producedOn, production) => {
         const childCase = state.cases.find((item) => item.id === id)
         if (!user || !childCase || !canVerify(user, childCase) || !producedOn || !production.interimOrder) return false
+        if (laterDateProblem(producedOn, childCase.rescueDate, 'produced')) return false
         if (production.interimOrder === 'cci_interim' && !production.institutionId) return false
         commit(
           (current) =>
@@ -615,9 +629,28 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         )
         return true
       },
+      returnCase: (id, reason) => {
+        const childCase = state.cases.find((item) => item.id === id)
+        const text = reason.trim()
+        if (!user || !childCase || !canReturn(user, childCase) || !text) return false
+        commit(
+          (current) =>
+            audit(
+              patchCase(current, id, (item) => ({ ...item, status: 'registered', locked: false, returnReason: text, updatedAt: new Date().toISOString() })),
+              user,
+              'return',
+              'audit.returned',
+              { childId: childCase.childId },
+              id,
+            ),
+          { key: 'flash.returned', tone: 'warn' },
+        )
+        return true
+      },
       admitChild: (id, admission) => {
         const childCase = state.cases.find((item) => item.id === id)
         if (!user || !childCase || !canAddCciNote(user, childCase) || !needsAdmission(childCase) || !admission.date || !admission.health.trim() || !admission.plan.trim()) return false
+        if (laterDateProblem(admission.date, childCase.producedOn || childCase.rescueDate, 'admission')) return false
         commit(
           (current) =>
             audit(
@@ -673,6 +706,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (!user || !order.inquiryNote.trim() || !order.orderDate) return false
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase || childCase.status !== 'ls_verified' || !sirFiled(childCase.sir)) return false
+        if (laterDateProblem(order.orderDate, childCase.producedOn || childCase.rescueDate, 'order')) return false
         // A transfer is a handover, not a placement: see transferCase.
         if (order.placement === 'transfer') return false
         commit(
@@ -697,6 +731,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (!user || !transfer.note.trim() || !transfer.date) return false
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase || !canCwc(user, childCase)) return false
+        if (laterDateProblem(transfer.date, childCase.producedOn || childCase.rescueDate, 'order')) return false
         const to = districtById(transfer.toDistrictId)
         if (!to || to.id === childCase.districtId) return false
         commit(
@@ -786,6 +821,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (!user || !event.title.trim()) return false
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase) return false
+        if (event.date && laterDateProblem(event.date, childCase.rescueDate, 'event')) return false
         commit(
           (current) =>
             audit(
@@ -808,16 +844,20 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (!user || !visit.note.trim() || !visit.date) return false
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase || !canReintegration(user, childCase)) return false
+        if (laterDateProblem(visit.date, childCase.cwc?.orderDate || childCase.producedOn || childCase.rescueDate, 'visit')) return false
+        if (visit.nextDate && laterDateProblem(visit.nextDate, visit.date, 'visit')) return false
         commit(
           (current) =>
             audit(
-              patchCase(current, id, (item) => ({
-                ...item,
+              patchCase(current, id, (item) => {
+                const next = {
+                  ...item,
+                  followUps: [{ ...visit, id: `visit-${crypto.randomUUID()}`, byUserId: user.id }, ...item.followUps].sort((a, b) => b.date.localeCompare(a.date)),
+                  updatedAt: new Date().toISOString(),
+                }
                 // The first visit after the card starts the follow-up stage, wherever the child lives.
-                status: item.status === 'card_issued' ? 'monitoring' : item.status,
-                followUps: [{ ...visit, id: `visit-${crypto.randomUUID()}`, byUserId: user.id }, ...item.followUps].sort((a, b) => b.date.localeCompare(a.date)),
-                updatedAt: new Date().toISOString(),
-              })),
+                return { ...next, status: stageAfterOrder(next) }
+              }),
               user,
               'reintegration',
               'audit.visit',
@@ -874,7 +914,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
       closeCase: (id, reason, note) => {
         if (!user) return false
         const childCase = state.cases.find((item) => item.id === id)
-        if (childCase?.status !== 'monitoring') return false
+        if (!childCase || !canClose(user, childCase)) return false
         commit(
           (current) =>
             audit(
@@ -954,6 +994,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
         if (!user) return false
         const childCase = state.cases.find((item) => item.id === id)
         if (!childCase) return false
+        if (section === 'production' && producedOn && laterDateProblem(producedOn, childCase.rescueDate, 'produced')) return false
         commit(
           (current) =>
             audit(
@@ -1009,6 +1050,7 @@ export function StoreProvider({ children, channel = 'web' }: { children: ReactNo
           const districtId = user.districtId ?? 'gaya'
           const blockId = item.blockId ?? ''
           const rescueDate = item.rescueDate || todayISO(new Date(item.capturedAt))
+          if (registrationDateProblem({ dob: item.dob, rescueDate })) continue
           // A child already on record keeps the first Child ID and is flagged as rescued again.
           const earlier = sameChild(
             { name: item.name, dob: item.dob ?? '', age: item.age, rescueDate, districtId, aadhaarLast4: item.aadhaarLast4 ?? '', guardianName: item.guardianName, guardianPhone: item.guardianPhone, profile: { fatherName: '', motherName: '' } },

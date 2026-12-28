@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { laterDateProblem } from '../../lib/dates.ts'
 import { formatDate, formatMoney, todayISO } from '../../lib/format.ts'
 import { institutionLabel } from '../../data/masters.ts'
 import { BANK_ACCOUNT } from '../../data/memoScan.ts'
@@ -22,6 +23,7 @@ import {
 } from '../../store/records.ts'
 import type { ChildCase, InterimOrder, Locale, LrdRelief, ProducedBy, ProductionOrder, SchoolStatus, SirOfficer, SirRecord, User } from '../../store/types.ts'
 import { Button, DetailGrid, Field, FileField, SelectInput, TextArea, TextInput } from '../../components/ui.tsx'
+import { BusyForm, useBusySubmit } from '../../components/BusyForm.tsx'
 
 const LABOUR_ROLES = ['leo', 'ls', 'lc']
 const PRODUCTION_ROLES = ['cwc']
@@ -67,13 +69,13 @@ function YesNo({ value, onChange }: { value: boolean; onChange: (value: boolean)
   )
 }
 
-function EditBar({ editing, canEdit, blocked, saveLabel, onEdit, onSave, onCancel }: { editing: boolean; canEdit: boolean; blocked?: boolean; saveLabel?: string; onEdit: () => void; onSave: () => void; onCancel: () => void }) {
+function EditBar({ editing, canEdit, blocked, busy, saveLabel, onEdit, onSave, onCancel }: { editing: boolean; canEdit: boolean; blocked?: boolean; busy?: boolean; saveLabel?: string; onEdit: () => void; onSave: () => void; onCancel: () => void }) {
   const { t } = useTranslation()
   if (!canEdit) return null
   return editing ? (
     <div className="flex flex-wrap gap-3">
-      <Button disabled={blocked} onClick={onSave}>{saveLabel ?? t('common.save')}</Button>
-      <Button variant="secondary" onClick={onCancel}>
+      <Button disabled={blocked || busy} onClick={onSave}>{saveLabel ?? t('common.save')}</Button>
+      <Button variant="secondary" disabled={busy} onClick={onCancel}>
         {t('common.cancel')}
       </Button>
     </div>
@@ -97,6 +99,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildCase; readOnly?: boolean }) {
   const { t } = useTranslation()
   const { user, locale, saveRecord } = useStore()
+  const { busy, run } = useBusySubmit()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<LrdRelief>(childCase.relief)
   if (!user) return null
@@ -108,7 +111,7 @@ export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildC
   const date = (value: string) => (value ? formatDate(value, locale) : t('common.none'))
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       {!editing ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Group title={t('relief.packageTitle')}>
@@ -263,20 +266,24 @@ export function ReliefPanel({ childCase, readOnly = false }: { childCase: ChildC
             setEditing(true)
           }}
           onCancel={() => setEditing(false)}
+          busy={busy}
           onSave={() => {
             const next = { ...draft, packageAmount: draft.packageProvided ? draft.packageAmount || RELIEF.packageHigh : 0, packageMode: draft.packageProvided ? draft.packageMode || 'bank' : '' } as LrdRelief
-            if (saveRecord(childCase.id, 'relief', next)) setEditing(false)
+            void run(() => {
+              if (saveRecord(childCase.id, 'relief', next)) setEditing(false)
+            })
           }}
         />
       </div>
-    </div>
+    </BusyForm>
   )
 }
 
 // ------------------------------------------------------------------ production and preliminary order
 export function ProductionPanel({ childCase, readOnly = false, onEditing }: { childCase: ChildCase; readOnly?: boolean; onEditing?: (on: boolean) => void }) {
   const { t } = useTranslation()
-  const { user, locale, saveRecord } = useStore()
+  const { user, locale, saveRecord, notify } = useStore()
+  const { busy, run } = useBusySubmit()
   // Nothing recorded yet: the form opens ready to fill.
   const [editing, setOpen] = useState(() => Boolean(user) && !readOnly && !childCase.producedOn && canEditProduction(user!, childCase))
   const setEditing = (on: boolean) => {
@@ -291,7 +298,7 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
   const set = (patch: Partial<ProductionOrder>) => setDraft((current) => ({ ...current, ...patch }))
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       {!editing ? (
         <DetailGrid
           rows={[
@@ -352,12 +359,20 @@ export function ProductionPanel({ childCase, readOnly = false, onEditing }: { ch
             setEditing(true)
           }}
           onCancel={() => setEditing(false)}
+          busy={busy}
           onSave={() => {
-            if (saveRecord(childCase.id, 'production', { ...draft, remarks: draft.remarks.trim() }, producedOn)) setEditing(false)
+            const dateProblem = laterDateProblem(producedOn, childCase.rescueDate, 'produced')
+            if (dateProblem) {
+              notify(dateProblem, 'danger')
+              return
+            }
+            void run(() => {
+              if (saveRecord(childCase.id, 'production', { ...draft, remarks: draft.remarks.trim() }, producedOn)) setEditing(false)
+            })
           }}
         />
       </div>
-    </div>
+    </BusyForm>
   )
 }
 
@@ -367,6 +382,7 @@ const TEXT_PARTS = SIR_PARTS.filter((key): key is Exclude<SirPart, 'education'> 
 export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase: ChildCase; readOnly?: boolean; onEditing?: (on: boolean) => void }) {
   const { t } = useTranslation()
   const { user, locale, saveRecord } = useStore()
+  const { busy, run } = useBusySubmit()
   // The report is still to be written: the form opens ready to fill.
   const [editing, setOpen] = useState(() => Boolean(user) && !readOnly && !childCase.sir.updatedOn && !childCase.sir.fileName && canEditSir(user!, childCase))
   const setEditing = (on: boolean) => {
@@ -380,9 +396,9 @@ export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase
   const set = (patch: Partial<SirRecord>) => setDraft((current) => ({ ...current, ...patch }))
 
   return (
-    <div className="grid gap-3">
+    <BusyForm busy={busy} className="grid gap-3">
       <p className="text-sm text-slate-600">
-        {t('sir.progress', sirProgress(childCase.sir))}
+        {t('sir.progress', sirProgress(s))}
         {childCase.sir.updatedOn ? ` · ${t('sir.updated', { date: formatDate(childCase.sir.updatedOn, locale) })}` : ''}
       </p>
       {editing ? (
@@ -440,11 +456,14 @@ export function SirPanel({ childCase, readOnly = false, onEditing }: { childCase
             setEditing(true)
           }}
           onCancel={() => setEditing(false)}
+          busy={busy}
           onSave={() => {
-            if (saveRecord(childCase.id, 'sir', { ...draft, updatedOn: todayISO() })) setEditing(false)
+            void run(() => {
+              if (saveRecord(childCase.id, 'sir', { ...draft, updatedOn: todayISO() })) setEditing(false)
+            })
           }}
         />
       </div>
-    </div>
+    </BusyForm>
   )
 }

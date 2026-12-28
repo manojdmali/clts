@@ -260,13 +260,13 @@ function Kpi({ label, value, tone = 'plain' }: { label: string; value: string; t
 }
 
 const STAT_TONES = {
-  sky: { icon: 'bg-sky-50 text-sky-700', value: 'text-sky-900', bar: 'from-sky-500 to-sky-300' },
-  amber: { icon: 'bg-amber-50 text-amber-700', value: 'text-amber-800', bar: 'from-amber-500 to-amber-300' },
-  brand: { icon: 'bg-brand-50 text-brand-700', value: 'text-brand-800', bar: 'from-brand-600 to-emerald-400' },
-  violet: { icon: 'bg-violet-50 text-violet-700', value: 'text-violet-900', bar: 'from-violet-500 to-violet-300' },
-  teal: { icon: 'bg-teal-50 text-teal-700', value: 'text-teal-900', bar: 'from-teal-500 to-teal-300' },
-  red: { icon: 'bg-red-100 text-red-700', value: 'text-red-800', bar: 'from-red-600 to-red-400' },
-  slate: { icon: 'bg-slate-100 text-slate-600', value: 'text-ink', bar: 'from-slate-400 to-slate-300' },
+  sky: { icon: 'bg-sky-50 text-sky-700', value: 'text-sky-900', bar: 'bg-sky-500' },
+  amber: { icon: 'bg-amber-50 text-amber-700', value: 'text-amber-800', bar: 'bg-amber-500' },
+  brand: { icon: 'bg-brand-50 text-brand-700', value: 'text-brand-800', bar: 'bg-brand-600' },
+  violet: { icon: 'bg-violet-50 text-violet-700', value: 'text-violet-900', bar: 'bg-violet-500' },
+  teal: { icon: 'bg-teal-50 text-teal-700', value: 'text-teal-900', bar: 'bg-teal-500' },
+  red: { icon: 'bg-red-100 text-red-700', value: 'text-red-800', bar: 'bg-red-600' },
+  slate: { icon: 'bg-slate-100 text-slate-600', value: 'text-ink', bar: 'bg-slate-400' },
 } as const
 
 function Stat({
@@ -299,7 +299,7 @@ function Stat({
       {hint ? <p className="text-[11px] leading-snug text-slate-500">{hint}</p> : null}
       {pct !== undefined ? (
         <span className="mt-auto h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-          <span className={`block h-full rounded-full bg-gradient-to-r ${c.bar}`} style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
+          <span className={`block h-full rounded-full ${c.bar}`} style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
         </span>
       ) : null}
     </div>
@@ -309,7 +309,7 @@ function Stat({
 function ChartFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex h-64 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <h2 className="flex items-center gap-2 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3 text-sm font-bold">
+      <h2 className="flex items-center gap-2 border-b border-slate-100 bg-brand-50 px-4 py-3 text-sm font-bold">
         <span className="h-4 w-1.5 rounded-full bg-brand-700" aria-hidden="true" />
         {title}
       </h2>
@@ -479,7 +479,7 @@ function CommandBoard({ view }: { view: 'overview' | 'charts' }) {
       <>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="relative isolate overflow-hidden rounded-3xl bg-[#0b1a33] p-4 text-white shadow-lg sm:p-5" aria-labelledby="mapTitle">
-          <div className="pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+          <div className="pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27%3E%3Cpath d=%27M32 0H0v32%27 fill=%27none%27 stroke=%27rgba(148,163,184,.16)%27 stroke-width=%271%27/%3E%3C/svg%3E")', backgroundSize: '32px 32px' }} />
           <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl" aria-hidden="true" />
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -598,18 +598,12 @@ function CommandBoard({ view }: { view: 'overview' | 'charts' }) {
         <ChartFrame title={t('dash.graphTitle', { year: now.getFullYear() })}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trend} margin={{ left: 0, right: 8, top: 8, bottom: 8 }}>
-              <defs>
-                <linearGradient id="rescueFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0284c7" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#0284c7" stopOpacity={0.03} />
-                </linearGradient>
-              </defs>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" interval={0} tick={{ fontSize: 10 }} angle={-30} textAnchor="end" height={46} />
               <YAxis allowDecimals={false} width={28} tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Area type="monotone" dataKey="rescued" name={t('dash.trendRescued')} stroke="#0284c7" fill="url(#rescueFill)" strokeWidth={2} />
+              <Area type="monotone" dataKey="rescued" name={t('dash.trendRescued')} stroke="#0284c7" fill="#0284c722" strokeWidth={2} />
               <Area type="monotone" dataKey="rehabilitated" name={t('dash.trendRehab')} stroke="#0a5a41" fill="#0a5a4122" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
