@@ -55,6 +55,33 @@ function readUsers(raw: unknown): User[] {
   return extra.length > 0 ? [...rows, ...structuredClone(extra)] : rows
 }
 
+/** A starting account whose name changed. Browsers that saved the old name get the new one; a name the administrator typed stays. */
+const RENAMED = { id: 'leo-gaya', name: 'Ramesh Kumar', nameHi: 'रमेश कुमार' }
+
+function renameUsers(users: User[]): User[] {
+  const seed = seedUsers.find((item) => item.id === RENAMED.id)
+  if (!seed) return users
+  return users.map((item) =>
+    item.id === RENAMED.id
+      ? { ...item, name: item.name === RENAMED.name ? seed.name : item.name, nameHi: item.nameHi === RENAMED.nameHi ? seed.nameHi : item.nameHi }
+      : item,
+  )
+}
+
+function renameAudit(audit: AuditEntry[]): AuditEntry[] {
+  const seed = seedUsers.find((item) => item.id === RENAMED.id)
+  if (!seed) return audit
+  return audit.map((entry) =>
+    entry.userId === RENAMED.id && entry.userName === RENAMED.name
+      ? {
+          ...entry,
+          userName: seed.name,
+          ...(entry.summaryParams?.name === RENAMED.name ? { summaryParams: { ...entry.summaryParams, name: seed.name } } : {}),
+        }
+      : entry,
+  )
+}
+
 /** Parses the shared record; returns null when it is missing or from another version. */
 export function parsePersisted(raw: string | null): Persisted | null {
   if (!raw) return null
@@ -63,10 +90,10 @@ export function parsePersisted(raw: string | null): Persisted | null {
     if (parsed.version !== 1 || !Array.isArray(parsed.cases)) return null
     return {
       version: 1,
-      ...upgradeChildIds(parsed.cases, Array.isArray(parsed.audit) ? parsed.audit : []),
+      ...upgradeChildIds(parsed.cases, Array.isArray(parsed.audit) ? renameAudit(parsed.audit) : []),
       seenAlerts: Array.isArray(parsed.seenAlerts) ? parsed.seenAlerts : [],
       fieldQueue: Array.isArray(parsed.fieldQueue) ? parsed.fieldQueue : [],
-      users: readUsers(parsed.users),
+      users: renameUsers(readUsers(parsed.users)),
       settings: readSettings(parsed.settings),
       locale: parsed.locale === 'en' ? 'en' : 'hi',
       session: parsed.session ?? null,

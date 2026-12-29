@@ -1804,9 +1804,9 @@
     "desktopTitle": "CLTS Field, the mobile web app",
     "desktopLede": "On a phone this app fills the screen and can be installed like a native app. Here it is shown at phone size.",
     "tryTitle": "Field steps",
-    "try1": "Sign in as Ramesh Kumar and turn on notifications on the home screen.",
+    "try1": "Sign in as Roshan Kumar and turn on notifications on the home screen.",
     "try2": "Tap Online to go offline, record a rescue with a photo, then go back online. The outbox sends itself and a banner shows the new Child ID.",
-    "try3": "Open the web portal in another tab as Ramesh Kumar and send a case.",
+    "try3": "Open the web portal in another tab as Roshan Kumar and send a case.",
     "try4": "Sign in here as Anil Prasad (committee): the case arrives with a banner. Verify it on the phone; the portal updates at once.",
     "install": "To install on Android, open the browser menu and choose Install app or Add to Home screen. It then opens full screen with its own icon.",
     "switchTitle": "Switch officer"
